@@ -13,14 +13,48 @@ let commentsConfigPromise;
 async function mountComments(){
   const host=$('#giscus-thread');if(!host||host.dataset.giscusLoaded==='1')return;
   const setup=`<div class="comments-setup"><span class="setup-signal">◉</span><div><b>公开讨论区待绑定仓库</b><p>Giscus 将评论保存在 GitHub Discussions。启用前需有公开仓库、开启 Discussions，并将仓库 ID 与分类 ID 写入 <code>assets/js/comments-config.json</code>。</p><a href="https://giscus.app/zh-CN" target="_blank" rel="noopener">打开 Giscus 设置说明 ↗</a></div></div>`;
-  if(!commentsConfigPromise)commentsConfigPromise=fetch('/Zzz/assets/js/comments-config.json').then(r=>r.json()).catch(()=>null);
+  if(!commentsConfigPromise)commentsConfigPromise=fetch('/Zzz/assets/js/comments-config.json').then(r=>r.ok?r.json():null).catch(()=>{commentsConfigPromise=null;return null});
   const c=await commentsConfigPromise;
   if(!document.contains(host))return;
   if(!c||!c.enabled||!c.repoId||!c.categoryId){host.innerHTML=setup;return}
-  const script=document.createElement('script');script.src='https://giscus.app/client.js';script.async=true;script.crossOrigin='anonymous';
-  const params={repo:c.repo,repoId:c.repoId,category:c.category,categoryId:c.categoryId,mapping:c.mapping||'pathname',strict:c.strict??'0',reactionsEnabled:c.reactionsEnabled??'1',emitMetadata:'0',inputPosition:c.inputPosition||'top',theme:document.documentElement.dataset.theme==='light'?'light':'dark_dimmed',lang:c.lang||'zh-CN',loading:c.loading||'lazy'};
-  Object.entries(params).forEach(([k,v])=>script.dataset[k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())]=String(v));
-  host.textContent='';host.appendChild(script);host.dataset.giscusLoaded='1';
+  host.dataset.giscusLoaded='1';
+  const status=document.createElement('div');
+  status.className='comments-setup';
+  status.innerHTML=`<span class="setup-signal">◉</span><div><b>正在连接 GitHub Discussions</b><p>评论由 Giscus 实时载入；如长期停在此处，请确认已为仓库安装 Giscus 应用，或浏览器未拦截 <code>giscus.app</code>。</p><a href="https://github.com/${c.repo}/discussions" target="_blank" rel="noopener">前往 GitHub Discussions ↗</a></div>`;
+  const container=document.createElement('div');
+  container.className='giscus';
+  const script=document.createElement('script');
+  script.src='https://giscus.app/client.js';script.async=true;script.crossOrigin='anonymous';
+  const canonicalPath=host.dataset.commentPath;
+  const useCanonical=(c.mapping||'pathname')==='pathname'&&canonicalPath&&location.pathname.endsWith('/index.html');
+  const params={
+    repo:c.repo,repoId:c.repoId,category:c.category,categoryId:c.categoryId,
+    mapping:useCanonical?'specific':(c.mapping||'pathname'),
+    ...(useCanonical?{term:canonicalPath}:{}),
+    strict:c.strict??'0',reactionsEnabled:c.reactionsEnabled??'1',emitMetadata:'0',
+    inputPosition:c.inputPosition||'top',
+    theme:document.documentElement.dataset.theme==='light'?'light':'dark_dimmed',
+    lang:c.lang||'zh-CN',loading:c.loading||'lazy'
+  };
+  Object.entries(params).forEach(([k,v])=>script.setAttribute('data-'+k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),String(v)));
+  const clearStatus=()=>{if(status.isConnected)status.remove();mo?.disconnect();removeEventListener('message',onGiscusMsg)};
+  const onGiscusMsg=e=>{if(!document.contains(host)){clearStatus();return}if(e.origin==='https://giscus.app'&&e.data&&e.data.giscus)clearStatus()};
+  let mo=null;
+  if('MutationObserver' in window){
+    mo=new MutationObserver(()=>{
+      const iframe=container.querySelector('iframe');
+      if(iframe){iframe.addEventListener('load',clearStatus,{once:true});if(iframe.dataset.giscusReady==='1')clearStatus()}
+    });
+    mo.observe(container,{childList:true,subtree:true});
+  }
+  addEventListener('message',onGiscusMsg);
+  script.addEventListener('error',()=>{
+    mo?.disconnect();removeEventListener('message',onGiscusMsg);
+    delete host.dataset.giscusLoaded;
+    status.innerHTML=`<span class="setup-signal">◉</span><div><b>评论组件加载失败</b><p>无法连接到 <code>giscus.app</code>，可能是网络或内容拦截器阻止了加载。</p><a href="https://github.com/${c.repo}/discussions" target="_blank" rel="noopener">直接前往 GitHub Discussions 参与讨论 ↗</a></div>`;
+  });
+  host.textContent='';
+  host.append(status,container,script);
 }
 function setGiscusTheme(){
   const frame=$('#giscus-thread iframe');if(!frame)return;
