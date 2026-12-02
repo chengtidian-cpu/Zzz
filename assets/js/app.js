@@ -91,17 +91,17 @@ function runSiteBoot(forceReplay=false){
     root.dataset.boot='splitting';
     bootSplitTimer=setTimeout(()=>{
       if(root.dataset.boot==='splitting')root.dataset.boot='entered';
-    },680);
+    },580);
   };
   $('#boot-skip',curtain)?.addEventListener('click',finishBoot,{once:true});
   setBootProgress(.18);
-  setTimeout(()=>{if(!finished)setBootProgress(.54)},160);
-  setTimeout(()=>{if(!finished)setBootProgress(.84)},460);
+  setTimeout(()=>{if(!finished)setBootProgress(.54)},140);
+  setTimeout(()=>{if(!finished)setBootProgress(.84)},380);
   Promise.race([
-    Promise.all([document.fonts?.ready?.catch?.(()=>{}),new Promise(r=>setTimeout(r,780))]),
-    new Promise(r=>setTimeout(r,1080))
+    Promise.all([document.fonts?.ready?.catch?.(()=>{}),new Promise(r=>setTimeout(r,620))]),
+    new Promise(r=>setTimeout(r,920))
   ]).then(finishBoot);
-  bootTimer=setTimeout(finishBoot,1150);
+  bootTimer=setTimeout(finishBoot,980);
 }
 runSiteBoot(false);
 
@@ -129,7 +129,7 @@ function mountWorldExperience(main){
   if(!document.body?.classList.contains('world-view'))return;
   if(window.LensWorlds){window.LensWorlds.mount(main);return}
   if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js').then(r=>{
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202').then(r=>{
       if(!r.ok)throw new Error('worlds '+r.status);
       return r.text();
     }).then(code=>{
@@ -139,7 +139,9 @@ function mountWorldExperience(main){
       if(!window.LensWorlds)try{(0,eval)(code)}catch(e){}
     }).catch(()=>{worldsLoadPromise=null});
   }
-  worldsLoadPromise.then(()=>window.LensWorlds?.mount(main)).catch(()=>{});
+  worldsLoadPromise.then(()=>{
+    if(document.body?.classList.contains('world-view'))window.LensWorlds?.mount($('#main')||main);
+  }).catch(()=>{});
 }
 let commentsConfigPromise;
 async function mountComments(){
@@ -464,6 +466,13 @@ function onScroll(){
 }
 addEventListener('scroll',()=>{if(activePostSlug&&!navigating)postScrolled=true;onScroll()},{passive:true});updateScrollMetrics();onScroll();
 
+function syncBodyLock(){
+  const locked=!!($('#content-warning.open')||$('#world-pv-overlay.open')||$('#world-specimen-modal.open')||drawer?.classList.contains('open')||lbState.open);
+  document.body.style.overflow=locked?'hidden':'';
+}
+window.LensSyncBodyLock=syncBodyLock;
+window.LensRevealVisible=revealVisible;
+
 /* ---------- drawer ---------- */
 const drawer=$('#side-drawer'),backdrop=$('.drawer-backdrop'),menuBtn=$('.menu-trigger');
 let drawerLastFocus=null;
@@ -477,7 +486,7 @@ function setMenu(open){
     document.body.style.overflow='hidden';
     drawer?.querySelector('a,button')?.focus?.({preventScroll:true});
   }else{
-    if(!$('#content-warning.open')&&!lbState.open)document.body.style.overflow='';
+    syncBodyLock();
     if(drawerLastFocus&&drawer?.contains(document.activeElement))drawerLastFocus.focus?.({preventScroll:true});
     drawerLastFocus=null;
   }
@@ -486,12 +495,15 @@ menuBtn?.addEventListener('click',()=>setMenu(!drawer.classList.contains('open')
 backdrop?.addEventListener('click',()=>setMenu(false));
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){
+    if($('#world-pv-overlay.open')||$('#world-specimen-modal.open'))return;
     if(closeLightbox())return;
     setMenu(false);closePalette();closeEgg();setLanguageMenu(false);
     return;
   }
   if(e.key==='Tab'){
-    if($('#content-warning.open'))trapFocusIn($('#content-warning'),e);
+    if($('#world-pv-overlay.open'))trapFocusIn($('#world-pv-overlay'),e);
+    else if($('#world-specimen-modal.open'))trapFocusIn($('#world-specimen-modal'),e);
+    else if($('#content-warning.open'))trapFocusIn($('#content-warning'),e);
     else if(lbState.open)trapFocusIn(lbEl,e);
     else if(palette?.classList.contains('open'))trapFocusIn($('.palette-box',palette),e);
     else if(drawer?.classList.contains('open'))trapFocusIn(drawer,e);
@@ -537,15 +549,23 @@ function scrollToHash(hash){
 }
 async function navigate(url, push=true){
   clearTimeout(randomPostTimer);randomPostTimer=null;
-  closeLightbox();document.body.style.overflow='';
-  clearTimeout(routeTimer);document.body.classList.remove('arriving');
+  window.LensWorlds?.closePV?.();
+  window.LensWorlds?.closeSpecimen?.();
+  closeLightbox();syncBodyLock();
+  clearTimeout(routeTimer);document.body.classList.remove('arriving','route-fetching');
   const dest=new URL(url,location.href);
   if(dest.origin!==location.origin||dest.pathname==='/Zzz/compass'||dest.pathname.startsWith('/Zzz/compass/')){
-    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving');
+    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching');
     location.href=dest.href;return;
   }
+  if(dest.pathname===currentPath&&dest.search==='?pv=1'&&window.LensWorlds){
+    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching');
+    closePalette();setMenu(false);setLanguageMenu(false);
+    window.LensWorlds.openPV();
+    return;
+  }
   if(dest.pathname===currentPath&&dest.search===location.search){
-    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving');
+    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching');
     closePalette();setMenu(false);setLanguageMenu(false);
     if(dest.hash){
       scrollToHash(dest.hash);
@@ -553,10 +573,6 @@ async function navigate(url, push=true){
     }else if(!push||window.scrollY>40){
       window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});
     }
-    return;
-  }
-  if(dest.pathname===currentPath&&dest.search==='?pv=1'&&window.LensWorlds){
-    window.LensWorlds.openPV();
     return;
   }
   if(push)scrollMemory.set(currentPath+location.search,window.scrollY);
@@ -578,6 +594,7 @@ async function navigate(url, push=true){
     let text=cached&&(Date.now()-cached.ts<300000)?await cached.promise:null;
     if(seq!==navSeq||controller?.signal?.aborted)return;
     if(!text){
+      document.body.classList.add('route-fetching');
       const response=await fetch(dest.href,{headers:{'X-Requested-With':'LensZzz'},signal:controller?.signal});
       if(seq!==navSeq||controller?.signal?.aborted)return;
       if(!response.ok)throw new Error('route '+response.status);
@@ -589,6 +606,7 @@ async function navigate(url, push=true){
     if(!incoming)throw new Error('missing main');
     if(!useVT&&!reduced)await new Promise(r=>setTimeout(r,250));
     if(seq!==navSeq||controller?.signal?.aborted)return;
+    document.body.classList.remove('route-fetching');
     const applySwap=()=>{
       oldMain.innerHTML=incoming.innerHTML;
       document.title=parsed.title;
@@ -625,7 +643,7 @@ async function navigate(url, push=true){
     console.warn('Soft navigation fallback:',err);
     location.href=dest.href;
   }finally{
-    if(seq===navSeq){navigating=false;navController=null;document.body.classList.remove('leaving')}
+    if(seq===navSeq){navigating=false;navController=null;document.body.classList.remove('leaving','route-fetching')}
   }
 }
 document.addEventListener('click',e=>{
@@ -635,7 +653,7 @@ document.addEventListener('click',e=>{
   e.preventDefault();navigate(href);
 });
 addEventListener('popstate',()=>navigate(location.href,false));
-addEventListener('pageshow',()=>{navController?.abort();navController=null;navSeq++;clearTimeout(randomPostTimer);randomPostTimer=null;document.body.classList.remove('leaving');navigating=false});
+addEventListener('pageshow',()=>{navController?.abort();navController=null;navSeq++;clearTimeout(randomPostTimer);randomPostTimer=null;document.body.classList.remove('leaving','route-fetching');navigating=false});
 
 /* ---------- subtle 3D tilt / lens parallax ---------- */
 if(!reduced&&matchMedia('(pointer:fine)').matches){
@@ -883,7 +901,7 @@ function closeLightbox(){
   lbState.open=false;lbState.dragging=false;lbState.pinching=false;
   lbEl?.classList.remove('open','is-zoomed','is-dragging');
   lbEl?.setAttribute('aria-hidden','true');
-  if(!$('#content-warning.open')&&!drawer?.classList.contains('open'))document.body.style.overflow='';
+  syncBodyLock();
   lbState.lastFocus?.focus?.({preventScroll:true});
   lbState.lastFocus=null;
   return true;
@@ -1268,15 +1286,22 @@ addEventListener('pagehide',savePlayerState);
 document.addEventListener('click',async e=>{
   const trigger=e.target.closest('[data-play-track]');if(!trigger)return;
   const idx=Number(trigger.dataset.playTrack);
-  if(!playlist.length){
-    pendingPlayTrack=idx;toast('正在载入深空声景……');
-    const list=await ensurePlaylist(false);
-    if(!list.length){pendingPlayTrack=null;toast('深空声景加载失败，请重试');}
-    return;
-  }
-  if(!playlist[idx]){toast('这段声景还在信号之外');return}
-  $('#player')?.classList.add('open');$('#player-disc')?.setAttribute('aria-expanded','true');loadTrack(idx,true);toast('接入深空声景 · 音乐可随时暂停',3200);
+  window.LensAudio.playTrack(idx);
 });
+window.LensAudio={
+  async playTrack(idx){
+    if(!playlist.length){
+      pendingPlayTrack=idx;toast('正在载入深空声景……');
+      const list=await ensurePlaylist(false);
+      if(!list.length){pendingPlayTrack=null;toast('深空声景加载失败，请重试');}
+      return;
+    }
+    if(!playlist[idx]){toast('这段声景还在信号之外');return}
+    $('#player')?.classList.add('open');$('#player-disc')?.setAttribute('aria-expanded','true');loadTrack(idx,true);toast('接入深空声景 · 音乐可随时暂停',3200);
+  },
+  pause(){if(!audio.paused)audio.pause()},
+  isPlaying(){return !audio.paused&&!!audio.src}
+};
 ensurePlaylist(true);
 
 /* ---------- terminal easter egg: triple click + commands ---------- */

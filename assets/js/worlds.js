@@ -205,9 +205,14 @@
       btn.textContent=pvAudioOn?'🔊 深空声景 ON':'🔇 开启深空声景';
     }
     if(pvAudioOn){
-      // Hook into global persistent BGM player on track 24 (Cyberhawk Deep Field)
-      const proxy=document.querySelector('[data-play-track="24"]');
-      if(proxy)proxy.click();
+      if(window.LensAudio?.playTrack){
+        window.LensAudio.playTrack(24);
+      }else{
+        const proxy=document.querySelector('[data-play-track="24"]');
+        if(proxy)proxy.click();
+      }
+    }else{
+      window.LensAudio?.pause?.();
     }
   }
   function drawPvCanvas(actNum,tRatio){
@@ -302,8 +307,9 @@
     pvOverlay.classList.remove('open');
     pvOverlay.setAttribute('aria-hidden','true');
     if('inert' in pvOverlay)pvOverlay.inert=true;
-    if(!$('#world-specimen-modal.open'))document.body.style.overflow='';
-    if(pvLastFocus&&pvOverlay.contains(document.activeElement))pvLastFocus.focus?.({preventScroll:true});
+    if(window.LensSyncBodyLock)window.LensSyncBodyLock();
+    else if(!$('#world-specimen-modal.open'))document.body.style.overflow='';
+    if(pvLastFocus&&document.contains(pvLastFocus)&&pvOverlay.contains(document.activeElement))pvLastFocus.focus?.({preventScroll:true});
     pvLastFocus=null;
     return true;
   }
@@ -377,6 +383,16 @@
       $('#spec-plate-box',specModal).style.transform=`scale(${specZoom})`;
       $('#spec-zoom-btn',specModal).textContent=`放大 ${specZoom.toFixed(1)}×`;
     });
+    $('#spec-viewport',specModal).addEventListener('pointermove',e=>{
+      const box=$('#spec-plate-box',specModal);
+      if(!box||box.dataset.plate!=='riso'||(e.pointerType&&e.pointerType!=='mouse'))return;
+      const r=e.currentTarget.getBoundingClientRect();
+      if(!r.width||!r.height)return;
+      const rx=((e.clientX-r.left)/r.width-.5)*18;
+      const ry=((e.clientY-r.top)/r.height-.5)*12;
+      box.style.setProperty('--riso-x',rx.toFixed(1)+'px');
+      box.style.setProperty('--riso-y',ry.toFixed(1)+'px');
+    },{passive:true});
     return specModal;
   }
 
@@ -385,7 +401,13 @@
     specCurrentIndex=CATALOG.indexOf(item);
     specZoom=1;
     const box=$('#spec-plate-box',specModal);
-    if(box){box.style.transform='scale(1)';box.dataset.plate='canon'}
+    if(box){
+      box.style.transform='scale(1)';
+      box.dataset.plate='canon';
+      box.dataset.itemType=item.type;
+      box.style.removeProperty('--riso-x');
+      box.style.removeProperty('--riso-y');
+    }
     $$('[data-plate-mode]',specModal).forEach((b,i)=>b.classList.toggle('active',i===0));
     $('#spec-zoom-btn',specModal).textContent='放大 1.0×';
     $('#spec-img-main',specModal).src=item.src;
@@ -428,8 +450,9 @@
     specModal.classList.remove('open');
     specModal.setAttribute('aria-hidden','true');
     if('inert' in specModal)specModal.inert=true;
-    if(!pvOverlay?.classList.contains('open'))document.body.style.overflow='';
-    if(specLastFocus&&specModal.contains(document.activeElement))specLastFocus.focus?.({preventScroll:true});
+    if(window.LensSyncBodyLock)window.LensSyncBodyLock();
+    else if(!pvOverlay?.classList.contains('open'))document.body.style.overflow='';
+    if(specLastFocus&&document.contains(specLastFocus)&&specModal.contains(document.activeElement))specLastFocus.focus?.({preventScroll:true});
     specLastFocus=null;
     return true;
   }
@@ -533,7 +556,7 @@
       el.dataset.type=item.type;
       el.dataset.arc=item.arc;
       el.setAttribute('tabindex','0');
-      el.innerHTML=`<img src="${item.src}" alt="${item.title}" loading="lazy"><div class="inf-tile-meta"><strong>${item.title}</strong><small>${item.code}</small></div>`;
+      el.innerHTML=`<img src="${item.src}" alt="${item.title}" decoding="async"><div class="inf-tile-meta"><strong>${item.title}</strong><small>${item.code}</small></div>`;
       plane.appendChild(el);
 
       const dot=document.createElement('i');
@@ -565,7 +588,7 @@
     let driftEnabled=!isReduced()&&document.documentElement?.dataset?.perf!=='low'&&document.documentElement?.dataset?.perf!=='reduced';
     let activeType='all',activeArc='all',hoveredId=null;
     $('#world-drift-btn',studioBar)?.classList.toggle('active',driftEnabled);
-    let dragging=false,lastPX=0,lastPY=0,movedDist=0,stageW=960,stageH=620;
+    let dragging=false,lastPX=0,lastPY=0,movedDist=0,downTile=null,stageW=960,stageH=620;
 
     function measureStage(){
       const r=infStage.getBoundingClientRect();
@@ -573,9 +596,48 @@
       if(r.height>80)stageH=r.height;
     }
     measureStage();
+    if(stageW<640){zoom=targetZoom=0.72}
     if(typeof ResizeObserver==='function'){
       try{new ResizeObserver(measureStage).observe(infStage)}catch(e){}
     }
+
+    const orbTrack=$('#orbital-ring-track',orbStage);
+    let orbAngle=0,orbIdx=0,orbDragging=false,orbLastX=0,orbMoved=0,orbDownCard=null;
+    const orbStep=360/CATALOG.length;
+    const getOrbRadius=()=>((orbStage.clientWidth||innerWidth)<620?560:680);
+    let orbRadius=getOrbRadius();
+    const orbCards=CATALOG.map((item,i)=>{
+      const card=document.createElement('div');
+      card.className='orbital-card'+(i===0?' is-front':'');
+      card.dataset.id=item.id;
+      card.dataset.type=item.type;
+      card.dataset.arc=item.arc;
+      card.innerHTML=`<img src="${item.src}" alt="${item.title}" decoding="async"><span>${item.code} · ${item.title}</span>`;
+      card.style.transform=`rotateY(${(i*orbStep).toFixed(2)}deg) translateZ(${orbRadius}px)`;
+      card.addEventListener('click',()=>{
+        if(orbMoved>7)return;
+        if(i===orbIdx)openSpecimenByIdOrSrc(item.id);
+        else rotateOrbitalTo(i);
+      });
+      orbTrack.appendChild(card);
+      return card;
+    });
+    function layoutOrbitalRing(){
+      orbRadius=getOrbRadius();
+      orbCards.forEach((card,i)=>{
+        card.style.transform=`rotateY(${(i*orbStep).toFixed(2)}deg) translateZ(${orbRadius}px)`;
+      });
+      orbTrack.style.transform=`translateZ(-${orbRadius}px) rotateY(${orbAngle.toFixed(2)}deg)`;
+    }
+    function rotateOrbitalTo(i){
+      orbIdx=((i%CATALOG.length)+CATALOG.length)%CATALOG.length;
+      orbAngle=-orbIdx*orbStep;
+      orbTrack.style.transform=`translateZ(-${orbRadius}px) rotateY(${orbAngle.toFixed(2)}deg)`;
+      orbCards.forEach((c,ci)=>c.classList.toggle('is-front',ci===orbIdx));
+      $('#orb-title',orbStage).textContent=CATALOG[orbIdx].title;
+      $('#orb-code',orbStage).textContent=`${CATALOG[orbIdx].code} · ${CATALOG[orbIdx].arc.toUpperCase()} · CLICK CENTER CARD TO INSPECT`;
+    }
+    rotateOrbitalTo(0);
 
     function applyFilterMasks(){
       tileState.forEach(t=>{
@@ -590,6 +652,18 @@
         const hot=hoveredId&&(ed.a===hoveredId||ed.b===hoveredId);
         ed.el.classList.toggle('is-hot',!!hot);
       });
+      orbCards.forEach((card,i)=>{
+        const item=CATALOG[i];
+        const typeOk=activeType==='all'||item.type===activeType;
+        const arcOk=activeArc==='all'||item.arc===activeArc||item.arc==='bridge';
+        card.classList.toggle('is-dimmed',!(typeOk&&arcOk));
+      });
+      $$('.world-art-card',grid).forEach(card=>{
+        const src=card.querySelector('img')?.getAttribute('src');
+        const item=CATALOG.find(x=>x.src===src);
+        const arcOk=!item||activeArc==='all'||item.arc===activeArc||item.arc==='bridge';
+        card.classList.toggle('is-arc-dimmed',!arcOk);
+      });
     }
 
     tileState.forEach(t=>{
@@ -599,7 +673,9 @@
     });
 
     infStage.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
       if(e.target.closest('.inf-hud-top,.inf-hud-bottom'))return;
+      downTile=e.target.closest?.('.inf-tile')||null;
       dragging=true;movedDist=0;lastPX=e.clientX;lastPY=e.clientY;
       vx=0;vy=0;
       infStage.classList.add('is-dragging');
@@ -617,13 +693,17 @@
       if(!dragging)return;
       dragging=false;
       infStage.classList.remove('is-dragging');
-      if(movedDist<8){
-        const tile=e.target.closest?.('.inf-tile');
-        if(tile)openSpecimenByIdOrSrc(tile.dataset.id);
+      if(e.pointerId!==undefined&&infStage.hasPointerCapture?.(e.pointerId)){
+        try{infStage.releasePointerCapture(e.pointerId)}catch(err){}
+      }
+      const targetTile=downTile||e.target.closest?.('.inf-tile');
+      downTile=null;
+      if(movedDist<8&&targetTile){
+        openSpecimenByIdOrSrc(targetTile.dataset.id);
       }
     };
     infStage.addEventListener('pointerup',endDrag);
-    infStage.addEventListener('pointercancel',()=>{dragging=false;infStage.classList.remove('is-dragging')});
+    infStage.addEventListener('pointercancel',()=>{dragging=false;downTile=null;infStage.classList.remove('is-dragging')});
 
     infStage.addEventListener('wheel',e=>{
       const fs=infStage.classList.contains('is-fullscreen');
@@ -641,7 +721,6 @@
     },{passive:false});
 
     infStage.addEventListener('keydown',e=>{
-      const step=90/zoom;
       if(e.key==='ArrowRight'){e.preventDefault();vx=14}
       else if(e.key==='ArrowLeft'){e.preventDefault();vx=-14}
       else if(e.key==='ArrowDown'){e.preventDefault();vy=14}
@@ -661,20 +740,33 @@
     $('#inf-zoom-out',infStage).addEventListener('click',()=>{targetZoom=Math.max(.55,targetZoom-.18)});
     $('#inf-zoom-in',infStage).addEventListener('click',()=>{targetZoom=Math.min(1.6,targetZoom+.18)});
     $('#inf-zoom-reset',infStage).addEventListener('click',()=>{targetZoom=1});
-    $('#inf-center-btn',infStage).addEventListener('click',()=>{camX=120;camY=60;vx=0;vy=0;targetZoom=1});
+    $('#inf-center-btn',infStage).addEventListener('click',()=>{camX=120;camY=60;vx=0;vy=0;targetZoom=stageW<640?0.72:1});
+
+    const syncOrbitalToFilters=()=>{
+      const matchIdx=CATALOG.findIndex(item=>{
+        const typeOk=activeType==='all'||item.type===activeType;
+        const arcOk=activeArc==='all'||item.arc===activeArc||item.arc==='bridge';
+        return typeOk&&arcOk;
+      });
+      if(matchIdx>=0)rotateOrbitalTo(matchIdx);
+    };
 
     // Sync with existing page filter buttons (.world-filter)
     $$('.world-filter button',root).forEach(btn=>btn.addEventListener('click',()=>{
       activeType=btn.dataset.worldFilter||'all';
       applyFilterMasks();
+      const first=tileState.find(t=>(activeType==='all'||t.item.type===activeType)&&(activeArc==='all'||t.item.arc===activeArc||t.item.arc==='bridge'));
+      if(first){camX=first.bx;camY=first.by;vx=0;vy=0}
+      syncOrbitalToFilters();
     }));
     $$('[data-arc]',studioBar).forEach(btn=>btn.addEventListener('click',()=>{
       $$('[data-arc]',studioBar).forEach(b=>b.classList.remove('active'));
       btn.classList.add('active');
       activeArc=btn.dataset.arc;
       applyFilterMasks();
-      const first=tileState.find(t=>activeArc==='all'||t.item.arc===activeArc||t.item.arc==='bridge');
+      const first=tileState.find(t=>(activeType==='all'||t.item.type===activeType)&&(activeArc==='all'||t.item.arc===activeArc||t.item.arc==='bridge'));
       if(first){camX=first.bx;camY=first.by;vx=0;vy=0}
+      syncOrbitalToFilters();
     }));
 
     $('#world-drift-btn',studioBar).addEventListener('click',e=>{
@@ -688,38 +780,13 @@
     });
     $('#world-pv-replay',studioBar).addEventListener('click',openPV);
 
-    // Orbital 3D Ring setup
-    const orbTrack=$('#orbital-ring-track',orbStage);
-    let orbAngle=0,orbIdx=0,orbDragging=false,orbLastX=0,orbMoved=0;
-    const orbStep=360/CATALOG.length;
-    const orbRadius=450;
-    const orbCards=CATALOG.map((item,i)=>{
-      const card=document.createElement('div');
-      card.className='orbital-card'+(i===0?' is-front':'');
-      card.innerHTML=`<img src="${item.src}" alt="${item.title}" loading="lazy"><span>${item.code} · ${item.title}</span>`;
-      card.style.transform=`rotateY(${(i*orbStep).toFixed(2)}deg) translateZ(${orbRadius}px)`;
-      card.addEventListener('click',()=>{
-        if(orbMoved>7)return;
-        if(i===orbIdx)openSpecimenByIdOrSrc(item.id);
-        else rotateOrbitalTo(i);
-      });
-      orbTrack.appendChild(card);
-      return card;
-    });
-    function rotateOrbitalTo(i){
-      orbIdx=((i%CATALOG.length)+CATALOG.length)%CATALOG.length;
-      orbAngle=-orbIdx*orbStep;
-      orbTrack.style.transform=`translateZ(-${orbRadius}px) rotateY(${orbAngle.toFixed(2)}deg)`;
-      orbCards.forEach((c,ci)=>c.classList.toggle('is-front',ci===orbIdx));
-      $('#orb-title',orbStage).textContent=CATALOG[orbIdx].title;
-      $('#orb-code',orbStage).textContent=`${CATALOG[orbIdx].code} · ${CATALOG[orbIdx].arc.toUpperCase()} · CLICK CENTER CARD TO INSPECT`;
-    }
-    rotateOrbitalTo(0);
     $('#orb-prev',orbStage).addEventListener('click',()=>rotateOrbitalTo(orbIdx-1));
     $('#orb-next',orbStage).addEventListener('click',()=>rotateOrbitalTo(orbIdx+1));
     $('#orb-open',orbStage).addEventListener('click',()=>openSpecimenByIdOrSrc(CATALOG[orbIdx].id));
     orbStage.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
       if(e.target.closest('.orbital-hud'))return;
+      orbDownCard=e.target.closest?.('.orbital-card')||null;
       orbDragging=true;orbMoved=0;orbLastX=e.clientX;
     });
     orbStage.addEventListener('pointermove',e=>{
@@ -730,7 +797,12 @@
         orbLastX=e.clientX;
       }
     });
-    addEventListener('pointerup',()=>{orbDragging=false},{passive:true});
+    const endOrbDrag=()=>{orbDragging=false;orbDownCard=null};
+    addEventListener('pointerup',endOrbDrag,{passive:true});
+    addEventListener('pointercancel',endOrbDrag,{passive:true});
+    if(typeof ResizeObserver==='function'){
+      try{new ResizeObserver(layoutOrbitalRing).observe(orbStage)}catch(e){}
+    }
 
     // Mode switching
     $$('[data-view]',studioBar).forEach(btn=>btn.addEventListener('click',()=>{
@@ -738,7 +810,9 @@
       section.dataset.viewMode=mode;
       $$('[data-view]',studioBar).forEach(b=>b.classList.toggle('active',b===btn));
       orbStage.classList.toggle('active',mode==='orbital');
-      if(mode==='infinite'){measureStage()}
+      if(mode==='infinite')measureStage();
+      else if(mode==='orbital')layoutOrbitalRing();
+      else if(mode==='grid')window.LensRevealVisible?.();
     }));
 
     // Render loop for infinite stage
@@ -777,9 +851,10 @@
           if(!a||!b)continue;
           const distX=Math.abs(a.sx-b.sx),distY=Math.abs(a.sy-b.sy);
           if(distX>SPAN_X*0.44*zoom||distY>SPAN_Y*0.44*zoom){
-            ed.el.setAttribute('d','');
+            ed.el.style.display='none';
           }else{
             const mx=(a.sx+b.sx)/2,my=(a.sy+b.sy)/2-24*zoom;
+            ed.el.style.display='';
             ed.el.setAttribute('d',`M ${a.sx.toFixed(1)} ${a.sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${b.sx.toFixed(1)} ${b.sy.toFixed(1)}`);
           }
         }
@@ -814,6 +889,8 @@
     // Mount PV Replay Banner right above .world-overview-block or .world-art-section
     const hero=$('.world-page-hero',root);
     if(hero&&!$('#world-pv-banner',root)){
+      const hasGallery=!!$('.world-gallery-all',root);
+      const jumpLabel=hasGallery?'跃迁至展厅 ↓':'跃迁至馆藏 ↓';
       const banner=document.createElement('section');
       banner.id='world-pv-banner';
       banner.className='world-pv-banner';
@@ -827,14 +904,16 @@
         </div>
         <div class="world-pv-banner-actions">
           <button type="button" class="world-pv-play-btn" id="world-launch-pv">▶ 放映开场 PV</button>
-          <a class="world-pv-jump-btn" href="#world-studio-bar">跃迁至展厅 ↓</a>
+          <a class="world-pv-jump-btn" href="${hasGallery?'#world-studio-bar':'#world-art-target'}">${jumpLabel}</a>
+          ${hasGallery?'':'<a class="world-pv-jump-btn" href="/Zzz/worlds/" data-link>返回无限展厅 ↗</a>'}
         </div>
       `;
       hero.parentNode?.insertBefore(banner,hero.nextSibling);
       $('#world-launch-pv',banner).addEventListener('click',openPV);
-      $('.world-pv-jump-btn',banner)?.addEventListener('click',e=>{
+      $('a[href^="#"]',banner)?.addEventListener('click',e=>{
         e.preventDefault();
-        $('#world-studio-bar')?.scrollIntoView({behavior:isReduced()?'auto':'smooth'});
+        const target=hasGallery?$('#world-studio-bar',root):$('.world-art-section',root);
+        target?.scrollIntoView({behavior:isReduced()?'auto':'smooth'});
       });
     }
 
@@ -866,13 +945,20 @@
 
   addEventListener('keydown',e=>{
     if(e.key==='Escape'){
-      if(closePV())return;
-      if(closeSpecimen())return;
+      if(closePV()){e.stopPropagation();return}
+      if(closeSpecimen()){e.stopPropagation();return}
       const fs=$('#world-infinite-stage.is-fullscreen');
-      if(fs){fs.classList.remove('is-fullscreen');$('#world-fs-btn')?.classList.remove('active')}
+      if(fs){
+        fs.classList.remove('is-fullscreen');
+        $('#world-fs-btn')?.classList.remove('active');
+        e.stopPropagation();
+      }
     }
     if(pvOverlay?.classList.contains('open')&&e.key===' '){
-      e.preventDefault();pvPlaying=!pvPlaying;syncPvPlayBtn();
+      const tag=document.activeElement?.tagName;
+      if(!['BUTTON','A','INPUT','SELECT','TEXTAREA'].includes(tag)||document.activeElement?.id==='pv-play-btn'){
+        e.preventDefault();pvPlaying=!pvPlaying;syncPvPlayBtn();
+      }
     }
     if(specModal?.classList.contains('open')){
       if(e.key==='ArrowLeft'){e.preventDefault();showSpecimenIndex(specCurrentIndex-1)}
