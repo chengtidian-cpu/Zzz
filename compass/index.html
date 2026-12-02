@@ -74,8 +74,9 @@ html[data-theme="dark"] body {
 #app, #app * { margin: 0; padding: 0; box-sizing: border-box; }
 #app {
   /* —— 日间 tokens：米白纸面 + 咖啡强调 —— */
-  --bg: #eae6da; --paper: #f3f0e8; --card: #fbfaf6;
-  --ink: #211f1b; --ink-2: #6e6858; --line: #d6d0c2; --line-strong: #b3ac9a;
+  --bg: #eae6da; --paper: #f3f0e8; --card: #fbfaf6; --bg-card: var(--card);
+  --ink: #211f1b; --ink-2: #6e6858; --line: #d6d0c2; --line-strong: #b3ac9a; --grid: var(--line);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --acc: #8a6d4f; --acc-deep: #70573d; --acc-ink: #6f5641; --acc-contrast: #fbfaf6;
   --hot: #b0793f; --red: #ad4d3d; --ok: #6f7f5a;
   --glass: rgba(251, 250, 246, .62); --glass-line: rgba(33, 31, 27, .13);
@@ -1009,12 +1010,16 @@ html[data-theme="dark"] #app .pub-line .pub-link {
 </head>
 <body>
 <h1 class="lens-compass-sr-only">秘径罗盘 · Hidden Compass</h1>
-<a class="lens-home-return" href="/Zzz/" aria-label="返回 Lens Zzz 的小屋">↖ <span>返回小屋</span></a>
+<div class="lens-compass-bar">
+  <a class="lens-home-return" href="/Zzz/" aria-label="返回 Lens Zzz 的小屋">↖ <span>返回小屋</span></a>
+</div>
 <style id="lens-home-return-style">
 .lens-compass-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.lens-home-return{position:fixed;left:18px;top:16px;z-index:10002;display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid rgba(194,160,116,.7);background:rgba(24,23,19,.88);color:#ece7d9;text-decoration:none;font:600 12px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:.06em;box-shadow:3px 3px 0 #c2a074;backdrop-filter:blur(12px);transition:transform .2s,box-shadow .2s,background .2s}
+.lens-compass-bar{max-width:720px;margin:0 auto 14px;display:flex;align-items:center}
+.lens-home-return{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border:1px solid rgba(194,160,116,.7);background:rgba(24,23,19,.88);color:#ece7d9;text-decoration:none;font:600 12px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:.06em;box-shadow:3px 3px 0 #c2a074;backdrop-filter:blur(12px);transition:transform .2s,box-shadow .2s,background .2s}
 .lens-home-return:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #c2a074;background:#211f1b}
-@media(max-width:600px){.lens-home-return{left:10px;top:10px;padding:8px 10px;font-size:11px}}
+@media(max-width:600px){.lens-compass-bar{margin-bottom:10px}.lens-home-return{padding:8px 11px;font-size:11px}}
+@media print{.lens-compass-bar{display:none!important}}
 </style>
 <div id="app"></div>
 <script>
@@ -2404,23 +2409,21 @@ function showCover() {
     <p class="disclaimer-stamp">${tr("disclaimer")}</p>
     ${pubLine()}
   </div>`;
+  const savedHD = hdPrefill();
+  if (savedHD) {
+    const de = document.getElementById("init-hd-date");
+    const te = document.getElementById("init-hd-time");
+    const ze = document.getElementById("init-hd-tz");
+    if (de) de.value = savedHD.y + "-" + String(savedHD.mo).padStart(2, "0") + "-" + String(savedHD.d).padStart(2, "0");
+    if (te) te.value = String(savedHD.h).padStart(2, "0") + ":" + String(savedHD.mi).padStart(2, "0");
+    if (ze) ze.value = String(savedHD.tz);
+    updateInitHDPreview();
+  } else {
+    const ze = document.getElementById("init-hd-tz");
+    if (ze) ze.value = hdDefaultTZ();
+  }
 }
 
-  setTimeout(() => {
-    const savedHD = hdPrefill();
-    if (savedHD) {
-      const de = document.getElementById("init-hd-date");
-      const te = document.getElementById("init-hd-time");
-      const ze = document.getElementById("init-hd-tz");
-      if (de) de.value = savedHD.y + "-" + String(savedHD.mo).padStart(2, "0") + "-" + String(savedHD.d).padStart(2, "0");
-      if (te) te.value = String(savedHD.h).padStart(2, "0") + ":" + String(savedHD.mi).padStart(2, "0");
-      if (ze) ze.value = String(savedHD.tz);
-      updateInitHDPreview();
-    } else {
-      const ze = document.getElementById("init-hd-tz");
-      if (ze) ze.value = hdDefaultTZ();
-    }
-  }, 10);
 function switchMode(mode) {
   if (mode === MODE.cur) return;
   setMode(mode);
@@ -5267,7 +5270,12 @@ function autoThemeDark() {
   return null;
 }
 function applyAutoTheme() {
-  if (isManualTheme()) return;
+  if (isManualTheme()) {
+    try {
+      const m = localStorage.getItem("hc_theme");
+      if (m === "dark" || m === "light") { document.documentElement.dataset.theme = m; return; }
+    } catch (e) {}
+  }
   let t = null;
   const d = autoThemeDark();
   if (d !== null) t = d ? "dark" : "light";
@@ -5302,7 +5310,9 @@ showCover();
 
 /* 全键盘盲打极速录入（数字键 1-5 直选，防止用户手酸和不耐烦） */
 window.addEventListener("keydown", ev => {
-  if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.isContentEditable)) return;
+  if (!document.querySelector("#app .q-screen")) return;
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT" || ev.target.isContentEditable)) return;
   const k = ev.key;
   let curIt = null;
   if (MODE.cur === "adaptive") curIt = S.adaptiveCurrent;

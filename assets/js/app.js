@@ -158,7 +158,13 @@ window.toast=toast;
 /* ---------- header / progress ---------- */
 const header=$('#site-header');
 const progress=$('.reading-progress i');
-let ticking=false;
+let ticking=false,activePostSlug=null,postScrolled=false;
+function revealVisible(){
+  $$('.reveal:not(.in-view)').forEach(el=>{
+    const r=el.getBoundingClientRect();
+    if(r.top<innerHeight+140&&r.bottom>-140)el.classList.add('in-view');
+  });
+}
 function onScroll(){
   if(ticking)return;ticking=true;
   requestAnimationFrame(()=>{
@@ -172,10 +178,14 @@ function onScroll(){
     if(heroImg&&y<innerHeight*1.2&&!reduced)heroImg.style.translate=`0 ${y*.14}px`;
     const postHero=$('.post-hero-img img');
     if(postHero&&y<innerHeight&&!reduced)postHero.style.transform=`translateY(${y*.22}px)`;
+    if(!reduced)revealVisible();
+    if(activePostSlug&&!navigating&&(y>0||postScrolled)){
+      const m=store.get('reading',{});m[activePostSlug]=Math.round(y);store.set('reading',m);
+    }
     ticking=false;
   });
 }
-addEventListener('scroll',onScroll,{passive:true});onScroll();
+addEventListener('scroll',()=>{if(activePostSlug&&!navigating)postScrolled=true;onScroll()},{passive:true});onScroll();
 
 /* ---------- drawer ---------- */
 const drawer=$('#side-drawer'),backdrop=$('.drawer-backdrop'),menuBtn=$('.menu-trigger');
@@ -195,15 +205,25 @@ addEventListener('keydown',e=>{
 $$('.side-drawer a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
 
 /* ---------- page transitions ---------- */
-let navigating=false,routeTimer;
+let navigating=false,routeTimer,currentPath=location.pathname;
 async function navigate(url, push=true){
   if(navigating)return;
   closeLightbox();
   clearTimeout(routeTimer);document.body.classList.remove('arriving');
   const dest=new URL(url,location.href);
-  if(dest.origin!==location.origin){location.href=url;return}
-  if(dest.pathname===location.pathname&&dest.hash){document.querySelector(dest.hash)?.scrollIntoView({behavior:'smooth'});history.replaceState({},'',dest.href);return}
+  if(dest.origin!==location.origin||dest.pathname==='/Zzz/compass'||dest.pathname.startsWith('/Zzz/compass/')){location.href=dest.href;return}
+  if(dest.pathname===currentPath){
+    closePalette();setMenu(false);setLanguageMenu(false);
+    if(dest.hash){
+      document.querySelector(dest.hash)?.scrollIntoView({behavior:'smooth'});
+      if(push&&dest.href!==location.href)history.pushState({path:dest.pathname},'',dest.href);
+    }else if(!push){
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+    return;
+  }
   navigating=true;
+  activePostSlug=null;postScrolled=false;
   const oldMain=$('#main');
   document.body.classList.add('leaving');
   savePlayerState();
@@ -226,9 +246,10 @@ async function navigate(url, push=true){
     document.body.className=parsed.body.className;
     if(matchMedia('(pointer:fine)').matches)document.body.classList.add('has-custom-cursor');
     document.body.dataset.path=parsed.body.dataset.path||dest.pathname;
+    currentPath=dest.pathname;
     if(push)history.pushState({path:dest.pathname},'',dest.href);
     document.body.classList.add('arriving');
-    closePalette();setMenu(false);
+    closePalette();setMenu(false);setLanguageMenu(false);
     window.scrollTo(0,0);onScroll();
     mountPage();
     if(dest.hash)setTimeout(()=>document.querySelector(dest.hash)?.scrollIntoView({behavior:'smooth'}),120);
@@ -247,17 +268,6 @@ document.addEventListener('click',e=>{
 addEventListener('popstate',()=>navigate(location.href,false));
 addEventListener('pageshow',()=>{document.body.classList.remove('leaving');navigating=false});
 
-/* ---------- reveal on scroll ---------- */
-if('IntersectionObserver' in window&&!reduced){
-  const io=new IntersectionObserver(entries=>{
-    entries.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in-view');io.unobserve(en.target)}});
-  },{threshold:.08,rootMargin:'0px 0px -40px'});
-  $$('.post-card,.section-head,.compass-card,.archive-year,.label-tile,.about-card,.story-image').forEach(el=>{el.classList.add('reveal');io.observe(el)});
-  $$('.post-body > p, .post-body > .dialogue, .post-body > blockquote').forEach(el=>{el.classList.add('reveal');io.observe(el)});
-}else{
-  $$('.reveal').forEach(el=>el.classList.add('in-view'));
-}
-
 /* ---------- subtle 3D tilt / lens parallax ---------- */
 if(!reduced&&matchMedia('(pointer:fine)').matches){
   document.addEventListener('pointermove',e=>{
@@ -268,28 +278,11 @@ if(!reduced&&matchMedia('(pointer:fine)').matches){
   document.addEventListener('pointerout',e=>{const card=e.target.closest?.('.contents-row');if(card&&!card.contains(e.relatedTarget)){card.style.removeProperty('--rx');card.style.removeProperty('--ry')}},{passive:true});
 }
 
-/* ---------- filters ---------- */
-$$('.filter-bar button').forEach(btn=>btn.addEventListener('click',()=>{
-  $$('.filter-bar button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
-  const f=btn.dataset.filter;
-  $$('#post-grid .post-card').forEach(card=>{
-    const show=f==='all'||card.dataset.labels.split(',').includes(f);
-    card.classList.toggle('filtered-out',!show);
-    if(show){card.style.animation='none';card.offsetHeight;card.style.animation='';}
-  });
-}));
-$$('.world-filter button').forEach(btn=>btn.addEventListener('click',()=>{
-  $$('.world-filter button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
-  const f=btn.dataset.worldFilter;
-  $$('.world-art-card').forEach(card=>card.classList.toggle('filtered-out',f!=='all'&&card.dataset.worldType!==f));
-}));
 function randomPost(){
   const p=D.posts[Math.floor(Math.random()*D.posts.length)];
   toast('正在翻开：'+p.title);
   setTimeout(()=>navigate(p.url),450);
 }
-$('#random-post')?.addEventListener('click',randomPost);
-$('#random-post-2')?.addEventListener('click',randomPost);
 
 /* ---------- image lightbox (portal on body, with zoom & pan) ---------- */
 const lbState={open:false,items:[],index:0,scale:1,tx:0,ty:0,dragging:false,moved:false,pinching:false,suppressClick:false,startX:0,startY:0,startTx:0,startTy:0,pinchDist:0,pinchScale:1,lastFocus:null};
@@ -538,72 +531,36 @@ addEventListener('keydown',e=>{
   else if(e.key==='0'){e.preventDefault();lbEl._setScale(1)}
 });
 
-/* ---------- post tools ---------- */
-const body=$('#post-body');
-if(body){
-  const sizes=[16,17,18,19,20,22,24];
-  let sizeIdx=sizes.indexOf(store.get('readingSize',19));if(sizeIdx<0)sizeIdx=3;
-  const applySize=()=>{document.documentElement.style.setProperty('--reading-size',sizes[sizeIdx]+'px');store.set('readingSize',sizes[sizeIdx])};
-  applySize();
-  $('#font-increase')?.addEventListener('click',()=>{sizeIdx=Math.min(sizes.length-1,sizeIdx+1);applySize();toast('字号 '+sizes[sizeIdx]+'px')});
-  $('#font-decrease')?.addEventListener('click',()=>{sizeIdx=Math.max(0,sizeIdx-1);applySize();toast('字号 '+sizes[sizeIdx]+'px')});
-  $('#focus-mode')?.addEventListener('click',e=>{
-    document.body.classList.toggle('focus-reading');e.currentTarget.classList.toggle('active');
-    toast(document.body.classList.contains('focus-reading')?'专注模式：世界暂时退后':'已回到房间');
-  });
-  $('#copy-link')?.addEventListener('click',async()=>{
-    try{await navigator.clipboard.writeText(location.href);toast('链接已复制')}catch(e){toast('复制失败，请手动复制地址栏')}
-  });
-  $('#share-post')?.addEventListener('click',async()=>{
-    const data={title:document.title,text:$('.post-header-new h1')?.textContent||document.title,url:location.href};
-    if(navigator.share){try{await navigator.share(data)}catch(e){}}
-    else{try{await navigator.clipboard.writeText(location.href);toast('链接已复制，去分享吧')}catch(e){}}
-  });
-  const slug=$('.post-page')?.dataset.slug;
-  const likeBtn=$('#like-post');
-  if(likeBtn&&slug){
-    const liked=store.get('stars',[]).includes(slug);
-    if(liked){likeBtn.classList.add('liked');likeBtn.innerHTML='已留一颗星 <b>★</b>'}
-    likeBtn.addEventListener('click',()=>{
-      let stars=store.get('stars',[]);
-      if(stars.includes(slug)){stars=stars.filter(s=>s!==slug);likeBtn.classList.remove('liked');likeBtn.innerHTML='留一颗星 <b>☆</b>';toast('星星收了回去')}
-      else{stars.push(slug);likeBtn.classList.add('liked');likeBtn.innerHTML='已留一颗星 <b>★</b>';toast('一颗星留在了这片梦里 ✦');burst(innerWidth/2,innerHeight/2)}
-      store.set('stars',stars);
-    });
-  }
-  // active TOC
-  const tocLinks=$$('.toc a');
-  if(tocLinks.length&&'IntersectionObserver' in window){
-    const heads=tocLinks.map(a=>$(a.getAttribute('href'))).filter(Boolean);
-    const to=new IntersectionObserver(es=>es.forEach(en=>{
-      if(en.isIntersecting){tocLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+en.target.id))}
-    }),{rootMargin:'-15% 0px -70% 0px'});
-    heads.forEach(h=>to.observe(h));
-  }
-  // reading memory
-  if(slug){
-    const mem=store.get('reading',{});
-    if(mem[slug]&&mem[slug]>600&&!location.hash){
-      setTimeout(()=>{if(confirm('上次读到这里，要继续吗？')){scrollTo({top:mem[slug],behavior:'smooth'})}},700);
-    }
-    addEventListener('scroll',()=>{const m=store.get('reading',{});m[slug]=scrollY;store.set('reading',m)},{passive:true});
-  }
-}
-
-/* ---------- route hydration: bind interactions after soft page swaps ---------- */
-let routeObserver=null;
+/* ---------- route hydration: bind interactions on load and after soft page swaps ---------- */
+let routeObserver=null,tocObserver=null;
 function mountPage(){
   if(routeObserver){routeObserver.disconnect();routeObserver=null}
+  if(tocObserver){tocObserver.disconnect();tocObserver=null}
+  activePostSlug=null;postScrolled=false;
   const main=$('#main');if(!main)return;
   const revealNodes=$$('.post-card,.section-head,.compass-card,.archive-year,.label-tile,.about-card,.story-image,.world-dossier,.world-art-card,.world-teaser,.post-body > p,.post-body > .dialogue,.post-body > blockquote',main);
   if('IntersectionObserver' in window&&!reduced){
-    routeObserver=new IntersectionObserver(entries=>entries.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in-view');routeObserver.unobserve(en.target)}}),{threshold:.08,rootMargin:'0px 0px -35px'});
-    revealNodes.forEach(el=>{el.classList.add('reveal');routeObserver.observe(el)});
-  }else revealNodes.forEach(el=>el.classList.add('in-view'));
+    routeObserver=new IntersectionObserver(entries=>entries.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in-view');routeObserver?.unobserve(en.target)}}),{threshold:0,rootMargin:'120px 0px 120px'});
+    revealNodes.forEach(el=>{
+      const r=el.getBoundingClientRect();
+      if(el.offsetHeight>innerHeight*0.72||(r.top<innerHeight+120&&r.bottom>-120)){
+        el.classList.add('reveal','in-view');
+      }else{
+        el.classList.add('reveal');
+        routeObserver.observe(el);
+      }
+    });
+  }else{
+    revealNodes.forEach(el=>el.classList.add('reveal','in-view'));
+  }
   $$('.filter-bar button',main).forEach(btn=>btn.addEventListener('click',()=>{
     $$('.filter-bar button',main).forEach(b=>b.classList.remove('active'));btn.classList.add('active');
     const f=btn.dataset.filter;
-    $$('#post-grid .post-card',main).forEach(card=>card.classList.toggle('filtered-out',f!=='all'&&!card.dataset.labels.split(',').includes(f)));
+    $$('#post-grid .post-card',main).forEach(card=>{
+      const show=f==='all'||card.dataset.labels.split(',').includes(f);
+      card.classList.toggle('filtered-out',!show);
+      if(show){card.style.animation='none';card.offsetHeight;card.style.animation='';}
+    });
   }));
   $$('.world-filter button',main).forEach(btn=>btn.addEventListener('click',()=>{
     $$('.world-filter button',main).forEach(b=>b.classList.remove('active'));btn.classList.add('active');
@@ -611,6 +568,13 @@ function mountPage(){
     $$('.world-art-card',main).forEach(card=>card.classList.toggle('filtered-out',f!=='all'&&card.dataset.worldType!==f));
   }));
   ['#random-post','#random-post-2'].forEach(sel=>$(sel,main)?.addEventListener('click',randomPost));
+  if(!reduced){
+    $$('.magnetic',main).forEach(btn=>{
+      if(btn.dataset.magBound==='1')return;btn.dataset.magBound='1';
+      btn.addEventListener('pointermove',e=>{const r=btn.getBoundingClientRect();btn.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.12}px,${(e.clientY-r.top-r.height/2)*.18}px)`});
+      btn.addEventListener('pointerleave',()=>btn.style.transform='');
+    });
+  }
   const postBody=$('#post-body',main);
   if(postBody){
     const sizes=[16,17,18,19,20,22,24];let si=sizes.indexOf(store.get('readingSize',19));if(si<0)si=3;
@@ -622,12 +586,24 @@ function mountPage(){
     $('#share-post',main)?.addEventListener('click',async()=>{const data={title:document.title,text:$('.post-header-new h1',main)?.textContent||document.title,url:location.href};if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);toast('链接已复制，去分享吧')}catch(e){}}});
     const slug=$('.post-page',main)?.dataset.slug,like=$('#like-post',main);
     if(like&&slug){const stars=store.get('stars',[]);if(stars.includes(slug)){like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>'}like.addEventListener('click',()=>{let a=store.get('stars',[]);if(a.includes(slug)){a=a.filter(x=>x!==slug);like.classList.remove('liked');like.innerHTML='留一颗星 <b>☆</b>';toast('星星收了回去')}else{a.push(slug);like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>';toast('一颗星留在了这片梦里 ✦');burst(innerWidth/2,innerHeight/2)}store.set('stars',a)})}
-    const tocLinks=$$('.toc a',main);if(tocLinks.length&&'IntersectionObserver' in window){const heads=tocLinks.map(a=>$(a.getAttribute('href'),main)).filter(Boolean);const tocObserver=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)tocLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+en.target.id))}),{rootMargin:'-15% 0px -70% 0px'});heads.forEach(h=>tocObserver.observe(h))}
-    if(slug){const mem=store.get('reading',{});if(mem[slug]>600&&!location.hash)setTimeout(()=>{if(confirm('上次读到这里，要继续吗？'))scrollTo({top:mem[slug],behavior:'smooth'})},500);addEventListener('scroll',()=>{if(!document.querySelector('.post-page[data-slug="'+CSS.escape(slug)+'"]'))return;const m=store.get('reading',{});m[slug]=scrollY;store.set('reading',m)},{passive:true})}
+    const tocLinks=$$('.toc a',main);
+    if(tocLinks.length&&'IntersectionObserver' in window){
+      const heads=tocLinks.map(a=>$(a.getAttribute('href'),main)).filter(Boolean);
+      tocObserver=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)tocLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+en.target.id))}),{rootMargin:'-15% 0px -70% 0px'});
+      heads.forEach(h=>tocObserver.observe(h));
+    }
+    if(slug){
+      const mem=store.get('reading',{});
+      if(mem[slug]&&mem[slug]>600&&!location.hash){
+        const savedPos=mem[slug];
+        setTimeout(()=>{if(activePostSlug===slug&&confirm('上次读到这里，要继续吗？'))scrollTo({top:savedPos,behavior:'smooth'})},500);
+      }
+      activePostSlug=slug;
+    }
   }
   mountComments();mountContentWarning();mountContents();mountArtifactRoom(main);mount404Game(main);
 }
-mountComments();mountContentWarning();mountContents();mountArtifactRoom(document);mount404Game(document);
+mountPage();
 
 /* ---------- search / command palette ---------- */
 const palette=$('#command-palette'),pInput=$('#palette-input'),pResults=$('#palette-results'),pInfo=$('#palette-info');
@@ -751,7 +727,7 @@ fetch('/Zzz/assets/audio/playlist.json').then(r=>r.json()).then(list=>{
     if(!playlist[idx]){toast('这段声景还在信号之外');return}
     $('#player')?.classList.add('open');loadTrack(idx,true);toast('接入深空声景 · 音乐可随时暂停',3200);
   });
-}).catch(()=>{trackStatus.textContent='播放列表加载失败'});
+}).catch(()=>{if(trackStatus)trackStatus.textContent='播放列表加载失败'});
 
 /* ---------- terminal easter egg: triple click + commands ---------- */
 const eggLines=[
@@ -890,11 +866,6 @@ if(!reduced){
     card.style.setProperty('--tilt-x',(-y*2.3).toFixed(2)+'deg');card.style.setProperty('--tilt-y',(x*2.3).toFixed(2)+'deg');card.style.setProperty('--spot-x',(e.clientX-r.left)+'px');card.style.setProperty('--spot-y',(e.clientY-r.top)+'px');card.classList.add('tilting');
   },{passive:true});
   document.addEventListener('pointerout',e=>{const card=e.target.closest?.('.post-card');if(card&&!card.contains(e.relatedTarget)){card.classList.remove('tilting');card.style.removeProperty('--tilt-x');card.style.removeProperty('--tilt-y')}},{passive:true});
-  // gentle magnetic buttons
-  $$('.magnetic').forEach(btn=>{
-    btn.addEventListener('pointermove',e=>{const r=btn.getBoundingClientRect();btn.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.12}px,${(e.clientY-r.top-r.height/2)*.18}px)`});
-    btn.addEventListener('pointerleave',()=>btn.style.transform='');
-  });
 }
 
 /* ---------- star burst ---------- */
@@ -913,7 +884,9 @@ window.burst=burst;
 /* ---------- secret key sequence ---------- */
 let keys='';
 document.addEventListener('keydown',e=>{
-  if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)||document.activeElement?.isContentEditable)return;
+  if(e.target?.closest?.('#lost-signal-canvas'))return;
   keys=(keys+e.key.toLowerCase()).slice(-10);
   if(keys.endsWith('fish'))openEgg('fish');
   if(keys.endsWith('zzz'))openEgg('zzz');
