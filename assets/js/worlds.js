@@ -1,4 +1,4 @@
-/* 《昼之下 / DAY BELOW》 Animated PV Theater & Spatial Archive Studio */
+/* 《昼之下 / DAY BELOW》 Continuous MG Opening & Spatial Archive Studio */
 (function(){
   'use strict';
 
@@ -245,7 +245,8 @@
     try{sessionStorage.setItem('lenszzz:world_mg_seen','1')}catch(e){}
     if(!mgOverlay.classList.contains('open'))mgLastFocus=document.activeElement;
     clearTimeout(mgExitTimer);
-    mgOverlay.classList.remove('is-exiting');
+    mgOverlay.classList.remove('open','is-exiting');
+    void mgOverlay.offsetWidth;
     mgTime=0;mgLastTick=0;mgPlaying=true;
     mgOverlay.classList.add('open');
     mgOverlay.setAttribute('aria-hidden','false');
@@ -417,7 +418,7 @@
     specModal.setAttribute('aria-hidden','true');
     if('inert' in specModal)specModal.inert=true;
     if(window.LensSyncBodyLock)window.LensSyncBodyLock();
-    else if(!pvOverlay?.classList.contains('open'))document.body.style.overflow='';
+    else if(!mgOverlay?.classList.contains('open')&&!$('#world-infinite-stage.is-fullscreen'))document.body.style.overflow='';
     if(specLastFocus&&document.contains(specLastFocus)&&specModal.contains(document.activeElement))specLastFocus.focus?.({preventScroll:true});
     specLastFocus=null;
     return true;
@@ -426,8 +427,27 @@
   /* =====================================================================
    * 3. INFINITE TOROIDAL SPATIAL ARCHIVE + 3D ORBITAL BROKEN RING
    * ===================================================================== */
-  let galleryRaf=0;
-  function stopGalleryLoop(){cancelAnimationFrame(galleryRaf);galleryRaf=0}
+  let galleryRaf=0,galleryCleanupFns=[];
+  function stopGalleryLoop(){
+    cancelAnimationFrame(galleryRaf);galleryRaf=0;
+    while(galleryCleanupFns.length){
+      try{galleryCleanupFns.pop()()}catch(e){}
+    }
+  }
+  function closeFullscreen(){
+    const fs=$('#world-infinite-stage.is-fullscreen');
+    if(!fs)return false;
+    fs.classList.remove('is-fullscreen');
+    $('#world-fs-btn')?.classList.remove('active');
+    window.LensSyncBodyLock?.();
+    return true;
+  }
+  function unmount(){
+    closeMG(true);
+    closeSpecimen();
+    closeFullscreen();
+    stopGalleryLoop();
+  }
 
   function mountSpatialGallery(root){
     stopGalleryLoop();
@@ -473,6 +493,7 @@
       <div class="inf-hud-top">
         <div class="inf-hud-badge" id="inf-coords">COORD // X <b id="inf-cx">0000</b> · Y <b id="inf-cy">0000</b> · ZOOM <b id="inf-cz">100%</b></div>
         <div class="inf-hud-badge">拖拽无限漫游 · 点击标本检视分色</div>
+        <button type="button" class="world-studio-btn inf-exit-fs" id="inf-exit-fs">✕ 退出全屏</button>
       </div>
       <div class="inf-hud-bottom">
         <div class="inf-zoom-dock">
@@ -492,6 +513,8 @@
     const orbStage=document.createElement('div');
     orbStage.id='world-orbital-stage';
     orbStage.className='world-orbital-stage';
+    orbStage.setAttribute('tabindex','0');
+    orbStage.setAttribute('aria-label','3D 断裂星环透视展厅：左右方向键或拖拽旋转，回车检视当前标本');
     orbStage.innerHTML=`
       <div class="orbital-ring-track" id="orbital-ring-track"></div>
       <div class="orbital-hud">
@@ -530,7 +553,9 @@
       dot.style.top=(by/SPAN_Y*100).toFixed(1)+'%';
       minimap.appendChild(dot);
 
-      return {item,bx,by,el,sx:0,sy:0};
+      const defW=item.type==='emblem'?98:118;
+      const defH=item.type==='emblem'?124:174;
+      return {item,bx,by,el,hw:defW,hh:defH,sx:0,sy:0};
     });
 
     // Unique undirected edges for SVG lines
@@ -551,7 +576,7 @@
     // State
     let camX=120,camY=60,vx=0,vy=0,zoom=1,targetZoom=1;
     let driftEnabled=!isReduced()&&document.documentElement?.dataset?.perf!=='low'&&document.documentElement?.dataset?.perf!=='reduced';
-    let activeType='all',activeArc='all',hoveredId=null;
+    let activeType=$('.world-filter button.active',root)?.dataset?.worldFilter||'all',activeArc='all',hoveredId=null;
     $('#world-drift-btn',studioBar)?.classList.toggle('active',driftEnabled);
     let dragging=false,lastPX=0,lastPY=0,movedDist=0,downTile=null,stageW=960,stageH=620;
 
@@ -559,11 +584,21 @@
       const r=infStage.getBoundingClientRect();
       if(r.width>80)stageW=r.width;
       if(r.height>80)stageH=r.height;
+      const mobileTile=stageW<=860||(typeof innerWidth==='number'&&innerWidth<=860);
+      for(const t of tileState){
+        const ow=t.el.offsetWidth,oh=t.el.offsetHeight;
+        if(ow>0&&oh>0){
+          t.hw=ow/2;t.hh=oh/2;
+        }else{
+          t.hw=t.item.type==='emblem'?(mobileTile?76:98):(mobileTile?88:118);
+          t.hh=t.item.type==='emblem'?(mobileTile?98:124):(mobileTile?132:174);
+        }
+      }
     }
     measureStage();
     if(stageW<640){zoom=targetZoom=0.72}
     if(typeof ResizeObserver==='function'){
-      try{new ResizeObserver(measureStage).observe(infStage)}catch(e){}
+      try{const infRo=new ResizeObserver(measureStage);infRo.observe(infStage);galleryCleanupFns.push(()=>infRo.disconnect())}catch(e){}
     }
 
     const orbTrack=$('#orbital-ring-track',orbStage);
@@ -595,8 +630,12 @@
       orbTrack.style.transform=`translateZ(-${orbRadius}px) rotateY(${orbAngle.toFixed(2)}deg)`;
     }
     function rotateOrbitalTo(i){
+      const prevIdx=orbIdx;
       orbIdx=((i%CATALOG.length)+CATALOG.length)%CATALOG.length;
-      orbAngle=-orbIdx*orbStep;
+      let delta=orbIdx-prevIdx;
+      if(delta>CATALOG.length/2)delta-=CATALOG.length;
+      if(delta<-CATALOG.length/2)delta+=CATALOG.length;
+      orbAngle-=delta*orbStep;
       orbTrack.style.transform=`translateZ(-${orbRadius}px) rotateY(${orbAngle.toFixed(2)}deg)`;
       orbCards.forEach((c,ci)=>c.classList.toggle('is-front',ci===orbIdx));
       $('#orb-title',orbStage).textContent=CATALOG[orbIdx].title;
@@ -738,15 +777,29 @@
       driftEnabled=!driftEnabled;
       e.currentTarget.classList.toggle('active',driftEnabled);
     });
-    $('#world-fs-btn',studioBar).addEventListener('click',e=>{
-      const on=infStage.classList.toggle('is-fullscreen');
-      e.currentTarget.classList.toggle('active',on);
+    const setFullscreen=(on)=>{
+      infStage.classList.toggle('is-fullscreen',on);
+      $('#world-fs-btn',studioBar)?.classList.toggle('active',on);
+      window.LensSyncBodyLock?.();
       measureStage();
+    };
+    $('#world-fs-btn',studioBar).addEventListener('click',()=>{
+      setFullscreen(!infStage.classList.contains('is-fullscreen'));
+    });
+    $('#inf-exit-fs',infStage)?.addEventListener('click',e=>{
+      e.stopPropagation();
+      setFullscreen(false);
     });
 
     $('#orb-prev',orbStage).addEventListener('click',()=>rotateOrbitalTo(orbIdx-1));
     $('#orb-next',orbStage).addEventListener('click',()=>rotateOrbitalTo(orbIdx+1));
     $('#orb-open',orbStage).addEventListener('click',()=>openSpecimenByIdOrSrc(CATALOG[orbIdx].id));
+    orbStage.addEventListener('keydown',e=>{
+      if(e.target.closest('button'))return;
+      if(e.key==='ArrowLeft'){e.preventDefault();rotateOrbitalTo(orbIdx-1)}
+      else if(e.key==='ArrowRight'){e.preventDefault();rotateOrbitalTo(orbIdx+1)}
+      else if(e.key==='Enter'||e.key===' '){e.preventDefault();openSpecimenByIdOrSrc(CATALOG[orbIdx].id)}
+    });
     orbStage.addEventListener('pointerdown',e=>{
       if(e.pointerType==='mouse'&&e.button!==0)return;
       if(e.target.closest('.orbital-hud'))return;
@@ -764,9 +817,15 @@
     const endOrbDrag=()=>{orbDragging=false;orbDownCard=null};
     addEventListener('pointerup',endOrbDrag,{passive:true});
     addEventListener('pointercancel',endOrbDrag,{passive:true});
+    galleryCleanupFns.push(()=>{
+      removeEventListener('pointerup',endOrbDrag);
+      removeEventListener('pointercancel',endOrbDrag);
+    });
     if(typeof ResizeObserver==='function'){
-      try{new ResizeObserver(layoutOrbitalRing).observe(orbStage)}catch(e){}
+      try{const orbRo=new ResizeObserver(layoutOrbitalRing);orbRo.observe(orbStage);galleryCleanupFns.push(()=>orbRo.disconnect())}catch(e){}
     }
+
+    if(activeType!=='all')applyFilterMasks();
 
     // Mode switching
     $$('[data-view]',studioBar).forEach(btn=>btn.addEventListener('click',()=>{
@@ -783,7 +842,7 @@
     const tileCenterMap=new Map();
     let lastHudText='';
     function tickGallery(){
-      if(!document.contains(infStage)){galleryRaf=0;return}
+      if(!document.contains(infStage)){stopGalleryLoop();return}
       if(section.dataset.viewMode==='infinite'&&!document.hidden&&!mgOverlay?.classList.contains('open')&&!specModal?.classList.contains('open')){
         if(!dragging){
           camX+=vx;camY+=vy;
@@ -803,10 +862,10 @@
           if(dx>SPAN_X/2)dx-=SPAN_X;else if(dx<-SPAN_X/2)dx+=SPAN_X;
           let dy=t.by-cy;
           if(dy>SPAN_Y/2)dy-=SPAN_Y;else if(dy<-SPAN_Y/2)dy+=SPAN_Y;
-          const sx=halfW+dx*zoom-(t.item.type==='emblem'?98:118)*zoom;
-          const sy=halfH+dy*zoom-140*zoom;
-          t.sx=sx+(t.item.type==='emblem'?98:118)*zoom;
-          t.sy=sy+140*zoom;
+          const sx=halfW+dx*zoom-t.hw*zoom;
+          const sy=halfH+dy*zoom-t.hh*zoom;
+          t.sx=sx+t.hw*zoom;
+          t.sy=sy+t.hh*zoom;
           t.el.style.transform=`translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) scale(${zoom.toFixed(3)})`;
           tileCenterMap.set(t.item.id,t);
         }
@@ -850,7 +909,7 @@
     const isWorldPage=document.body?.classList.contains('world-view');
     if(!isWorldPage){stopGalleryLoop();return}
 
-    // Enhance existing .world-art-card clicks (works in Grid mode and subpages k7-l47 / evernight!)
+    // Enhance existing .world-art-card clicks & keyboard activation (Grid mode + subpages)
     $$('.world-art-card',root).forEach(card=>{
       if(card.dataset.specBound==='1')return;
       card.dataset.specBound='1';
@@ -862,6 +921,19 @@
         e.preventDefault();
         openSpecimenByIdOrSrc(img.getAttribute('src'));
       },true);
+      const frame=$('.world-art-frame',card);
+      if(frame){
+        frame.setAttribute('tabindex','0');
+        frame.setAttribute('role','button');
+        frame.setAttribute('aria-label',`检视标本：${$('h3',card)?.textContent||$('img',frame)?.getAttribute('alt')||'档案图像'}`);
+        frame.addEventListener('keydown',e=>{
+          if(e.key==='Enter'||e.key===' '){
+            e.preventDefault();
+            const img=$('img',frame);
+            if(img)openSpecimenByIdOrSrc(img.getAttribute('src'));
+          }
+        });
+      }
     });
 
     mountSpatialGallery(root);
@@ -884,12 +956,7 @@
     if(e.key==='Escape'){
       if(closeMG()){e.stopPropagation();return}
       if(closeSpecimen()){e.stopPropagation();return}
-      const fs=$('#world-infinite-stage.is-fullscreen');
-      if(fs){
-        fs.classList.remove('is-fullscreen');
-        $('#world-fs-btn')?.classList.remove('active');
-        e.stopPropagation();
-      }
+      if(closeFullscreen()){e.stopPropagation();return}
     }
     if(specModal?.classList.contains('open')){
       if(e.key==='ArrowLeft'){e.preventDefault();showSpecimenIndex(specCurrentIndex-1)}
@@ -897,5 +964,5 @@
     }
   });
 
-  window.LensWorlds={mount,openMG,closeMG,openSpecimen:openSpecimenByIdOrSrc,closeSpecimen,CATALOG};
+  window.LensWorlds={mount,unmount,openMG,closeMG,openSpecimen:openSpecimenByIdOrSrc,closeSpecimen,closeFullscreen,CATALOG};
 })();
