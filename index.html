@@ -15,13 +15,39 @@
 <link rel="alternate" type="application/rss+xml" title="Lens Zzz 的小屋 RSS" href="/Zzz/feed.xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>@import url('/Zzz/assets/fonts/fonts.css');</style>
-<script>(function(){try{var r=localStorage.getItem('lenszzz:theme'),t=r?(r[0]==='"'?JSON.parse(r):r):null;if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#e8e3d8':'#0b0b0a';}catch(e){}try{if(!sessionStorage.getItem('lenszzz:entered')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){document.documentElement.dataset.boot='loading';setTimeout(function(){if(document.documentElement.dataset.boot==='loading')document.documentElement.dataset.boot='entered'},1700)}}catch(e){}})()</script>
-<link rel="stylesheet" href="/Zzz/assets/css/main.css?v=20261202e">
+<script>(function(){try{var r=localStorage.getItem('lenszzz:theme'),t=r?(r[0]==='"'?JSON.parse(r):r):null;if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#e8e3d8':'#0b0b0a';}catch(e){}try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches){document.documentElement.dataset.boot='loading';setTimeout(function(){if(document.documentElement.dataset.boot==='loading')document.documentElement.dataset.boot='entered'},2400)}}catch(e){}})()</script>
+<link rel="stylesheet" href="/Zzz/assets/css/main.css?v=20261202f">
 
 </head>
 <body class="home-view" data-path="/">
 <a class="skip-link" href="#main">跳至主要内容</a>
-<div class="boot-curtain" id="site-boot-loader" aria-hidden="true"><div class="boot-blade boot-blade-top"></div><div class="boot-blade boot-blade-bot"></div><div class="boot-core"><div class="boot-seal"><svg viewBox="0 0 140 140" aria-hidden="true"><circle class="boot-ring-outer" cx="70" cy="70" r="55"/><circle class="boot-ring-inner" cx="70" cy="70" r="42"/></svg><span class="boot-z">Z</span></div><span class="boot-kicker">DREAM ARCHIVE // HYDRATING FRAGMENTS</span><div class="boot-rail"><i id="boot-rail-bar"></i></div><div class="boot-meta"><span id="boot-frame">SEQ 00 / 24</span><span id="boot-pct">012%</span></div><button type="button" class="boot-skip" id="boot-skip">跳过开场 ↗</button></div></div>
+<div class="boot-curtain" id="site-boot-loader" aria-hidden="true">
+  <canvas class="boot-canvas" id="boot-canvas" aria-hidden="true"></canvas>
+  <div class="boot-blade boot-blade-top"></div>
+  <div class="boot-blade boot-blade-bot"></div>
+  <div class="boot-seam" aria-hidden="true"></div>
+  <div class="boot-core">
+    <div class="boot-seal">
+      <svg viewBox="0 0 180 180" aria-hidden="true">
+        <circle class="boot-ring-outer" cx="90" cy="90" r="76"/>
+        <circle class="boot-ring-mid" cx="90" cy="90" r="62"/>
+        <circle class="boot-ring-inner" cx="90" cy="90" r="46"/>
+        <g class="boot-ticks">
+          <line x1="90" y1="6" x2="90" y2="16"/>
+          <line x1="90" y1="164" x2="90" y2="174"/>
+          <line x1="6" y1="90" x2="16" y2="90"/>
+          <line x1="164" y1="90" x2="174" y2="90"/>
+        </g>
+      </svg>
+      <span class="boot-z">Z</span>
+    </div>
+    <span class="boot-kicker">DREAM ARCHIVE // EST. 2021</span>
+    <p class="boot-motto"><span>梦的碎片，</span><em>散落在尘世间</em></p>
+    <div class="boot-rail"><i id="boot-rail-bar"></i></div>
+    <div class="boot-meta"><span id="boot-frame">SEQ 00 / 24</span><span id="boot-pct">008%</span></div>
+    <button type="button" class="boot-skip" id="boot-skip">跳过开场 ↗</button>
+  </div>
+</div>
 <div class="noise" aria-hidden="true"></div>
 <div class="cursor-glow" aria-hidden="true"></div>
 <canvas id="dream-dust" aria-hidden="true"></canvas>
@@ -514,21 +540,56 @@
   </div>
 </section>
 <section class="home-section artifact-room-section">
-  <header class="section-head"><div><span class="section-no">04 / OBJECTS THAT SHOULD NOT SPIN</span><h2>一件不安分的馆藏</h2></div><span class="artifact-room-kicker">DRAG TO ROTATE · CLICK TO WAKE</span></header>
+  <header class="section-head"><div><span class="section-no">04 / OBJECTS THAT SHOULD NOT SPIN</span><h2>一件不安分的馆藏</h2></div><span class="artifact-room-kicker">DRAG TO ROTATE · CLICK TO WAKE · ORBIT TELEMETRY</span></header>
   <div class="artifact-room-grid">
-    <div class="artifact-console">
-      <div class="artifact-stage" aria-label="可拖动旋转的 CSS 三维档案匣">
-        <div class="artifact-ground"></div><i class="relic-orbit relic-orbit-a"></i><i class="relic-orbit relic-orbit-b"></i><i class="relic-orbit relic-orbit-c"></i>
+    <div class="artifact-console" id="artifact-console">
+      <div class="artifact-stage" id="artifact-stage" aria-label="可拖动旋转的 CSS 三维档案匣">
+        <div class="artifact-ground"></div>
+        <div class="artifact-shockwave" aria-hidden="true"></div>
+        <div class="relic-gimbals" aria-hidden="true">
+          <i class="relic-orbit relic-orbit-a"><em class="relic-node"></em></i>
+          <i class="relic-orbit relic-orbit-b"><em class="relic-node"></em></i>
+          <i class="relic-orbit relic-orbit-c"></i>
+        </div>
         <button class="reliquary-object" id="reliquary-object" type="button" aria-label="旋转并唤醒三维档案匣" aria-pressed="false">
           <span class="reliquary-cube">
-            <span class="cube-face cube-front"><b>Z</b><small>ARCHIVE · 40</small></span><span class="cube-face cube-back"><b>梦</b><small>KEEP WHAT DRIFTS</small></span>
-            <span class="cube-face cube-right"><b>✦</b><small>NO SIGNAL</small></span><span class="cube-face cube-left"><b>∞</b><small>LOCAL MEMORY</small></span>
-            <span class="cube-face cube-top"><b>◌</b></span><span class="cube-face cube-bottom"><b>↓</b></span>
-          </span><span class="reliquary-core"><i></i><b>?</b></span>
+            <span class="cube-face cube-front"><b>Z</b><small>ARCHIVE · 40</small></span>
+            <span class="cube-face cube-back"><b>梦</b><small>KEEP WHAT DRIFTS</small></span>
+            <span class="cube-face cube-right"><b>✦</b><small>SIGNAL</small></span>
+            <span class="cube-face cube-left"><b>∞</b><small>MEMORY</small></span>
+            <span class="cube-face cube-top"><b>◌</b><small>ZENITH</small></span>
+            <span class="cube-face cube-bottom"><b>↓</b><small>DEPTH</small></span>
+          </span>
+          <span class="reliquary-inner" aria-hidden="true">
+            <span class="inner-face inner-front"></span>
+            <span class="inner-face inner-back"></span>
+            <span class="inner-face inner-right"></span>
+            <span class="inner-face inner-left"></span>
+            <span class="inner-face inner-top"></span>
+            <span class="inner-face inner-bottom"></span>
+          </span>
+          <span class="reliquary-core" aria-hidden="true">
+            <i class="core-ring core-ring-a"></i>
+            <i class="core-ring core-ring-b"></i>
+            <i class="core-orb"></i>
+            <b>✦</b>
+          </span>
         </button>
+        <div class="artifact-telemetry" aria-hidden="true">
+          <span id="reliquary-angles">RX -23° · RY +028°</span>
+          <small id="reliquary-mode">ORBIT // IDLE</small>
+        </div>
         <span class="artifact-axis axis-x">X / MEMORY</span><span class="artifact-axis axis-y">Y / DREAM</span>
       </div>
-      <div class="artifact-console-foot"><span><i class="signal-led"></i> LOCAL OBJECT / INTERACTIVE</span><span id="reliquary-status" aria-live="polite">等待触碰</span></div>
+      <div class="artifact-console-foot">
+        <span class="artifact-foot-id"><i class="signal-led"></i> LOCAL OBJECT / INTERACTIVE</span>
+        <span id="reliquary-status" class="artifact-foot-status" aria-live="polite">漂浮巡航中 · 拖动或点击唤醒</span>
+        <div class="artifact-controls">
+          <button type="button" class="artifact-ctrl-btn" id="reliquary-wake" aria-pressed="false">唤醒</button>
+          <button type="button" class="artifact-ctrl-btn is-on" id="reliquary-orbit" aria-pressed="true">巡航</button>
+          <button type="button" class="artifact-ctrl-btn" id="reliquary-reset">归位</button>
+        </div>
+      </div>
     </div>
     <div class="artifact-side">
       <div class="artifact-clock-card"><span class="section-no">LOCAL SIGNAL / DEVICE TIME</span><time id="archive-clock">--:--:--</time><div><span>ARCHIVE STATUS</span><b><i class="signal-led"></i> ONLINE</b></div><small>仅在你的浏览器本地更新</small></div>
@@ -615,6 +676,6 @@
 <div class="toast" id="toast" role="status"></div>
 <div class="egg-overlay" id="egg-overlay" aria-hidden="true"><canvas id="egg-canvas"></canvas><div class="egg-message"><small>SIGNAL FROM ELSEWHERE</small><h2 id="egg-title">鱼儿不需要做梦</h2><p id="egg-text">你抬起了头。这一次，天空并不是空的。</p><button id="egg-close">回到房间</button></div></div>
 <script src="/Zzz/assets/js/data.js"></script>
-<script src="/Zzz/assets/js/app.js?v=20261202e"></script>
+<script src="/Zzz/assets/js/app.js?v=20261202f"></script>
 </body>
 </html>

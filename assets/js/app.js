@@ -35,17 +35,19 @@ const store = {
   set(k,v){try{localStorage.setItem('lenszzz:'+k,JSON.stringify(v))}catch(e){}}
 };
 
-/* ---------- Cold-boot archive entrance + Route Sync HUD + World loader ---------- */
-let bootTimer=0,bootSplitTimer=0;
+/* ---------- Cold-boot Dream Aperture Entrance + Homepage Hero Choreography + Route Sync HUD ---------- */
+let bootTimer=0,bootSplitTimer=0,bootDismissHandler=null,bootCanvasStop=null;
+function dismissBootCurtain(){
+  if(typeof bootDismissHandler==='function')bootDismissHandler();
+}
 function runSiteBoot(forceReplay=false){
   const root=document.documentElement;
   if(!root)return;
-  if(reduced&&!forceReplay){delete root.dataset.boot;return}
-  if(document.body?.classList.contains('world-view')&&!forceReplay){delete root.dataset.boot;return}
-  let seen=false;
-  try{seen=!!sessionStorage.getItem('lenszzz:entered')}catch(e){}
-  if(seen&&!forceReplay){delete root.dataset.boot;return}
-  try{sessionStorage.setItem('lenszzz:entered','1')}catch(e){}
+  const isHome=!!document.body?.classList.contains('home-view');
+  if((reduced&&!forceReplay)||(!isHome&&!forceReplay)){
+    delete root.dataset.boot;
+    return;
+  }
 
   let curtain=$('#site-boot-loader');
   if(!curtain&&document.body){
@@ -54,19 +56,29 @@ function runSiteBoot(forceReplay=false){
     curtain.className='boot-curtain';
     curtain.setAttribute('aria-hidden','true');
     curtain.innerHTML=`
+      <canvas class="boot-canvas" id="boot-canvas" aria-hidden="true"></canvas>
       <div class="boot-blade boot-blade-top"></div>
       <div class="boot-blade boot-blade-bot"></div>
+      <div class="boot-seam" aria-hidden="true"></div>
       <div class="boot-core">
         <div class="boot-seal">
-          <svg viewBox="0 0 140 140" aria-hidden="true">
-            <circle class="boot-ring-outer" cx="70" cy="70" r="55"/>
-            <circle class="boot-ring-inner" cx="70" cy="70" r="42"/>
+          <svg viewBox="0 0 180 180" aria-hidden="true">
+            <circle class="boot-ring-outer" cx="90" cy="90" r="76"/>
+            <circle class="boot-ring-mid" cx="90" cy="90" r="62"/>
+            <circle class="boot-ring-inner" cx="90" cy="90" r="46"/>
+            <g class="boot-ticks">
+              <line x1="90" y1="6" x2="90" y2="16"/>
+              <line x1="90" y1="164" x2="90" y2="174"/>
+              <line x1="6" y1="90" x2="16" y2="90"/>
+              <line x1="164" y1="90" x2="174" y2="90"/>
+            </g>
           </svg>
           <span class="boot-z">Z</span>
         </div>
-        <span class="boot-kicker">DREAM ARCHIVE // HYDRATING FRAGMENTS</span>
+        <span class="boot-kicker">DREAM ARCHIVE // EST. 2021</span>
+        <p class="boot-motto"><span>梦的碎片，</span><em>散落在尘世间</em></p>
         <div class="boot-rail"><i id="boot-rail-bar"></i></div>
-        <div class="boot-meta"><span id="boot-frame">SEQ 00 / 24</span><span id="boot-pct">012%</span></div>
+        <div class="boot-meta"><span id="boot-frame">SEQ 00 / 24</span><span id="boot-pct">008%</span></div>
         <button type="button" class="boot-skip" id="boot-skip">跳过开场 ↗</button>
       </div>
     `;
@@ -74,6 +86,7 @@ function runSiteBoot(forceReplay=false){
   }
   if(!curtain)return;
   clearTimeout(bootTimer);clearTimeout(bootSplitTimer);
+  bootCanvasStop?.();bootCanvasStop=null;
   root.dataset.boot='loading';
   const bar=$('#boot-rail-bar',curtain),pctEl=$('#boot-pct',curtain),frameEl=$('#boot-frame',curtain);
   const setBootProgress=(p)=>{
@@ -83,25 +96,117 @@ function runSiteBoot(forceReplay=false){
     if(pctEl)pctEl.textContent=String(Math.round(clamped*100)).padStart(3,'0')+'%';
     if(frameEl)frameEl.textContent=`SEQ ${String(Math.round(clamped*24)).padStart(2,'0')} / 24`;
   };
+  const canvas=$('#boot-canvas',curtain);
+  if(canvas&&!reduced&&perf.tier!=='low'){
+    const ctx=canvas.getContext('2d');
+    if(ctx){
+      let w=0,h=0,raf=0;
+      const dpr=Math.min(devicePixelRatio||1,1.5);
+      const resize=()=>{
+        w=canvas.width=Math.max(1,Math.floor(innerWidth*dpr));
+        h=canvas.height=Math.max(1,Math.floor(innerHeight*dpr));
+        canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
+      };
+      resize();
+      const motes=Array.from({length:44},(_,idx)=>({
+        ang:idx/44*Math.PI*2+Math.random()*.4,
+        dist:(.14+Math.random()*.46)*Math.max(w,h),
+        sp:.6+Math.random()*1.4,
+        sz:(1.1+Math.random()*2.1)*dpr,
+        azure:idx%5===0,
+        a:.3+.55*Math.random()
+      }));
+      const draw=(ts)=>{
+        if(root.dataset.boot!=='loading'){raf=0;return}
+        ctx.clearRect(0,0,w,h);
+        const cx=w/2,cy=h/2,t=ts*.001;
+        motes.forEach(m=>{
+          m.ang+=.0022*m.sp;
+          m.dist=Math.max(24*dpr,m.dist-.45*dpr*m.sp);
+          if(m.dist<=28*dpr)m.dist=(.26+Math.random()*.3)*Math.max(w,h);
+          const x=cx+Math.cos(m.ang)*m.dist;
+          const y=cy+Math.sin(m.ang)*m.dist*.68;
+          ctx.beginPath();
+          ctx.arc(x,y,m.sz,0,6.2832);
+          ctx.fillStyle=m.azure
+            ?`rgba(127,210,226,${(m.a*(.5+.4*Math.sin(t*2+m.ang))).toFixed(2)})`
+            :`rgba(225,173,98,${(m.a*(.55+.4*Math.sin(t*2.4+m.ang))).toFixed(2)})`;
+          ctx.fill();
+        });
+        raf=requestAnimationFrame(draw);
+      };
+      raf=requestAnimationFrame(draw);
+      bootCanvasStop=()=>{cancelAnimationFrame(raf);ctx.clearRect(0,0,w,h)};
+    }
+  }
   let finished=false;
+  const onCurtainClick=(e)=>{
+    if(e.target.closest?.('.boot-skip')||!e.target.closest?.('.boot-core'))finishBoot();
+  };
   const finishBoot=()=>{
     if(finished)return;finished=true;
     clearTimeout(bootTimer);
+    curtain.removeEventListener('click',onCurtainClick);
+    bootDismissHandler=null;
     setBootProgress(1);
     root.dataset.boot='splitting';
+    bootCanvasStop?.();bootCanvasStop=null;
+    if(document.body?.classList.contains('home-view'))mountHomeEntrance($('#main')||document,false);
     bootSplitTimer=setTimeout(()=>{
       if(root.dataset.boot==='splitting')root.dataset.boot='entered';
-    },580);
+    },720);
   };
+  bootDismissHandler=finishBoot;
+  curtain.addEventListener('click',onCurtainClick);
   $('#boot-skip',curtain)?.addEventListener('click',finishBoot,{once:true});
-  setBootProgress(.18);
-  setTimeout(()=>{if(!finished)setBootProgress(.54)},140);
-  setTimeout(()=>{if(!finished)setBootProgress(.84)},380);
+  setBootProgress(.12);
+  setTimeout(()=>{if(!finished)setBootProgress(.48)},170);
+  setTimeout(()=>{if(!finished)setBootProgress(.82)},470);
   Promise.race([
-    Promise.all([document.fonts?.ready?.catch?.(()=>{}),new Promise(r=>setTimeout(r,620))]),
-    new Promise(r=>setTimeout(r,920))
+    Promise.all([document.fonts?.ready?.catch?.(()=>{}),new Promise(r=>setTimeout(r,840))]),
+    new Promise(r=>setTimeout(r,1120))
   ]).then(finishBoot);
-  bootTimer=setTimeout(finishBoot,980);
+  bootTimer=setTimeout(finishBoot,1180);
+}
+
+let homeHeroAnimTimer=0,homeCountRaf=0;
+function mountHomeEntrance(root=document,fromBoot=false){
+  const hero=$('.hero',root);
+  if(!hero)return;
+  if(!$('.hero-horizon-beam',hero)){
+    const beam=document.createElement('div');
+    beam.className='hero-horizon-beam';
+    beam.setAttribute('aria-hidden','true');
+    hero.appendChild(beam);
+  }
+  if(reduced){hero.classList.remove('hero-entering');return}
+  clearTimeout(homeHeroAnimTimer);
+  cancelAnimationFrame(homeCountRaf);
+  if(!fromBoot){
+    hero.classList.remove('hero-entering');
+    void hero.offsetWidth;
+    hero.classList.add('hero-entering');
+    homeHeroAnimTimer=setTimeout(()=>hero.classList.remove('hero-entering'),1850);
+  }
+  const nums=$$('.hero-stats strong',hero).map(el=>{
+    const raw=(el.dataset.target||el.textContent||'').trim();
+    if(!/^\d+$/.test(raw))return null;
+    el.dataset.target=raw;
+    return{el,target:parseInt(raw,10)};
+  }).filter(Boolean);
+  if(!nums.length)return;
+  const t0=performance.now()+180,dur=900;
+  const step=(now)=>{
+    if(!document.contains(hero)){homeCountRaf=0;return}
+    const p=Math.max(0,Math.min(1,(now-t0)/dur));
+    const eased=1-Math.pow(1-p,3);
+    nums.forEach(item=>{
+      item.el.textContent=p<1?String(Math.round(item.target*eased)):String(item.target);
+    });
+    if(p<1)homeCountRaf=requestAnimationFrame(step);
+    else homeCountRaf=0;
+  };
+  homeCountRaf=requestAnimationFrame(step);
 }
 runSiteBoot(false);
 
@@ -129,7 +234,7 @@ function mountWorldExperience(main){
   if(!document.body?.classList.contains('world-view'))return;
   if(window.LensWorlds){window.LensWorlds.mount(main);return}
   if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202e').then(r=>{
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202f').then(r=>{
       if(!r.ok)throw new Error('worlds '+r.status);
       return r.text();
     }).then(code=>{
@@ -143,55 +248,194 @@ function mountWorldExperience(main){
     if(document.body?.classList.contains('world-view'))window.LensWorlds?.mount($('#main')||main);
   }).catch(()=>{});
 }
-let commentsConfigPromise;
+let commentsConfigPromise,activeCommentCleanup=null;
+function cleanupComments(){
+  if(typeof activeCommentCleanup==='function'){
+    activeCommentCleanup();
+    activeCommentCleanup=null;
+  }
+  $$('script[data-giscus-client="1"]').forEach(s=>s.remove());
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
 async function mountComments(){
-  const host=$('#giscus-thread');if(!host||host.dataset.giscusLoaded==='1')return;
+  cleanupComments();
+  const host=$('#giscus-thread');if(!host)return;
+  delete host.dataset.giscusLoaded;
   const setup=`<div class="comments-setup"><span class="setup-signal">◉</span><div><b>公开讨论区待绑定仓库</b><p>Giscus 将评论保存在 GitHub Discussions。启用前需有公开仓库、开启 Discussions，并将仓库 ID 与分类 ID 写入 <code>assets/js/comments-config.json</code>。</p><a href="https://giscus.app/zh-CN" target="_blank" rel="noopener">打开 Giscus 设置说明 ↗</a></div></div>`;
   if(!commentsConfigPromise)commentsConfigPromise=fetch('/Zzz/assets/js/comments-config.json').then(r=>r.ok?r.json():null).catch(()=>{commentsConfigPromise=null;return null});
   const c=await commentsConfigPromise;
   if(!document.contains(host))return;
   if(!c||!c.enabled||!c.repoId||!c.categoryId){host.innerHTML=setup;return}
   host.dataset.giscusLoaded='1';
+
+  const canonicalPath=(host.dataset.commentPath||location.pathname||'/').replace(/\/index\.html$/,'/');
+  const backlinkUrl='https://chengtidian-cpu.github.io'+(canonicalPath.startsWith('/')?canonicalPath:'/'+canonicalPath);
+  let metaBacklink=$('meta[name="giscus:backlink"]');
+  if(!metaBacklink){metaBacklink=document.createElement('meta');metaBacklink.name='giscus:backlink';document.head.appendChild(metaBacklink)}
+  metaBacklink.content=backlinkUrl;
+
+  const echoKey='echoes:'+canonicalPath;
+  const readEchoes=()=>{const v=store.get(echoKey,[]);return Array.isArray(v)?v:[]};
+  const writeEchoes=(list)=>store.set(echoKey,list);
+
   const status=document.createElement('div');
   status.className='comments-setup';
-  status.innerHTML=`<span class="setup-signal">◉</span><div><b>正在连接 GitHub Discussions</b><p>评论由 Giscus 实时载入；如长期停在此处，请确认已为仓库安装 Giscus 应用，或浏览器未拦截 <code>giscus.app</code>。</p><a href="https://github.com/${c.repo}/discussions" target="_blank" rel="noopener">前往 GitHub Discussions ↗</a></div>`;
+  status.innerHTML=`<span class="setup-signal">◉</span><div><b>正在连接 GitHub Discussions</b><p>评论由 Giscus 实时载入；正在校验 <code>${escapeHtml(c.repo)}</code> 讨论通道…</p><div class="comments-actions-row"><a class="comments-action-btn" href="https://github.com/${escapeHtml(c.repo)}/discussions" target="_blank" rel="noopener">前往 GitHub Discussions ↗</a></div></div>`;
+
   const container=document.createElement('div');
   container.className='giscus';
+
+  const echoWrap=document.createElement('div');
+  echoWrap.className='local-echoes';
+  echoWrap.hidden=true;
+
+  const renderEchoes=(forceShow=false)=>{
+    const list=readEchoes();
+    if(!forceShow&&!list.length){echoWrap.hidden=true;return}
+    echoWrap.hidden=false;
+    echoWrap.innerHTML=`
+      <div class="local-echoes-head">
+        <b>本地回声便签（${list.length}）</b>
+        <small>LOCAL ARCHIVE · SAVED IN THIS BROWSER</small>
+      </div>
+      <form class="local-echo-form" id="local-echo-form">
+        <div class="local-echo-row">
+          <input type="text" id="local-echo-author" maxlength="32" placeholder="署名（默认：路过的造梦者）" aria-label="留言署名">
+          <button type="submit" class="local-echo-submit">留下回声 ✦</button>
+        </div>
+        <textarea id="local-echo-text" maxlength="800" placeholder="即使远端通道暂时不可用，也可以在这里给这篇文章留下一段本地回声……" aria-label="留言内容" required></textarea>
+      </form>
+      <div class="local-echo-list">
+        ${list.map(item=>`
+          <article class="comment archived-comment local-echo-item" data-echo-id="${escapeHtml(item.id)}">
+            <div class="comment-head">
+              <div class="comment-author"><b>${escapeHtml(item.author||'路过的造梦者')}</b><span class="comment-origin-tag">本地回声</span></div>
+              <div><time>${escapeHtml(item.date)}</time> <button type="button" class="local-echo-del" data-del-echo="${escapeHtml(item.id)}" aria-label="删除此条留言">删除</button></div>
+            </div>
+            <p>${escapeHtml(item.text)}</p>
+          </article>
+        `).join('')}
+      </div>
+    `;
+    $('#local-echo-form',echoWrap)?.addEventListener('submit',e=>{
+      e.preventDefault();
+      const author=($('#local-echo-author',echoWrap)?.value||'').trim()||'路过的造梦者';
+      const text=($('#local-echo-text',echoWrap)?.value||'').trim();
+      if(!text)return;
+      const now=new Date();
+      const dateStr=now.toISOString().slice(0,16).replace('T',' ');
+      const next=[{id:String(Date.now())+'-'+Math.random().toString(36).slice(2,6),author,text,date:dateStr},...readEchoes()];
+      writeEchoes(next);
+      renderEchoes(true);
+      toast('回声已保存在本地浏览器 ✦');
+    });
+    $$('[data-del-echo]',echoWrap).forEach(btn=>btn.addEventListener('click',()=>{
+      const id=btn.dataset.delEcho;
+      writeEchoes(readEchoes().filter(x=>x.id!==id));
+      renderEchoes(forceShow);
+      toast('已移除这条本地回声');
+    }));
+  };
+
+  let settled=false,timeoutId=0,mo=null;
+  const detachListeners=()=>{
+    clearTimeout(timeoutId);timeoutId=0;
+    mo?.disconnect();mo=null;
+    removeEventListener('message',onGiscusMsg);
+  };
+  activeCommentCleanup=detachListeners;
+
+  const showFallback=(reason,detail='')=>{
+    if(settled)return;
+    settled=true;
+    detachListeners();
+    delete host.dataset.giscusLoaded;
+    container.hidden=true;
+    const notInstalled=/not installed|installation/i.test(detail);
+    const title=notInstalled
+      ?'仓库尚未安装 Giscus 评论应用'
+      :(reason==='script-error'?'无法加载 Giscus 评论组件'
+      :(reason==='timeout'?'Giscus 评论连接超时'
+      :'评论服务返回异常'));
+    const desc=notInstalled
+      ?`GitHub 仓库 <code>${escapeHtml(c.repo)}</code> 已开启 Discussions，但还需在 GitHub 安装 Giscus 应用后才能同步公开评论。在此之前，下方已为你开启本地回声便签。`
+      :detail
+        ?`Giscus 反馈：<code>${escapeHtml(detail)}</code>。你可以通过重试、前往 GitHub Discussions，或在下方写下本地回声便签。`
+        :`无法在当前网络环境连接到 <code>giscus.app</code>（可能受预览嵌入或浏览器拦截影响）。你可以前往 GitHub Discussions 参与讨论，或使用下方的本地回声便签。`;
+    status.innerHTML=`
+      <span class="setup-signal">◉</span>
+      <div>
+        <b>${title}</b>
+        <p>${desc}</p>
+        <div class="comments-actions-row">
+          ${notInstalled?`<a class="comments-action-btn" href="https://github.com/apps/giscus" target="_blank" rel="noopener">安装 Giscus GitHub App ↗</a>`:''}
+          <a class="comments-action-btn" href="https://github.com/${escapeHtml(c.repo)}/discussions" target="_blank" rel="noopener">前往 GitHub Discussions ↗</a>
+          <button type="button" class="comments-action-btn is-ghost" id="retry-giscus">重试连接 ↻</button>
+        </div>
+      </div>
+    `;
+    $('#retry-giscus',status)?.addEventListener('click',()=>{mountComments()});
+    renderEchoes(true);
+  };
+
+  const markSuccess=()=>{
+    if(settled)return;
+    settled=true;
+    detachListeners();
+    if(status.isConnected)status.remove();
+    container.hidden=false;
+    setGiscusTheme();
+    renderEchoes(false);
+  };
+
+  const onGiscusMsg=e=>{
+    if(!document.contains(host)){detachListeners();return}
+    if(e.origin!=='https://giscus.app'||!e.data||!e.data.giscus)return;
+    const g=e.data.giscus;
+    if(g.error){
+      showFallback('giscus-error',String(g.error));
+      return;
+    }
+    if(g.discussion||typeof g.resizeHeight==='number'){
+      markSuccess();
+    }
+  };
+
   const script=document.createElement('script');
-  script.src='https://giscus.app/client.js';script.async=true;script.crossOrigin='anonymous';
-  const canonicalPath=host.dataset.commentPath;
-  const useCanonical=(c.mapping||'pathname')==='pathname'&&canonicalPath&&location.pathname.endsWith('/index.html');
+  script.src='https://giscus.app/client.js';
+  script.async=false;
+  script.crossOrigin='anonymous';
+  script.dataset.giscusClient='1';
+  const useSpecific=!!host.dataset.commentPath;
   const params={
     repo:c.repo,repoId:c.repoId,category:c.category,categoryId:c.categoryId,
-    mapping:useCanonical?'specific':(c.mapping||'pathname'),
-    ...(useCanonical?{term:canonicalPath}:{}),
+    mapping:useSpecific?'specific':(c.mapping||'pathname'),
+    ...(useSpecific?{term:canonicalPath}:{}),
     strict:c.strict??'0',reactionsEnabled:c.reactionsEnabled??'1',emitMetadata:'0',
     inputPosition:c.inputPosition||'top',
     theme:document.documentElement.dataset.theme==='light'?'light':'dark_dimmed',
-    lang:c.lang||'zh-CN',loading:c.loading||'lazy'
+    lang:c.lang||'zh-CN',loading:c.loading||'eager'
   };
   Object.entries(params).forEach(([k,v])=>script.setAttribute('data-'+k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),String(v)));
-  const clearStatus=()=>{if(status.isConnected)status.remove();mo?.disconnect();removeEventListener('message',onGiscusMsg)};
-  const onGiscusMsg=e=>{if(!document.contains(host)){clearStatus();return}if(e.origin==='https://giscus.app'&&e.data&&e.data.giscus)clearStatus()};
-  let mo=null;
+
   if(typeof MutationObserver==='function'){
     mo=new MutationObserver(()=>{
       const iframe=container.querySelector('iframe');
       if(iframe){
-        iframe.addEventListener('load',()=>{clearStatus();setGiscusTheme()},{once:true});
-        if(iframe.dataset.giscusReady==='1'){clearStatus();setGiscusTheme()}
+        iframe.addEventListener('load',()=>{setGiscusTheme()},{once:true});
       }
     });
     mo.observe(container,{childList:true,subtree:true});
   }
   addEventListener('message',onGiscusMsg);
-  script.addEventListener('error',()=>{
-    mo?.disconnect();removeEventListener('message',onGiscusMsg);
-    delete host.dataset.giscusLoaded;
-    status.innerHTML=`<span class="setup-signal">◉</span><div><b>评论组件加载失败</b><p>无法连接到 <code>giscus.app</code>，可能是网络或内容拦截器阻止了加载。</p><a href="https://github.com/${c.repo}/discussions" target="_blank" rel="noopener">直接前往 GitHub Discussions 参与讨论 ↗</a></div>`;
-  });
+  script.addEventListener('error',()=>showFallback('script-error'));
+  timeoutId=setTimeout(()=>showFallback('timeout'),7000);
+
   host.textContent='';
-  host.append(status,container,script);
+  host.append(status,container,echoWrap,script);
+  renderEchoes(false);
 }
 function setGiscusTheme(){
   const frame=$('#giscus-thread iframe');if(!frame)return;
@@ -203,36 +447,164 @@ function mountContents(){
   const filter=()=>{const q=input.value.trim().toLocaleLowerCase();let shown=0;rows.forEach(row=>{const text=(row.dataset.search+' '+row.textContent).toLocaleLowerCase();const yes=!q||text.includes(q);row.hidden=!yes;if(yes)shown++});years.forEach(y=>{y.hidden=!$$('.contents-row:not([hidden])',y).length});if(count)count.textContent=shown+' / '+rows.length;if(empty)empty.hidden=shown>0};
   input.addEventListener('input',filter);filter();
 }
-let artifactClockTimer=null,stop404Game=null;
+let artifactClockTimer=null,stop404Game=null,stopArtifactLoop=null;
 function mountArtifactRoom(root=document){
+  stopArtifactLoop?.();stopArtifactLoop=null;
   const model=$('#reliquary-object',root);
   if(model&&model.dataset.bound!=='1'){
-    model.dataset.bound='1';let drag=false,lastX=0,lastY=0,downX=0,downY=0,rx=-23,ry=28,vx=0,vy=0,coastRaf=0,moved=false,resetMoveTimer=0;
-    const status=$('#reliquary-status',root);
-    const setAngle=(x,y)=>{rx=Math.max(-70,Math.min(70,x));ry=y;model.style.setProperty('--model-x',rx.toFixed(2)+'deg');model.style.setProperty('--model-y',ry.toFixed(2)+'deg')};
-    const coast=()=>{
-      if(drag||reduced||!document.contains(model)){coastRaf=0;return}
-      vx*=.92;vy*=.92;
-      if(Math.abs(vx)<.06&&Math.abs(vy)<.06){coastRaf=0;return}
-      setAngle(rx+vx,ry+vy);
-      coastRaf=requestAnimationFrame(coast);
+    model.dataset.bound='1';
+    const stage=$('#artifact-stage',root),shock=$('.artifact-shockwave',root);
+    const status=$('#reliquary-status',root),anglesEl=$('#reliquary-angles',root),modeEl=$('#reliquary-mode',root);
+    const wakeBtn=$('#reliquary-wake',root),orbitBtn=$('#reliquary-orbit',root),resetBtn=$('#reliquary-reset',root);
+    let drag=false,lastX=0,lastY=0,downX=0,downY=0,moved=false,resetMoveTimer=0;
+    let rx=-23,ry=28,vx=0,vy=0,orbitOn=!reduced,resetTarget=null,inViewport=true,raf=0,lastAngleText='';
+
+    const syncTelemetry=(t)=>{
+      const irx=Math.round(rx);
+      let nry=Math.round(ry%360);if(nry>180)nry-=360;if(nry<-180)nry+=360;
+      const degTxt=`RX ${irx>=0?'+':''}${String(irx).padStart(2,'0')}° · RY ${nry>=0?'+':'-'}${String(Math.abs(nry)).padStart(3,'0')}°`;
+      if(anglesEl&&degTxt!==lastAngleText){lastAngleText=degTxt;anglesEl.textContent=degTxt}
+      const awake=model.classList.contains('reliquary-awake');
+      const innerX=rx*-.75+18+Math.sin(t*1.3)*(awake?14:6);
+      const innerY=ry*-.85+(awake?t*34:t*9);
+      const sheenX=50+Math.sin(ry*Math.PI/180)*34;
+      const sheenY=50-Math.sin(rx*Math.PI/180)*34;
+      const targetEl=stage||model;
+      targetEl.style.setProperty('--model-x',rx.toFixed(2)+'deg');
+      targetEl.style.setProperty('--model-y',ry.toFixed(2)+'deg');
+      targetEl.style.setProperty('--inner-x',innerX.toFixed(2)+'deg');
+      targetEl.style.setProperty('--inner-y',innerY.toFixed(2)+'deg');
+      targetEl.style.setProperty('--sheen-x',sheenX.toFixed(1)+'%');
+      targetEl.style.setProperty('--sheen-y',sheenY.toFixed(1)+'%');
     };
+    const setAngle=(x,y)=>{
+      rx=Math.max(-74,Math.min(74,x));
+      ry=y;
+      syncTelemetry(performance.now()*.001);
+    };
+    const updateModeLabel=()=>{
+      const awake=model.classList.contains('reliquary-awake');
+      if(modeEl)modeEl.textContent=awake?'RESONATING // AWAKE':(orbitOn?'ORBIT // IDLE':'STATIC // HOLD');
+      if(orbitBtn){orbitBtn.classList.toggle('is-on',orbitOn);orbitBtn.setAttribute('aria-pressed',String(orbitOn))}
+      if(wakeBtn){wakeBtn.classList.toggle('is-on',awake);wakeBtn.setAttribute('aria-pressed',String(awake))}
+    };
+    const triggerShockwave=()=>{
+      if(!shock||reduced)return;
+      shock.classList.remove('is-burst');
+      void shock.offsetWidth;
+      shock.classList.add('is-burst');
+    };
+    const tick=(now)=>{
+      if(!document.contains(model)){raf=0;return}
+      const t=now*.001;
+      if(inViewport&&!document.hidden){
+        if(resetTarget){
+          rx+=(resetTarget.rx-rx)*.14;
+          ry+=(resetTarget.ry-ry)*.14;
+          if(Math.abs(resetTarget.rx-rx)<.15&&Math.abs(resetTarget.ry-ry)<.15){
+            rx=resetTarget.rx;ry=resetTarget.ry;resetTarget=null;
+          }
+        }else if(!drag){
+          if(Math.abs(vx)>.05||Math.abs(vy)>.05){
+            rx=Math.max(-74,Math.min(74,rx+vx));
+            ry+=vy;
+            vx*=.93;vy*=.93;
+          }else if(orbitOn&&!reduced){
+            const awake=model.classList.contains('reliquary-awake');
+            ry+=awake?.34:.14;
+            rx=-21+Math.sin(t*(awake?1.35:.65))*(awake?11:5.5);
+          }
+        }
+        syncTelemetry(t);
+      }
+      if(!reduced&&(orbitOn||drag||resetTarget||Math.abs(vx)>.05||Math.abs(vy)>.05||model.classList.contains('reliquary-awake'))){
+        raf=requestAnimationFrame(tick);
+      }else{
+        raf=0;
+      }
+    };
+    const ensureLoop=()=>{if(!raf&&!reduced)raf=requestAnimationFrame(tick)};
+    let io=null;
+    if(typeof IntersectionObserver==='function'&&stage){
+      io=new IntersectionObserver(es=>{
+        inViewport=!!es[0]?.isIntersecting;
+        if(inViewport)ensureLoop();
+      },{threshold:0.05});
+      io.observe(stage);
+    }
+    stopArtifactLoop=()=>{cancelAnimationFrame(raf);raf=0;io?.disconnect()};
+
     if(!model.hasAttribute('tabindex'))model.setAttribute('tabindex','0');
     if(!model.hasAttribute('aria-label'))model.setAttribute('aria-label','3D 档案匣模型：拖动或使用方向键旋转，回车或点击唤醒');
-    model.addEventListener('pointerdown',e=>{cancelAnimationFrame(coastRaf);coastRaf=0;vx=vy=0;clearTimeout(resetMoveTimer);drag=true;moved=false;lastX=downX=e.clientX;lastY=downY=e.clientY;model.setPointerCapture?.(e.pointerId)});
-    model.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;if(Math.hypot(e.clientX-downX,e.clientY-downY)>6)moved=true;vx=-dy*.45;vy=dx*.55;setAngle(rx-dy*.55,ry+dx*.65)});
-    const stop=()=>{if(!drag)return;drag=false;clearTimeout(resetMoveTimer);resetMoveTimer=setTimeout(()=>{moved=false},70);if(!reduced&&moved&&(Math.abs(vx)>.15||Math.abs(vy)>.15))coastRaf=requestAnimationFrame(coast)};
+
+    stage?.addEventListener('pointermove',e=>{
+      if(drag||e.pointerType==='touch')return;
+      const r=stage.getBoundingClientRect();
+      if(!r.width||!r.height)return;
+      stage.style.setProperty('--stage-gx',(((e.clientX-r.left)/r.width)*100).toFixed(1)+'%');
+      stage.style.setProperty('--stage-gy',(((e.clientY-r.top)/r.height)*100).toFixed(1)+'%');
+    },{passive:true});
+
+    model.addEventListener('pointerdown',e=>{
+      resetTarget=null;vx=vy=0;clearTimeout(resetMoveTimer);
+      drag=true;moved=false;lastX=downX=e.clientX;lastY=downY=e.clientY;
+      model.setPointerCapture?.(e.pointerId);
+      ensureLoop();
+    });
+    model.addEventListener('pointermove',e=>{
+      if(!drag)return;
+      const dx=e.clientX-lastX,dy=e.clientY-lastY;
+      lastX=e.clientX;lastY=e.clientY;
+      if(Math.hypot(e.clientX-downX,e.clientY-downY)>6)moved=true;
+      vx=-dy*.42;vy=dx*.52;
+      setAngle(rx-dy*.55,ry+dx*.65);
+    });
+    const stop=()=>{
+      if(!drag)return;
+      drag=false;
+      clearTimeout(resetMoveTimer);
+      resetMoveTimer=setTimeout(()=>{moved=false},70);
+      ensureLoop();
+    };
     model.addEventListener('pointerup',stop);model.addEventListener('pointercancel',stop);model.addEventListener('lostpointercapture',stop);
-    const toggleAwake=()=>{const awake=model.classList.toggle('reliquary-awake');model.setAttribute('aria-pressed',String(awake));if(status)status.textContent=awake?'已唤醒：档案匣正在回忆':'睡回去了';toast(awake?'有一段信号回应了你。':'信号重新沉入静默。')};
+
+    const toggleAwake=()=>{
+      const awake=model.classList.toggle('reliquary-awake');
+      model.setAttribute('aria-pressed',String(awake));
+      triggerShockwave();
+      updateModeLabel();
+      ensureLoop();
+      if(status)status.textContent=awake?'核心共振中 · 检测到 40 处梦境残响':'信号重新沉入静默';
+      toast(awake?'档案匣已唤醒：内层星核正在共鸣 ✦':'档案匣重新沉入静默。');
+    };
     model.addEventListener('click',()=>{if(moved){moved=false;return}toggleAwake()});
+    wakeBtn?.addEventListener('click',toggleAwake);
+    orbitBtn?.addEventListener('click',()=>{
+      orbitOn=!orbitOn;
+      updateModeLabel();
+      ensureLoop();
+      if(status)status.textContent=orbitOn?'漂浮巡航中 · 拖动或点击唤醒':'已锁定当前视角 · 手动检验模式';
+    });
+    resetBtn?.addEventListener('click',()=>{
+      vx=vy=0;
+      const normY=((ry%360)+360)%360;
+      ry=normY>180?normY-360:normY;
+      resetTarget={rx:-23,ry:28};
+      if(reduced){resetTarget=null;setAngle(-23,28)}
+      ensureLoop();
+      if(status)status.textContent='视角已归位 · 等待触碰';
+    });
     model.addEventListener('keydown',e=>{
-      if(e.key==='ArrowLeft'){e.preventDefault();setAngle(rx,ry-14)}
-      else if(e.key==='ArrowRight'){e.preventDefault();setAngle(rx,ry+14)}
-      else if(e.key==='ArrowUp'){e.preventDefault();setAngle(rx+12,ry)}
-      else if(e.key==='ArrowDown'){e.preventDefault();setAngle(rx-12,ry)}
-      else if(e.key==='0'||e.key.toLowerCase()==='r'){e.preventDefault();setAngle(-23,28)}
+      if(e.key==='ArrowLeft'){e.preventDefault();resetTarget=null;setAngle(rx,ry-14)}
+      else if(e.key==='ArrowRight'){e.preventDefault();resetTarget=null;setAngle(rx,ry+14)}
+      else if(e.key==='ArrowUp'){e.preventDefault();resetTarget=null;setAngle(rx+12,ry)}
+      else if(e.key==='ArrowDown'){e.preventDefault();resetTarget=null;setAngle(rx-12,ry)}
+      else if(e.key==='0'||e.key.toLowerCase()==='r'){e.preventDefault();resetBtn?.click()}
       else if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleAwake()}
     });
+    updateModeLabel();
+    syncTelemetry(performance.now()*.001);
+    ensureLoop();
   }
   const grid=$('#hermann-grid',root),toggle=$('#illusion-reveal',root),caption=$('#illusion-caption',root);
   if(grid&&toggle&&toggle.dataset.bound!=='1'){toggle.dataset.bound='1';toggle.addEventListener('click',()=>{const on=grid.classList.toggle('illusion-revealed');toggle.innerHTML=on?'收起提示 <span>↶</span>':'揭示答案 <span>↗</span>';if(caption)caption.textContent=on?'答案：交点没有灰点；对比与周边视觉造成了错觉。':'盯住一个交点。视线边缘也许会浮出暗色的点。'})}
@@ -495,9 +867,14 @@ menuBtn?.addEventListener('click',()=>setMenu(!drawer.classList.contains('open')
 backdrop?.addEventListener('click',()=>setMenu(false));
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){
+    if(document.documentElement.dataset.boot==='loading'){dismissBootCurtain();return}
     if($('#world-mg-overlay.open')||$('#world-specimen-modal.open'))return;
     if(closeLightbox())return;
     setMenu(false);closePalette();closeEgg();setLanguageMenu(false);
+    if($('#player')?.classList.contains('open')){
+      $('#player').classList.remove('open');
+      $('#player-disc')?.setAttribute('aria-expanded','false');
+    }
     return;
   }
   if(e.key==='Tab'){
@@ -549,6 +926,7 @@ function scrollToHash(hash){
 }
 async function navigate(url, push=true){
   clearTimeout(randomPostTimer);randomPostTimer=null;
+  cleanupComments();stopArtifactLoop?.();stopArtifactLoop=null;
   window.LensWorlds?.unmount?.();
   closeLightbox();syncBodyLock();
   clearTimeout(routeTimer);document.body.classList.remove('arriving','route-fetching');
@@ -1095,6 +1473,9 @@ function mountPage(){
     }
   }
   mountComments();mountContentWarning();mountContents();mountArtifactRoom(main);mount404Game(main);mountWorldExperience(main);
+  if(document.body?.classList.contains('home-view')&&document.documentElement.dataset.boot!=='loading'&&document.documentElement.dataset.boot!=='splitting'){
+    mountHomeEntrance(main,false);
+  }
   updateScrollMetrics();onScroll();
 }
 mountPage();
@@ -1175,35 +1556,289 @@ function renderResults(){
   $('.palette-item.selected')?.scrollIntoView({block:'nearest'});
 }
 
-/* ---------- BGM player (continuous across pages via sessionStorage) ---------- */
+/* ---------- BGM player (studio deck, reactive canvas viz, scrub, modes, sleep timer & continuity) ---------- */
 const audio=new Audio();audio.preload='none';
 let playlist=[],playlistPromise=null,trackIndex=store.get('trackIndex',0),isPlaying=false,seeking=false,pendingPlayTrack=null;
-const playerRoot=$('#player'),disc=$('#player-disc'),trackName=$('#track-name'),trackStatus=$('#track-status'),trackProgress=$('#track-progress'),trackList=$('#track-list');
-{
-  const cover=$('.player-cover',playerRoot||document);
-  if(cover&&!$('.eq-bars',cover)){
-    const eq=document.createElement('span');
-    eq.className='eq-bars';eq.setAttribute('aria-hidden','true');
-    eq.innerHTML='<i></i><i></i><i></i><i></i>';
-    cover.appendChild(eq);
+let playMode=store.get('playMode','seq');if(!['seq','loop','shuffle'].includes(playMode))playMode='seq';
+let sleepEnd=0,sleepTimerId=0,preMuteVol=0.7,vizRaf=0,vizCanvas=null,vizCtx=null;
+const playerRoot=$('#player'),disc=$('#player-disc'),playerPanel=$('#player-panel'),trackName=$('#track-name'),trackStatus=$('#track-status'),trackProgress=$('#track-progress'),trackList=$('#track-list');
+
+let deckBadgeEl=null,trackArtistEl=null,timeCurEl=null,timeTotEl=null,seekTipEl=null,sleepPillEl=null,btnModeEl=null,btnSleepEl=null,btnMuteEl=null,timelineEl=$('.player-timeline',playerRoot||document);
+
+function enhancePlayerUI(){
+  if(!playerRoot||playerRoot.dataset.upgraded==='1')return;
+  playerRoot.dataset.upgraded='1';
+  if(disc){
+    disc.innerHTML=`
+      <svg class="disc-svg" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="disc-ring-bg" cx="32" cy="32" r="28"/>
+        <circle class="disc-ring-arc" cx="32" cy="32" r="28"/>
+        <g class="disc-rotor">
+          <circle class="disc-vinyl" cx="32" cy="32" r="22"/>
+          <circle class="disc-groove" cx="32" cy="32" r="17.5"/>
+          <circle class="disc-groove" cx="32" cy="32" r="13.5"/>
+          <circle class="disc-label" cx="32" cy="32" r="7.2"/>
+          <circle class="disc-spindle" cx="32" cy="32" r="2.1"/>
+        </g>
+      </svg>
+      <i class="disc-led" aria-hidden="true"></i>
+      <b></b>
+    `;
+  }
+  if(!playerPanel)return;
+  const cover=$('.player-cover',playerPanel);
+  const meta=$('.player-meta',playerPanel);
+  const buttons=$('.player-buttons',playerPanel);
+  timelineEl=$('.player-timeline',playerPanel);
+
+  const deckTop=document.createElement('div');
+  deckTop.className='player-deck-top';
+  deckTop.innerHTML=`
+    <span class="player-deck-badge" id="player-deck-badge"><i></i><span>AMBIENT DECK // 25</span></span>
+    <div class="player-deck-right">
+      <span class="player-sleep-pill" id="player-sleep-pill" hidden></span>
+      <button type="button" class="player-collapse" id="btn-player-close" aria-label="收起播放器" title="收起播放器 (ESC)">−</button>
+    </div>
+  `;
+  playerPanel.prepend(deckTop);
+  deckBadgeEl=$('#player-deck-badge',deckTop);
+  sleepPillEl=$('#player-sleep-pill',deckTop);
+  $('#btn-player-close',deckTop)?.addEventListener('click',()=>{
+    playerRoot.classList.remove('open');
+    disc?.setAttribute('aria-expanded','false');
+    stopViz();
+  });
+
+  if(cover&&meta){
+    const headerRow=document.createElement('div');
+    headerRow.className='player-header-row';
+    cover.parentNode.insertBefore(headerRow,cover);
+    headerRow.append(cover,meta);
+    if(!$('.cover-vinyl',cover)){
+      const vinyl=document.createElement('span');
+      vinyl.className='cover-vinyl';vinyl.setAttribute('aria-hidden','true');
+      cover.prepend(vinyl);
+    }
+    if(!$('.eq-bars',cover)){
+      const eq=document.createElement('span');
+      eq.className='eq-bars';eq.setAttribute('aria-hidden','true');
+      eq.innerHTML='<i></i><i></i><i></i><i></i>';
+      cover.appendChild(eq);
+    }
+    if(!$('#track-artist',meta)){
+      trackArtistEl=document.createElement('span');
+      trackArtistEl.id='track-artist';
+      trackArtistEl.className='player-artist';
+      trackArtistEl.textContent='C418 · MINECRAFT ARCHIVE';
+      meta.appendChild(trackArtistEl);
+    }
+  }
+
+  if(timelineEl){
+    const vizWrap=document.createElement('div');
+    vizWrap.className='player-viz-wrap';
+    vizWrap.innerHTML='<canvas id="player-viz" class="player-viz" width="300" height="26" aria-hidden="true"></canvas>';
+    timelineEl.parentNode.insertBefore(vizWrap,timelineEl);
+    vizCanvas=$('#player-viz',vizWrap);
+    vizCtx=vizCanvas?.getContext('2d')||null;
+
+    const timeRow=document.createElement('div');
+    timeRow.className='player-time-row';
+    timeRow.innerHTML='<span id="time-current">0:00</span><span id="time-total">0:00</span>';
+    timelineEl.parentNode.insertBefore(timeRow,timelineEl);
+    timeCurEl=$('#time-current',timeRow);
+    timeTotEl=$('#time-total',timeRow);
+
+    seekTipEl=document.createElement('span');
+    seekTipEl.className='player-seek-tip';
+    seekTipEl.textContent='0:00';
+    timelineEl.appendChild(seekTipEl);
+  }
+
+  if(buttons){
+    btnModeEl=document.createElement('button');
+    btnModeEl.id='btn-mode';btnModeEl.type='button';
+    btnModeEl.setAttribute('aria-label','切换播放模式');
+    buttons.prepend(btnModeEl);
+
+    btnSleepEl=document.createElement('button');
+    btnSleepEl.id='btn-sleep';btnSleepEl.type='button';
+    btnSleepEl.textContent='☾';
+    btnSleepEl.title='睡眠定时';
+    btnSleepEl.setAttribute('aria-label','设置睡眠定时');
+    const volInput=$('#volume',buttons);
+    if(volInput){
+      const volWrap=document.createElement('div');
+      volWrap.className='player-vol-wrap';
+      btnMuteEl=document.createElement('button');
+      btnMuteEl.id='btn-mute';btnMuteEl.type='button';
+      btnMuteEl.className='btn-mute';
+      btnMuteEl.textContent='🔊';
+      btnMuteEl.title='静音 / 取消静音';
+      btnMuteEl.setAttribute('aria-label','静音或取消静音');
+      volInput.parentNode.insertBefore(btnSleepEl,volInput);
+      volInput.parentNode.insertBefore(volWrap,volInput);
+      volWrap.append(btnMuteEl,volInput);
+    }else{
+      buttons.appendChild(btnSleepEl);
+    }
   }
 }
-function fmt(s){if(!isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+enhancePlayerUI();
+
+function fmt(s){if(!isFinite(s)||s<0)return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function setTimelineVisual(ratio){
+  const clamped=Math.max(0,Math.min(1,ratio||0));
+  const str=clamped.toFixed(4);
+  playerRoot?.style.setProperty('--track-p',str);
+  if(trackProgress){
+    trackProgress.style.setProperty('--track-p',str);
+    trackProgress.style.transform=`scaleX(${str})`;
+  }
+}
+function updateModeUI(){
+  if(!btnModeEl)return;
+  const meta={seq:['→','顺序播放'],loop:['↻1','单曲循环'],shuffle:['⇄','随机漫游']}[playMode]||['→','顺序播放'];
+  btnModeEl.textContent=meta[0];
+  btnModeEl.title=meta[1];
+  btnModeEl.classList.toggle('is-active',playMode!=='seq');
+  const cur=playlist[trackIndex];
+  audio.loop=playMode==='loop'||!!cur?.loop;
+}
+function updateVolumeUI(){
+  const v=audio.muted?0:audio.volume;
+  if($('#volume'))$('#volume').value=String(v);
+  if(btnMuteEl)btnMuteEl.textContent=v<=0.01?'🔇':'🔊';
+}
+function drawVizFrame(now=0){
+  if(!vizCtx||!vizCanvas)return;
+  const w=vizCanvas.width,h=vizCanvas.height;
+  vizCtx.clearRect(0,0,w,h);
+  const bars=28,gap=3,bw=(w-gap*(bars-1))/bars;
+  const isLight=document.documentElement.dataset.theme==='light';
+  const active=!audio.paused&&isPlaying;
+  const volBoost=audio.muted?0.12:Math.max(0.25,audio.volume);
+  const t=(audio.currentTime||0)*2.4+now*0.0022;
+  for(let i=0;i<bars;i++){
+    let amp=0.14;
+    if(active&&!reduced){
+      const seed=(trackIndex+1)*0.73+i*0.47;
+      const wave=0.5+0.5*Math.sin(t*(1.1+(i%5)*0.22)+seed);
+      const wave2=0.5+0.5*Math.cos(t*0.68-i*0.37+seed*1.4);
+      const centerWeight=1-Math.abs(i/(bars-1)-0.5)*0.55;
+      amp=Math.min(0.98,0.16+(0.42*wave+0.4*wave2)*centerWeight*volBoost);
+    }else{
+      amp=0.12+0.04*Math.sin(i*0.6+trackIndex);
+    }
+    const bh=Math.max(2,Math.round(amp*(h-2)));
+    const x=Math.round(i*(bw+gap));
+    const y=h-bh;
+    vizCtx.fillStyle=active
+      ?(i%7===0?'#7fd2e2':(isLight?'#9a6728':'#e1ad62'))
+      :(isLight?'rgba(36,34,29,0.28)':'rgba(220,215,201,0.22)');
+    vizCtx.globalAlpha=active?(0.48+amp*0.52):0.55;
+    vizCtx.fillRect(x,y,Math.ceil(bw),bh);
+  }
+  vizCtx.globalAlpha=1;
+}
+function startViz(){
+  if(vizRaf||!vizCtx||reduced||document.hidden||!playerRoot?.classList.contains('open'))return;
+  const loop=(ts)=>{
+    if(!playerRoot?.classList.contains('open')||document.hidden||(audio.paused&&!isPlaying)){vizRaf=0;drawVizFrame(ts);return}
+    drawVizFrame(ts);
+    vizRaf=requestAnimationFrame(loop);
+  };
+  vizRaf=requestAnimationFrame(loop);
+}
+function stopViz(){
+  cancelAnimationFrame(vizRaf);vizRaf=0;
+  drawVizFrame(0);
+}
+function updateSleepUI(){
+  if(!sleepPillEl||!btnSleepEl)return;
+  if(!sleepEnd){
+    sleepPillEl.hidden=true;btnSleepEl.classList.remove('is-active');
+    return;
+  }
+  const rem=Math.max(0,Math.ceil((sleepEnd-Date.now())/1000));
+  sleepPillEl.hidden=false;
+  sleepPillEl.textContent='SLEEP '+fmt(rem);
+  btnSleepEl.classList.add('is-active');
+}
+function setSleepMinutes(mins){
+  clearInterval(sleepTimerId);sleepTimerId=0;
+  if(!mins){sleepEnd=0;updateSleepUI();return}
+  sleepEnd=Date.now()+mins*60000;
+  const baseVol=audio.volume||0.7;
+  updateSleepUI();
+  sleepTimerId=setInterval(()=>{
+    const ms=sleepEnd-Date.now();
+    if(ms<=0){
+      clearInterval(sleepTimerId);sleepTimerId=0;sleepEnd=0;
+      audio.pause();
+      audio.volume=baseVol;
+      updateVolumeUI();updateSleepUI();
+      toast('晚安，梦的声景已轻轻收起 ☾');
+      return;
+    }
+    if(ms<3000&&!audio.paused){
+      audio.volume=Math.max(0.02,baseVol*(ms/3000));
+    }
+    updateSleepUI();
+  },500);
+}
+function syncMediaSession(){
+  if(!('mediaSession' in navigator)||!playlist[trackIndex])return;
+  const t=playlist[trackIndex];
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:t.title,
+      artist:t.credit||'C418',
+      album:'Lens Zzz 的小屋 · Dream Archive',
+      artwork:[{src:'/Zzz/assets/images/zzz-7390670f.webp',sizes:'512x512',type:'image/webp'}]
+    });
+    navigator.mediaSession.setActionHandler('play',()=>audio.play().catch(()=>{}));
+    navigator.mediaSession.setActionHandler('pause',()=>audio.pause());
+    navigator.mediaSession.setActionHandler('previoustrack',()=>loadTrack(trackIndex-1,true));
+    navigator.mediaSession.setActionHandler('nexttrack',()=>playNextTrack());
+    navigator.mediaSession.setActionHandler('seekto',d=>{if(isFinite(d.seekTime)&&audio.duration)audio.currentTime=Math.max(0,Math.min(audio.duration,d.seekTime))});
+  }catch(e){}
+}
 function savePlayerState(){
-  try{sessionStorage.setItem('lenszzz:player',JSON.stringify({src:audio.src,index:trackIndex,time:audio.currentTime||0,playing:!audio.paused&&!!audio.src,volume:audio.volume}))}catch(e){}
+  try{sessionStorage.setItem('lenszzz:player',JSON.stringify({src:audio.src,index:trackIndex,time:audio.currentTime||0,playing:!audio.paused&&!!audio.src,volume:audio.volume,muted:audio.muted}))}catch(e){}
 }
 function loadTrack(i,autoplay=true){
   if(!playlist.length)return;
   trackIndex=(i+playlist.length)%playlist.length;store.set('trackIndex',trackIndex);
-  audio.loop=!!playlist[trackIndex].loop;
+  audio.loop=playMode==='loop'||!!playlist[trackIndex].loop;
   audio.src=playlist[trackIndex].src;audio.load();
+  setTimelineVisual(0);
+  if(timeCurEl)timeCurEl.textContent='0:00';
+  if(timeTotEl)timeTotEl.textContent='0:00';
   updateTrackUI();
+  syncMediaSession();
+  drawVizFrame(0);
   if(autoplay)audio.play().catch(()=>toast('浏览器阻止了自动播放，请再点一次'));
   savePlayerState();
+}
+function playNextTrack(){
+  if(!playlist.length)return;
+  if(playMode==='shuffle'&&playlist.length>1){
+    let next=trackIndex;
+    while(next===trackIndex)next=Math.floor(Math.random()*playlist.length);
+    loadTrack(next,true);
+  }else{
+    loadTrack(trackIndex+1,true);
+  }
 }
 function updateTrackUI(){
   const t=playlist[trackIndex];if(!t)return;
   trackName.textContent=String(trackIndex+1).padStart(2,'0')+' · '+t.title.toUpperCase();
+  if(trackArtistEl)trackArtistEl.textContent=(t.credit||'C418 · MINECRAFT')+(t.loop?' · LOOP':'');
+  if(deckBadgeEl){
+    const span=$('span',deckBadgeEl);
+    if(span)span.textContent=`DECK // ${String(trackIndex+1).padStart(2,'0')} OF ${playlist.length}`;
+  }
   $$('#track-list li').forEach((li,i)=>li.classList.toggle('active',i===trackIndex));
   document.title=document.title.replace(/^♫ /,'');
 }
@@ -1216,7 +1851,7 @@ function ensurePlaylist(restoreSaved=false){
     }).then(list=>{
       playlist=Array.isArray(list)?list:[];
       if(trackList){
-        trackList.innerHTML=playlist.map((t,i)=>`<li data-i="${i}"><span>${t.title}</span></li>`).join('');
+        trackList.innerHTML=playlist.map((t,i)=>`<li data-i="${i}"><span>${escapeHtml(t.title)}</span>${t.loop?'<em>LOOP</em>':(t.credit?'<em>CC0</em>':'')}</li>`).join('');
         $$('#track-list li').forEach(li=>li.addEventListener('click',()=>loadTrack(+li.dataset.i,true)));
       }
       if(!playlist.length)return playlist;
@@ -1224,11 +1859,12 @@ function ensurePlaylist(restoreSaved=false){
       if(pendingPlayTrack!==null&&playlist[pendingPlayTrack]){
         const idx=pendingPlayTrack;pendingPlayTrack=null;$('#player')?.classList.add('open');$('#player-disc')?.setAttribute('aria-expanded','true');loadTrack(idx,true);toast('接入深空声景 · 音乐可随时暂停',3200);
       }else if(restoreSaved&&saved){
-        trackIndex=saved.index||0;audio.volume=saved.volume??.7;if($('#volume'))$('#volume').value=audio.volume;
-        audio.loop=!!playlist[trackIndex]?.loop;audio.src=saved.src||playlist[trackIndex].src;audio.currentTime=saved.time||0;updateTrackUI();
+        trackIndex=saved.index||0;audio.volume=saved.volume??.7;audio.muted=!!saved.muted;preMuteVol=audio.volume||.7;
+        audio.loop=playMode==='loop'||!!playlist[trackIndex]?.loop;audio.src=saved.src||playlist[trackIndex].src;audio.currentTime=saved.time||0;
+        updateVolumeUI();updateModeUI();updateTrackUI();syncMediaSession();drawVizFrame(0);
         if(saved.playing){audio.play().catch(()=>{if(trackStatus)trackStatus.textContent='点击唱片，继续上次的梦'})}
       }else{
-        audio.volume=.7;updateTrackUI();
+        audio.volume=.7;preMuteVol=.7;updateVolumeUI();updateModeUI();updateTrackUI();syncMediaSession();drawVizFrame(0);
       }
       return playlist;
     }).catch(()=>{
@@ -1254,30 +1890,114 @@ $('#btn-prev')?.addEventListener('click',async()=>{
 });
 $('#btn-next')?.addEventListener('click',async()=>{
   if(!playlist.length&&!(await ensurePlaylist(false)).length){toast('播放列表加载失败，请稍后再试');return}
-  loadTrack(trackIndex+1,true);
+  playNextTrack();
 });
-$('#player-disc')?.addEventListener('click',()=>{const open=$('#player').classList.toggle('open');$('#player-disc')?.setAttribute('aria-expanded',String(open));if(open&&!playlist.length)ensurePlaylist(false)});
+btnModeEl?.addEventListener('click',()=>{
+  const order=['seq','loop','shuffle'];
+  playMode=order[(order.indexOf(playMode)+1)%order.length];
+  store.set('playMode',playMode);
+  updateModeUI();
+  toast({seq:'播放模式：顺序播放',loop:'播放模式：单曲循环',shuffle:'播放模式：随机漫游'}[playMode]);
+});
+btnSleepEl?.addEventListener('click',()=>{
+  const nowRem=sleepEnd?Math.ceil((sleepEnd-Date.now())/60000):0;
+  const nextMin=nowRem===0?15:(nowRem<=15?30:(nowRem<=30?60:0));
+  setSleepMinutes(nextMin);
+  toast(nextMin?`睡眠定时：${nextMin} 分钟后渐隐停止`:'已关闭睡眠定时');
+});
+btnMuteEl?.addEventListener('click',()=>{
+  if(audio.muted||audio.volume<=0.01){
+    audio.muted=false;audio.volume=preMuteVol>0.02?preMuteVol:0.7;
+  }else{
+    preMuteVol=audio.volume;audio.muted=true;
+  }
+  updateVolumeUI();savePlayerState();
+});
+$('#player-disc')?.addEventListener('click',()=>{
+  const open=playerRoot.classList.toggle('open');
+  disc?.setAttribute('aria-expanded',String(open));
+  if(open){if(!playlist.length)ensurePlaylist(false);startViz()}
+  else stopViz();
+});
 $('#btn-list')?.addEventListener('click',async()=>{
   if(!playlist.length&&!(await ensurePlaylist(false)).length){toast('播放列表加载失败，请稍后再试');return}
-  const open=trackList.classList.toggle('open');$('#btn-list')?.setAttribute('aria-expanded',String(open));
+  const open=trackList.classList.toggle('open');
+  $('#btn-list')?.setAttribute('aria-expanded',String(open));
+  if(open)$('#track-list li.active')?.scrollIntoView({block:'nearest'});
 });
-$('#volume')?.addEventListener('input',e=>{audio.volume=+e.target.value;savePlayerState()});
-$('.player-timeline')?.addEventListener('click',e=>{
-  if(!audio.duration)return;const r=e.currentTarget.getBoundingClientRect();
-  audio.currentTime=(e.clientX-r.left)/r.width*audio.duration;
+$('#volume')?.addEventListener('input',e=>{
+  const val=+e.target.value;
+  audio.muted=val<=0.005;
+  audio.volume=val;
+  if(val>0.02)preMuteVol=val;
+  updateVolumeUI();savePlayerState();
 });
-audio.addEventListener('play',()=>{isPlaying=true;playerRoot?.classList.add('is-playing');disc?.classList.add('playing');$('#btn-play').textContent='⏸';trackStatus.textContent='正在播放 · '+fmt(audio.currentTime);savePlayerState()});
-audio.addEventListener('pause',()=>{isPlaying=false;playerRoot?.classList.remove('is-playing');disc?.classList.remove('playing');$('#btn-play').textContent='▶';trackStatus.textContent='已暂停 · '+fmt(audio.currentTime);savePlayerState()});
-audio.addEventListener('ended',()=>loadTrack(trackIndex+1,true));
+if(timelineEl){
+  const ratioFromPointer=(e)=>{
+    const r=timelineEl.getBoundingClientRect();
+    return r.width>0?Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)):0;
+  };
+  const showTip=(ratio)=>{
+    if(!seekTipEl||!audio.duration)return;
+    seekTipEl.style.left=(ratio*100).toFixed(2)+'%';
+    seekTipEl.textContent=fmt(ratio*audio.duration);
+  };
+  timelineEl.addEventListener('pointermove',e=>{
+    if(!audio.duration)return;
+    const ratio=ratioFromPointer(e);
+    showTip(ratio);
+    if(seeking){setTimelineVisual(ratio);if(timeCurEl)timeCurEl.textContent=fmt(ratio*audio.duration)}
+  });
+  timelineEl.addEventListener('pointerdown',e=>{
+    if(!audio.duration)return;
+    seeking=true;timelineEl.classList.add('is-scrubbing');
+    timelineEl.setPointerCapture?.(e.pointerId);
+    const ratio=ratioFromPointer(e);
+    setTimelineVisual(ratio);showTip(ratio);
+    if(timeCurEl)timeCurEl.textContent=fmt(ratio*audio.duration);
+  });
+  const endScrub=(e)=>{
+    if(!seeking)return;
+    seeking=false;timelineEl.classList.remove('is-scrubbing');
+    if(audio.duration){
+      const ratio=ratioFromPointer(e);
+      audio.currentTime=ratio*audio.duration;
+      setTimelineVisual(ratio);
+    }
+  };
+  timelineEl.addEventListener('pointerup',endScrub);
+  timelineEl.addEventListener('pointercancel',()=>{seeking=false;timelineEl.classList.remove('is-scrubbing')});
+}
+audio.addEventListener('loadedmetadata',()=>{
+  if(timeTotEl)timeTotEl.textContent=fmt(audio.duration);
+});
+audio.addEventListener('play',()=>{
+  isPlaying=true;playerRoot?.classList.add('is-playing');disc?.classList.add('playing');
+  $('#btn-play').textContent='⏸';
+  trackStatus.textContent='正在播放 · '+fmt(audio.currentTime)+(isFinite(audio.duration)?' / '+fmt(audio.duration):'');
+  startViz();savePlayerState();
+});
+audio.addEventListener('pause',()=>{
+  isPlaying=false;playerRoot?.classList.remove('is-playing');disc?.classList.remove('playing');
+  $('#btn-play').textContent='▶';
+  trackStatus.textContent='已暂停 · '+fmt(audio.currentTime);
+  stopViz();savePlayerState();
+});
+audio.addEventListener('ended',()=>{
+  if(playMode==='loop'){audio.currentTime=0;audio.play().catch(()=>{});return}
+  playNextTrack();
+});
 audio.addEventListener('timeupdate',()=>{
-  if(audio.duration&&!seeking&&trackProgress){
+  if(audio.duration&&!seeking){
     const ratio=Math.max(0,Math.min(1,audio.currentTime/audio.duration));
-    trackProgress.style.setProperty('--track-p',ratio.toFixed(4));
-    trackProgress.style.transform=`scaleX(${ratio.toFixed(4)})`;
+    setTimelineVisual(ratio);
+    if(timeCurEl)timeCurEl.textContent=fmt(audio.currentTime);
+    if(timeTotEl)timeTotEl.textContent=fmt(audio.duration);
   }
-  if(isPlaying)trackStatus.textContent='正在播放 · '+fmt(audio.currentTime)+' / '+fmt(audio.duration);
+  if(isPlaying)trackStatus.textContent='正在播放 · '+fmt(audio.currentTime)+(isFinite(audio.duration)?' / '+fmt(audio.duration):'');
 });
-audio.addEventListener('error',()=>{if(audio.src)trackStatus.textContent='音源加载失败，试试下一首'});
+audio.addEventListener('error',()=>{if(audio.src)trackStatus.textContent='音源加载失败，试试下一首';stopViz()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopViz();else if(isPlaying&&playerRoot?.classList.contains('open'))startViz()});
 setInterval(savePlayerState,4000);
 addEventListener('pagehide',savePlayerState);
 document.addEventListener('click',async e=>{
