@@ -179,6 +179,191 @@ function runSiteBoot(forceReplay=false){
   bootTimer=setTimeout(finishBoot,quick?400:1180);
 }
 
+const HERO_SLIDES=[
+  {src:'/Zzz/assets/images/AVvXsEibQUEbUeKWao5iu2HnTxmKQmeLwniAZQC8-AunHyRN-K-cc0d65a3.webp',title:'头发',num:'№ 40',mood:'梦角线团',url:'/Zzz/posts/2026/11/blog-post_18/',pos:'center 45%'},
+  {src:'/Zzz/assets/images/AVvXsEg8CG1OCsN_vm1sqi0UeJCg3A0H5ZAgx37rvlSirx4mjm-6956e618.webp',title:'鱼儿不需要做梦',num:'№ 12',mood:'晚霞空海',url:'/Zzz/posts/2025/11/blog-post_23/',pos:'center 40%'},
+  {src:'/Zzz/assets/images/AVvXsEh3NHrHIZlV46XrrlyHod4vEJQmKey6vaSyNJEYB7rfom-ec01e754.webp',title:'冬日的萤火虫',num:'№ 17',mood:'冰湖微光',url:'/Zzz/posts/2025/12/blog-post_29/',pos:'center 62%'},
+  {src:'/Zzz/assets/imported/5c3eal/images/Scattered thoughts and reflections on death_0.webp',title:'对死亡的杂乱想法与思考',num:'№ 03',mood:'静夜月海',url:'/Zzz/posts/2025/03/26/death-thoughts/',pos:'center 55%'},
+  {src:'/Zzz/assets/imported/5c3eal/images/Tears of the Moon.webp',title:'月之泪',num:'№ 09',mood:'天穹悬梯',url:'/Zzz/posts/2025/06/17/tears-of-the-moon/',pos:'center 24%'},
+  {src:'/Zzz/assets/imported/5c3eal/images/The Song of the Cat and the Bird.webp',title:'猫与鸟之歌',num:'№ 08',mood:'雪夜高塔',url:'/Zzz/posts/2025/04/28/cat-and-bird-song/',pos:'center 36%'},
+  {src:'/Zzz/assets/imported/5c3eal/images/To Kara A Love Letter.webp',title:'至卡拉的情书',num:'№ 06',mood:'寒峰星雪',url:'/Zzz/posts/2025/04/04/letter-to-kara/',pos:'center 38%'},
+  {src:'/Zzz/assets/images/AVvXsEj8ks6xFT-cPlVj3OcSzFWd-VqQqoXUBvDJzeX2-773YH-697b70ff.webp',title:'不要在雪地里种天线',num:'№ 16',mood:'雪原信号',url:'/Zzz/posts/2025/12/blog-post/',pos:'center 48%'},
+  {src:'/Zzz/assets/images/AVvXsEg3tOofAOPWDQhV6OxQHKYV_7RZ3HyMbxMGD7qyBHh2Lq-d9d9291e.webp',title:'第4频道',num:'№ 38',mood:'雪花荧光',url:'/Zzz/posts/2026/09/4/',pos:'center 56%'},
+  {src:'/Zzz/assets/images/AVvXsEhEyog1dLmVc-9ajvWhVO8UD76oO-1r-3H3bgZKHlRT5e-d7cc8186.webp',title:'一起玩捉迷藏吧',num:'№ 32',mood:'滴答旧钟',url:'/Zzz/posts/2026/07/blog-post/',pos:'center 45%'}
+];
+function shuffleCopy(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+let heroSlideTimer=0,heroCarouselGen=0,heroVisCleanup=null;
+function stopHeroCarousel(){
+  clearInterval(heroSlideTimer);heroSlideTimer=0;
+  heroVisCleanup?.();heroVisCleanup=null;
+  heroCarouselGen++;
+}
+function mountHeroCarousel(root=document){
+  stopHeroCarousel();
+  const hero=$('.hero',root),bg=$('.hero-bg',hero),content=$('.hero-content',hero);
+  if(!hero||!bg||!content||hero.dataset.carouselBound==='1')return;
+  hero.dataset.carouselBound='1';
+  const gen=heroCarouselGen;
+  const SLIDE_MS=6800;
+  const slides=shuffleCopy(HERO_SLIDES);
+  let idx=0,paused=reduced,activeLayer=0;
+
+  let imgs=$$('img',bg);
+  if(!imgs.length){
+    const first=document.createElement('img');first.alt='';bg.appendChild(first);imgs=[first];
+  }
+  if(imgs.length<2){
+    const second=document.createElement('img');second.alt='';second.setAttribute('aria-hidden','true');bg.appendChild(second);imgs.push(second);
+  }
+  imgs[0].classList.add('is-active');
+  imgs[1].classList.remove('is-active');
+  imgs[1].setAttribute('aria-hidden','true');
+
+  let dock=$('#hero-carousel-dock',hero);
+  if(!dock){
+    dock=document.createElement('div');
+    dock.id='hero-carousel-dock';
+    dock.className='hero-carousel-dock';
+    dock.setAttribute('aria-label','首页封面随机轮播控制');
+    dock.innerHTML=`
+      <div class="hero-dock-progress" aria-hidden="true"><i id="hero-dock-bar"></i></div>
+      <div class="hero-dock-meta">
+        <span class="hero-dock-idx" id="hero-dock-idx">01 / ${String(slides.length).padStart(2,'0')}</span>
+        <a class="hero-dock-link" id="hero-dock-link" href="${escapeHtml(slides[0].url)}" data-link></a>
+      </div>
+      <div class="hero-dock-actions">
+        <div class="hero-dock-dots" role="tablist" aria-label="选择封面"></div>
+        <button type="button" class="hero-dock-btn" id="hero-slide-prev" aria-label="上一张封面" title="上一张封面">‹</button>
+        <button type="button" class="hero-dock-btn" id="hero-slide-play" aria-label="暂停或恢复自动轮播" title="暂停 / 恢复轮播" aria-pressed="${paused?'true':'false'}">${paused?'▶':'❚❚'}</button>
+        <button type="button" class="hero-dock-btn" id="hero-slide-next" aria-label="下一张封面" title="下一张封面">›</button>
+        <button type="button" class="hero-dock-btn" id="hero-slide-shuffle" aria-label="随机切换封面" title="随机再抽一张 ( ˘͈ ᵕ ˘͈ )">⤨</button>
+      </div>
+    `;
+    const stats=$('.hero-stats',content);
+    if(stats)stats.after(dock);else content.appendChild(dock);
+  }
+  dock.classList.toggle('is-paused',paused);
+  dock.style.setProperty('--hero-slide-ms',SLIDE_MS+'ms');
+  const idxEl=$('#hero-dock-idx',dock),linkEl=$('#hero-dock-link',dock),barEl=$('#hero-dock-bar',dock),dotsEl=$('.hero-dock-dots',dock),playBtn=$('#hero-slide-play',dock);
+  if(dotsEl){
+    dotsEl.innerHTML=slides.map((s,i)=>`<button type="button" class="hero-dock-dot${i===0?' is-active':''}" data-slide="${i}" role="tab" aria-selected="${i===0?'true':'false'}" aria-label="第 ${i+1} 张封面：${escapeHtml(s.title)}" title="${escapeHtml(s.num+' · '+s.title)}"></button>`).join('');
+  }
+
+  const preload=(src)=>{
+    if(typeof Image!=='function')return Promise.resolve();
+    return new Promise(res=>{
+      const im=new Image();
+      let done=false;const fin=()=>{if(!done){done=true;res()}};
+      im.onload=fin;im.onerror=fin;im.src=src;
+      setTimeout(fin,900);
+    });
+  };
+  const restartBar=()=>{
+    if(!barEl)return;
+    barEl.classList.remove('is-running');
+    void barEl.offsetWidth;
+    if(!paused&&!reduced)barEl.classList.add('is-running');
+  };
+  const updateDock=()=>{
+    const s=slides[idx];
+    if(idxEl)idxEl.textContent=`${String(idx+1).padStart(2,'0')} / ${String(slides.length).padStart(2,'0')}`;
+    if(linkEl){
+      linkEl.setAttribute('href',s.url);
+      linkEl.textContent=`COVER · ${s.num}《${s.title}》 · ${s.mood} ↗`;
+    }
+    $$('.hero-dock-dot',dock).forEach((d,di)=>{
+      const on=di===idx;
+      d.classList.toggle('is-active',on);
+      d.setAttribute('aria-selected',String(on));
+    });
+    restartBar();
+  };
+  const showSlide=(nextIdx,immediate=false)=>{
+    if(gen!==heroCarouselGen||!document.contains(hero))return;
+    idx=(nextIdx+slides.length)%slides.length;
+    const s=slides[idx];
+    updateDock();
+    const curImg=imgs[activeLayer];
+    const nextLayer=1-activeLayer;
+    const nextImg=imgs[nextLayer];
+    const curSrc=curImg.getAttribute('src')||'';
+    if(curSrc===s.src){
+      curImg.style.setProperty('--hero-pos',s.pos||'center 40%');
+      preload(slides[(idx+1)%slides.length].src);
+      return;
+    }
+    const applyLayer=()=>{
+      if(gen!==heroCarouselGen||!document.contains(hero))return;
+      if(immediate){
+        curImg.setAttribute('src',s.src);
+        curImg.style.setProperty('--hero-pos',s.pos||'center 40%');
+        curImg.classList.add('is-active');
+        nextImg.classList.remove('is-active');
+      }else{
+        nextImg.setAttribute('src',s.src);
+        nextImg.style.setProperty('--hero-pos',s.pos||'center 40%');
+        nextImg.classList.add('is-active');
+        curImg.classList.remove('is-active');
+        activeLayer=nextLayer;
+      }
+      preload(slides[(idx+1)%slides.length].src);
+    };
+    preload(s.src).then(applyLayer);
+  };
+  const resetTimer=()=>{
+    clearInterval(heroSlideTimer);heroSlideTimer=0;
+    if(!paused&&!reduced&&!document.hidden){
+      heroSlideTimer=setInterval(()=>showSlide(idx+1),SLIDE_MS);
+    }
+  };
+  const setPaused=(val)=>{
+    paused=!!val;
+    dock.classList.toggle('is-paused',paused);
+    if(playBtn){
+      playBtn.setAttribute('aria-pressed',String(paused));
+      playBtn.textContent=paused?'▶':'❚❚';
+    }
+    restartBar();
+    resetTimer();
+  };
+
+  $('#hero-slide-prev',dock)?.addEventListener('click',()=>{showSlide(idx-1);resetTimer()});
+  $('#hero-slide-next',dock)?.addEventListener('click',()=>{showSlide(idx+1);resetTimer()});
+  playBtn?.addEventListener('click',()=>setPaused(!paused));
+  $('#hero-slide-shuffle',dock)?.addEventListener('click',()=>{
+    const pick=slides.length>1?(idx+1+Math.floor(Math.random()*(slides.length-1)))%slides.length:0;
+    showSlide(pick);resetTimer();
+    toast('换了一扇窗外的风景 ( ˘͈ ᵕ ˘͈ )');
+  });
+  dotsEl?.addEventListener('click',e=>{
+    const dot=e.target.closest('.hero-dock-dot');if(!dot)return;
+    showSlide(parseInt(dot.dataset.slide,10)||0);resetTimer();
+  });
+  dock.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'){e.preventDefault();showSlide(idx-1);resetTimer()}
+    else if(e.key==='ArrowRight'){e.preventDefault();showSlide(idx+1);resetTimer()}
+  });
+
+  const onVis=()=>{
+    if(gen!==heroCarouselGen)return;
+    dock.classList.toggle('is-paused',paused||document.hidden);
+    if(document.hidden){clearInterval(heroSlideTimer);heroSlideTimer=0}
+    else resetTimer();
+  };
+  document.addEventListener('visibilitychange',onVis);
+  heroVisCleanup=()=>document.removeEventListener('visibilitychange',onVis);
+
+  showSlide(0,true);
+  resetTimer();
+}
+
 let homeHeroAnimTimer=0,homeCountRaf=0;
 function mountHomeEntrance(root=document,fromBoot=false){
   const hero=$('.hero',root);
@@ -244,7 +429,7 @@ function mountWorldExperience(main){
   if(!document.body?.classList.contains('world-view'))return;
   if(window.LensWorlds){window.LensWorlds.mount(main);return}
   if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202g').then(r=>{
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202h').then(r=>{
       if(!r.ok)throw new Error('worlds '+r.status);
       return r.text();
     }).then(code=>{
@@ -707,9 +892,138 @@ function mountArtifactRoom(root=document){
     syncTelemetry(performance.now()*.001);
     ensureLoop();
   }
-  const grid=$('#hermann-grid',root),toggle=$('#illusion-reveal',root),caption=$('#illusion-caption',root);
-  if(grid&&toggle&&toggle.dataset.bound!=='1'){toggle.dataset.bound='1';toggle.addEventListener('click',()=>{const on=grid.classList.toggle('illusion-revealed');toggle.innerHTML=on?'收起提示 <span>↶</span>':'揭示答案 <span>↗</span>';if(caption)caption.textContent=on?'答案：交点没有灰点；对比与周边视觉造成了错觉。':'盯住一个交点。视线边缘也许会浮出暗色的点。'})}
+  const grid=$('#hermann-grid',root),toggle=$('#illusion-reveal',root),caption=$('#illusion-caption',root),card=$('.illusion-card',root);
+  if(grid&&toggle&&grid.dataset.bound!=='1'){
+    grid.dataset.bound='1';
+    const MODES={
+      classic:{
+        label:'经典格',
+        tip:'赫尔曼栅格 · 拖动准星可隔离观察',
+        idle:'盯住一个交点。视线边缘也许会浮出暗色的点 (⊙_⊙)?',
+        aim:'采样镜已对准这处交点 · 留意余光里的其他路口 ( ﾟдﾟ)',
+        revealed:'真相：交点里空无一物！遮住周围方块，侧抑制错觉立刻消散 ( •̀ ω •́ )✧'
+      },
+      scintillating:{
+        label:'闪烁格',
+        tip:'Ninio 闪烁栅格 · 扫视白点阵列',
+        idle:'黑点是不是在眼角余光里一闪一闪地跳舞？ (・ω・；)',
+        aim:'只盯住准星中央的白点，外围小圆仍像在闪烁对不对 (⊙_⊙)',
+        revealed:'真相：所有小圆原本都是纯白的，闪烁只源自视网膜边缘对比 (๑•̀ㅂ•́)و✧'
+      },
+      inverted:{
+        label:'反相格',
+        tip:'反相赫尔曼栅格 · 明暗倒置',
+        idle:'换成深墨走廊后，交叉口是否浮出了柔和的白光？ (´･ω･`)?',
+        aim:'深色走廊也能诱发侧抑制，只是方向反了过来 ( ˘͈ ᵕ ˘͈ )',
+        revealed:'真相：整条走廊亮度完全一致，那束光只亮在视野里 ✨'
+      }
+    };
+    let mode=grid.dataset.mode&&MODES[grid.dataset.mode]?grid.dataset.mode:'classic';
+    let aiming=false;
+
+    if(card){
+      const copy=$('.illusion-copy',card);
+      const secNo=copy?.querySelector('.section-no');
+      if(copy&&secNo&&!$('.illusion-head-row',copy)){
+        const row=document.createElement('div');
+        row.className='illusion-head-row';
+        secNo.parentNode.insertBefore(row,secNo);
+        row.appendChild(secNo);
+        const modesWrap=document.createElement('div');
+        modesWrap.className='illusion-modes';
+        modesWrap.setAttribute('role','group');
+        modesWrap.setAttribute('aria-label','切换错觉标本模式');
+        modesWrap.innerHTML=Object.entries(MODES).map(([k,m])=>`<button type="button" class="illusion-mode-btn${k===mode?' is-active':''}" data-illusion-mode="${k}" aria-pressed="${k===mode?'true':'false'}">${m.label}</button>`).join('');
+        row.appendChild(modesWrap);
+      }
+      if(!$('.illusion-foot',card)){
+        const foot=document.createElement('div');
+        foot.className='illusion-foot';
+        toggle.parentNode.insertBefore(foot,toggle);
+        foot.appendChild(toggle);
+        const tip=document.createElement('span');
+        tip.className='illusion-tip';tip.id='illusion-tip';
+        tip.textContent=MODES[mode].tip;
+        foot.appendChild(tip);
+      }
+    }
+    if(!$('.hermann-reticle',grid)){
+      const ret=document.createElement('div');
+      ret.className='hermann-reticle';
+      ret.setAttribute('aria-hidden','true');
+      grid.appendChild(ret);
+    }
+
+    const tipEl=$('#illusion-tip',card||root);
+    const syncText=()=>{
+      const on=grid.classList.contains('illusion-revealed');
+      const m=MODES[mode];
+      toggle.setAttribute('aria-pressed',String(on));
+      toggle.innerHTML=on?'收起采样镜 <span>↶</span>':'隔离交点验证 <span>↗</span>';
+      if(tipEl)tipEl.textContent=m.tip;
+      if(caption)caption.textContent=on?m.revealed:(aiming?m.aim:m.idle);
+    };
+    const updateSpot=(e)=>{
+      const r=grid.getBoundingClientRect();
+      if(!r.width||!r.height)return;
+      const x=Math.max(8,Math.min(92,((e.clientX-r.left)/r.width)*100));
+      const y=Math.max(12,Math.min(88,((e.clientY-r.top)/r.height)*100));
+      grid.style.setProperty('--hx',x.toFixed(1)+'%');
+      grid.style.setProperty('--hy',y.toFixed(1)+'%');
+    };
+    grid.addEventListener('pointerdown',e=>{aiming=true;grid.classList.add('is-aiming');updateSpot(e);syncText()});
+    grid.addEventListener('pointermove',e=>{
+      if(e.pointerType==='touch'&&!e.buttons)return;
+      if(!aiming){aiming=true;grid.classList.add('is-aiming');syncText()}
+      updateSpot(e);
+    },{passive:true});
+    grid.addEventListener('pointerleave',()=>{
+      aiming=false;grid.classList.remove('is-aiming');syncText();
+    });
+    toggle.addEventListener('click',()=>{
+      grid.classList.toggle('illusion-revealed');
+      syncText();
+    });
+    card?.querySelectorAll('.illusion-mode-btn').forEach(btn=>btn.addEventListener('click',()=>{
+      const next=btn.dataset.illusionMode;
+      if(!MODES[next])return;
+      mode=next;
+      grid.dataset.mode=mode;
+      grid.classList.remove('illusion-revealed');
+      card.querySelectorAll('.illusion-mode-btn').forEach(b=>{
+        const act=b.dataset.illusionMode===mode;
+        b.classList.toggle('is-active',act);
+        b.setAttribute('aria-pressed',String(act));
+      });
+      syncText();
+    }));
+    syncText();
+  }
   if($('#archive-clock',root)&&!artifactClockTimer){const tick=()=>{const el=$('#archive-clock');if(!el)return;const d=new Date();el.dateTime=d.toISOString();el.textContent=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d)};tick();artifactClockTimer=setInterval(tick,1000)}
+}
+const FOOTER_WHISPERS=[
+  '(っ˘ω˘ς ) zzz… 今天也请在温暖的地方做个好梦。',
+  '( ˘͈ ᵕ ˘͈ ) 窗外下起电子雪的时候，台灯还在这里亮着。',
+  '(๑•̀ㅂ•́)و✧ 又把一片闪烁的记忆放进档案匣里啦。',
+  '(´･ω･`)? 刚才天花板上是不是游过去了一条蓝色的鱼……',
+  '(つ✧ω✧)つ 点一点终端的 SYSTEM.LOG，也许会听到低语。',
+  '(｡•ᴗ-)✧ 愿你在漫长夜色里，总能摸到口袋里的那颗星。'
+];
+function bindFooterKaomojis(root=document){
+  $$('.footer-kaomoji',root).forEach(el=>{
+    if(el.dataset.bound==='1')return;
+    el.dataset.bound='1';
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.title='点一点换一句夜话';
+    let wi=Math.max(0,FOOTER_WHISPERS.indexOf(el.textContent.trim()));
+    const cycle=()=>{
+      wi=(wi+1)%FOOTER_WHISPERS.length;
+      el.textContent=FOOTER_WHISPERS[wi];
+    };
+    el.addEventListener('click',cycle);
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cycle()}});
+  });
 }
 function mount404Game(root=document){
   const canvas=$('#lost-signal-canvas',root);if(!canvas||canvas.dataset.bound==='1')return;canvas.dataset.bound='1';
@@ -730,15 +1044,15 @@ function mount404Game(root=document){
     // A slowly shifting perspective corridor gives the rescue field a quiet depth cue.
     ctx.strokeStyle='rgba(117,189,196,.12)';for(let i=0;i<7;i++){const y=H/2+(i-3)*35;ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,y);ctx.stroke()}
     hazards.forEach(h=>{h.y=H/2+Math.sin(now*.001*h.speed+h.phase)*(H*.36);ctx.save();ctx.translate(h.x,h.y);ctx.rotate(Math.sin(now*.001+h.phase)*.2);ctx.fillStyle='rgba(219,105,92,.82)';ctx.fillRect(-8,-8,16,16);ctx.strokeStyle='#ffb29b';ctx.strokeRect(-8,-8,16,16);ctx.restore()});
-    shards.forEach(s=>{if(s.got)return;const pulse=1+Math.sin(now*.006+s.phase)*.25;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(now*.0008+s.phase);ctx.shadowBlur=18;ctx.shadowColor='#ddbd83';ctx.fillStyle='#e7c98c';ctx.beginPath();for(let i=0;i<8;i++){const r=i%2?4:9*pulse,a=i*Math.PI/4;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore();if(Math.hypot(player.x-s.x,player.y-s.y)<18){s.got=true;score++;if(scoreEl)scoreEl.textContent=score+' / 6';if(score===6){active=false;cancelAnimationFrame(raf);if(status)status.textContent='搜救成功：六颗信号都回家了。再玩一次？';if(startBtn)startBtn.textContent='再玩一局 ↻';toast('信号已归档 ✦')}}});
+    shards.forEach(s=>{if(s.got)return;const pulse=1+Math.sin(now*.006+s.phase)*.25;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(now*.0008+s.phase);ctx.shadowBlur=18;ctx.shadowColor='#ddbd83';ctx.fillStyle='#e7c98c';ctx.beginPath();for(let i=0;i<8;i++){const r=i%2?4:9*pulse,a=i*Math.PI/4;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore();if(Math.hypot(player.x-s.x,player.y-s.y)<18){s.got=true;score++;if(scoreEl)scoreEl.textContent=score+' / 6';if(score===6){active=false;cancelAnimationFrame(raf);if(status)status.textContent='搜救成功：六颗信号都回家了！要再玩一次吗？ (ﾉ>ω<)ﾉ';if(startBtn)startBtn.textContent='再玩一局 ↻';toast('信号已安全归档 (๑•̀ㅂ•́)و✧')}}});
     if(active){let dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);if(dx||dy){target.x=clamp(target.x+dx*220*dt,16,W-16);target.y=clamp(target.y+dy*220*dt,16,H-16)}player.x+=(target.x-player.x)*.09;player.y+=(target.y-player.y)*.09;
-      hazards.forEach(h=>{if(Math.hypot(player.x-h.x,player.y-h.y)<19){player.x=80;player.y=H/2;target.x=80;target.y=H/2;if(score>0){score--;if(scoreEl)scoreEl.textContent=score+' / 6'}if(status)status.textContent='擦到一段噪声了，别急，继续搜救。'}});
+      hazards.forEach(h=>{if(Math.hypot(player.x-h.x,player.y-h.y)<19){player.x=80;player.y=H/2;target.x=80;target.y=H/2;if(score>0){score--;if(scoreEl)scoreEl.textContent=score+' / 6'}if(status)status.textContent='擦到一段噪声了，别急，慢慢来 (´･ω･`) '}});
       ctx.save();ctx.translate(player.x,player.y);ctx.shadowBlur=18;ctx.shadowColor='#78d0d0';ctx.fillStyle='#b4ece0';ctx.strokeStyle='#f4efd9';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-10,-9);ctx.lineTo(-5,0);ctx.lineTo(-10,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-      left-=dt;if(left<=0){left=0;active=false;cancelAnimationFrame(raf);if(status)status.textContent='时间到了，信号还在附近。再试一次？';if(startBtn)startBtn.textContent='重新开始 ↻'}
+      left-=dt;if(left<=0){left=0;active=false;cancelAnimationFrame(raf);if(status)status.textContent='时间到了，信号还在附近闪烁。再试一次？ (ง •̀_•́)ง';if(startBtn)startBtn.textContent='重新开始 ↻'}
       ctx.fillStyle='rgba(238,230,212,.8)';ctx.font='11px ui-monospace,monospace';ctx.fillText('TIME '+Math.ceil(left)+'s',W-82,20);raf=requestAnimationFrame(draw)
     }
   }
-  function start(){cancelAnimationFrame(raf);reset();active=true;last=performance.now();if(status)status.textContent='信号正在漂移……找到六颗光点！';if(startBtn)startBtn.textContent='重新开始 ↻';canvas.focus();raf=requestAnimationFrame(draw)}
+  function start(){cancelAnimationFrame(raf);reset();active=true;last=performance.now();if(status)status.textContent='信号正在漂移……接住六颗光点！ (ง •̀_•́)ง';if(startBtn)startBtn.textContent='重新开始 ↻';canvas.focus();raf=requestAnimationFrame(draw)}
   stop404Game=()=>{active=false;cancelAnimationFrame(raf)};
   startBtn?.addEventListener('click',start);reset();draw(0);
 }
@@ -806,7 +1120,7 @@ syncReadingFont(store.get('readingFont','serif'));
 $('.theme-toggle')?.addEventListener('click',()=>{
   const next = document.documentElement.dataset.theme==='light'?'dark':'light';
   syncThemeChrome(next); store.set('theme',next);setGiscusTheme();
-  toast(next==='light'?'已调亮房间里的灯':'已关掉房间里的灯');
+  toast(next==='light'?'已调亮房间里的灯 ( ˘͈ ᵕ ˘͈ )':'已关掉房间里的灯 (っ˘ω˘ς )');
 });
 /* ---------- public page translation ---------- */
 const langWrap=$('#language-wrap'),langTrigger=$('#language-trigger'),langMenu=$('#language-menu');
@@ -927,7 +1241,7 @@ function onScroll(){
       if(pct!==lastHudPct){
         lastHudPct=pct;
         const remMin=hudEstMinutes>0?Math.max(0,Math.ceil(hudEstMinutes*(1-p))):0;
-        if(hudMeta)hudMeta.textContent=pct>=99?'100% · 已抵达终章':(remMin>0?`${pct}% · 剩余 ~${remMin} 分`:`${pct}%`);
+        if(hudMeta)hudMeta.textContent=pct>=99?'100% · 已抵达终章 ( ˘͈ ᵕ ˘͈ )':(remMin>0?`${pct}% · 剩余 ~${remMin} 分`:`${pct}%`);
       }
     }
     const tocEl=$('.toc');
@@ -1039,7 +1353,7 @@ function scrollToHash(hash){
 }
 async function navigate(url, push=true){
   clearTimeout(randomPostTimer);randomPostTimer=null;
-  cleanupComments();stopArtifactLoop?.();stopArtifactLoop=null;
+  cleanupComments();stopArtifactLoop?.();stopArtifactLoop=null;stopHeroCarousel();
   window.LensWorlds?.unmount?.();
   closeLightbox();syncBodyLock();
   clearTimeout(routeTimer);document.body.classList.remove('arriving','route-fetching');
@@ -1154,7 +1468,7 @@ function randomPost(){
   if(!D.posts?.length){toast('碎片目录仍在载入中');return}
   clearTimeout(randomPostTimer);
   const p=D.posts[Math.floor(Math.random()*D.posts.length)];
-  toast('正在翻开：'+p.title);
+  toast('正在翻开：'+p.title+' (つ˘◡˘)つ');
   randomPostTimer=setTimeout(()=>{randomPostTimer=null;navigate(p.url)},450);
 }
 
@@ -1504,6 +1818,7 @@ function mountPage(){
   activePostSlug=null;postScrolled=false;
   const main=$('#main');if(!main)return;
   syncActiveNav(location.pathname);
+  mountHeroCarousel(main);
   mountHeroAE(main);
   const revealNodes=$$('.post-card,.section-head,.compass-card,.archive-year,.label-tile,.about-card,.story-image,.world-dossier,.world-art-card,.world-teaser',main);
   if(typeof IntersectionObserver==='function'&&!reduced){
@@ -1554,7 +1869,7 @@ function mountPage(){
       });
       const cnt=$('.filter-count',statusRow),rst=$('.filter-reset',statusRow);
       if(cnt){
-        if(f==='__starred'&&shown===0)cnt.textContent='暂无星标碎片 · 在文章末尾点「留一颗星」即可收藏';
+        if(f==='__starred'&&shown===0)cnt.textContent='暂无星标碎片 · 去任意文章末尾点「留一颗星」吧 ☆(･ω･)';
         else cnt.textContent=f==='all'?`共 ${cards.length} 篇网格碎片（含首屏推荐共 40 篇）`:`筛选「${f==='__starred'?'已加星':f}」· 显示 ${shown} / ${cards.length} 篇`;
       }
       if(rst)rst.hidden=(f==='all');
@@ -1622,7 +1937,7 @@ function mountPage(){
     const apply=()=>{document.documentElement.style.setProperty('--reading-size',sizes[si]+'px');store.set('readingSize',sizes[si]);updateScrollMetrics()};apply();
     $('#font-increase',main)?.addEventListener('click',()=>{si=Math.min(sizes.length-1,si+1);apply();toast('字号 '+sizes[si]+'px')});
     $('#font-decrease',main)?.addEventListener('click',()=>{si=Math.max(0,si-1);apply();toast('字号 '+sizes[si]+'px')});
-    $('#focus-mode',main)?.addEventListener('click',e=>{const on=document.body.classList.toggle('focus-reading');e.currentTarget.classList.toggle('active',on);e.currentTarget.setAttribute('aria-pressed',String(on));toast(on?'专注模式：世界暂时退后':'已回到房间')});
+    $('#focus-mode',main)?.addEventListener('click',e=>{const on=document.body.classList.toggle('focus-reading');e.currentTarget.classList.toggle('active',on);e.currentTarget.setAttribute('aria-pressed',String(on));toast(on?'专注模式：世界暂时退后 ( ˘ω˘ )':'已回到房间 (・ω・)ノ')});
     $('#copy-link',main)?.addEventListener('click',async()=>{const ok=await copyToClipboard(location.href);toast(ok?'链接已复制':'复制失败，请手动复制地址栏')});
     $('#share-post',main)?.addEventListener('click',async()=>{const data={title:document.title,text:$('.post-header-new h1',main)?.textContent||document.title,url:location.href};if(navigator.share){try{await navigator.share(data);return}catch(e){if(e?.name==='AbortError')return}}const ok=await copyToClipboard(location.href);if(ok)toast('链接已复制，去分享吧')});
     $$('figure.highlight',postBody).forEach(fig=>{
@@ -1656,7 +1971,7 @@ function mountPage(){
       }
     });
     const slug=$('.post-page',main)?.dataset.slug,like=$('#like-post',main);
-    if(like&&slug){const stars=store.get('stars',[]);if(stars.includes(slug)){like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>'}like.addEventListener('click',()=>{let a=store.get('stars',[]);if(a.includes(slug)){a=a.filter(x=>x!==slug);like.classList.remove('liked');like.innerHTML='留一颗星 <b>☆</b>';toast('星星收了回去')}else{a.push(slug);like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>';toast('一颗星留在了这片梦里 ✦');burst(innerWidth/2,innerHeight/2)}store.set('stars',a);syncStarBadges(document)})}
+    if(like&&slug){const stars=store.get('stars',[]);if(stars.includes(slug)){like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>'}like.addEventListener('click',()=>{let a=store.get('stars',[]);if(a.includes(slug)){a=a.filter(x=>x!==slug);like.classList.remove('liked');like.innerHTML='留一颗星 <b>☆</b>';toast('星星先收进口袋里 (´･ω･`) ')}else{a.push(slug);like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>';toast('一颗星留在了这片梦里 (๑•̀ㅂ•́)و✧');burst(innerWidth/2,innerHeight/2)}store.set('stars',a);syncStarBadges(document)})}
     const tocLinks=$$('.toc a',main);
     tocLinks.forEach(a=>a.addEventListener('click',()=>{
       if(innerWidth<=960){
@@ -1687,7 +2002,7 @@ function mountPage(){
       activePostSlug=slug;
     }
   }
-  mountComments();mountContentWarning();mountContents();mountArtifactRoom(main);mount404Game(main);mountWorldExperience(main);
+  mountComments();mountContentWarning();mountContents();mountArtifactRoom(main);bindFooterKaomojis(document);mount404Game(main);mountWorldExperience(main);
   if(document.body?.classList.contains('home-view')&&document.documentElement.dataset.boot!=='loading'&&document.documentElement.dataset.boot!=='splitting'){
     mountHomeEntrance(main,false);
   }
@@ -2328,8 +2643,8 @@ termTitle?.addEventListener('click',()=>{
 function pulseTitle(){termTitle.style.color='var(--danger)';setTimeout(()=>termTitle.style.color='',600)}
 const commands={
   help:()=>[
-    '// AVAILABLE: help, ls, ls posts, whoami, stars, archive, labels, random, date, about, music, play, pause, next, theme, search, clear, dream, fish, zzz, boot, mg, compass, worlds, sudo',
-    '// TIP: 支持 ↑/↓ 历史命令与 Tab 自动补全；连点 SYSTEM.LOG 三次有异响。'
+    '// AVAILABLE: help, ls, ls posts, whoami, stars, archive, labels, random, kaomoji, date, about, music, play, pause, next, theme, search, clear, dream, fish, zzz, boot, mg, compass, worlds, sudo',
+    '// TIP: 支持 ↑/↓ 历史命令与 Tab 自动补全；连点 SYSTEM.LOG 三次有异响 (｡•ᴗ-)✧'
   ],
   boot:()=>{runSiteBoot(true);return['// 正在重放进入序列……']},
   mg:()=>{if(document.body?.classList.contains('world-view')&&window.LensWorlds){window.LensWorlds.openMG();return['// 正在重播《昼之下》开场 MG 动画。']}navigate('/Zzz/worlds/');return['// 正在进入《昼之下》设定档案。']},
@@ -2337,28 +2652,32 @@ const commands={
   'ls posts':()=>D.posts.slice(0,10).map((p,i)=>String(i+1).padStart(2,'0')+'  '+p.date+'  '+escapeHtml(p.title)).concat(['// …共 '+D.posts.length+' 篇；输入 archive 查看全部']),
   stars:()=>{
     const s=store.get('stars',[]);
-    if(!s.length)return['// 你的口袋里还没有星星。去任意文章末尾点「留一颗星」吧。'];
+    if(!s.length)return['// 你的口袋里还没有星星。去任意文章末尾点「留一颗星」吧 ☆(･ω･)'];
     const found=s.map(slug=>D.posts.find(p=>p.slug===slug)).filter(Boolean);
     return ['// 已收集的星标（'+found.length+'）：'].concat(found.map((p,i)=>`${String(i+1).padStart(2,'0')}  ★  <a href="${escapeHtml(p.url)}" data-link>${escapeHtml(p.title)}</a>`));
   },
   archive:()=>{navigate('/Zzz/archive/');return['// 正在翻开时间归档……']},
   labels:()=>{navigate('/Zzz/labels/');return['// 正在前往标签索引……']},
-  random:()=>{randomPost();return['// 正在随机抽出一片梦……']},
-  whoami:()=>['guest —— 一名路过的造梦者。','// 你的星星：'+store.get('stars',[]).length+' 颗（输入 stars 查看列表）'],
+  random:()=>{randomPost();return['// 正在随机抽出一片梦…… (つ˘◡˘)つ']},
+  kaomoji:()=>{
+    const pool=['(っ˘ω˘ς ) 深夜存档中，先打个盹……','( ˘͈ ᵕ ˘͈ ) 窗台上的小花被风吹歪了一点。','(๑•̀ㅂ•́)و✧ 搜集到一颗不发光的小石子。','(⊙_⊙)? 等等，刚才屏幕是不是眨了下眼？','(´･ω･`) 电子雪花落在键盘上，凉凉的。','(ﾉ>ω<)ﾉ 被你从终端里抓出来一只颜文字！'];
+    return ['// '+pool[Math.floor(Math.random()*pool.length)]];
+  },
+  whoami:()=>['guest —— 一名路过的造梦者 ( ˘͈ ᵕ ˘͈ )','// 你的星星：'+store.get('stars',[]).length+' 颗（输入 stars 查看列表）'],
   date:()=>[new Date().toLocaleString('zh-CN',{hour12:false})+' · 此地时间可能并不存在'],
   about:()=>['Lens Zzz 的小屋。梦的碎片，散落在尘世间。','// HTML 静态重制 · 原博客内容完整迁移'],
   music:()=>['25 TRACKS · MINECRAFT / C418 + DEEP FIELD','// 当前：'+escapeHtml(playlist[trackIndex]?.title||'未加载')+' · 输入 play 播放，next 切歌'],
   play:()=>{if(!audio.src)loadTrack(trackIndex,true);else audio.play().catch(()=>{});return['// 让梦有声音。']},pause:()=>{audio.pause();return['// 声音退到房间后面。']},next:()=>{loadTrack(trackIndex+1,true);return['// 跳到下一首：'+escapeHtml(playlist[(trackIndex)%Math.max(1,playlist.length)]?.title||'')]},
   theme:()=>{document.querySelector('.theme-toggle')?.click();return['// 光线已经切换。']},search:()=>{openPalette();return['// 搜索面板已打开。']},clear:()=>{$$('.nb-log-line',termBody).forEach(x=>x.remove());return[]},
-  dream:()=>['// 正在生成梦境……','// 梦说：它不打算被生成。'],
-  fish:()=>{openEgg('fish');return['// 你抬起头。有什么东西正从天花板游过。']},
-  zzz:()=>{openEgg('zzz');return['// 嘘——']},
+  dream:()=>['// 正在生成梦境……','// 梦说：它不打算被生成 (っ˘ω˘ς )'],
+  fish:()=>{openEgg('fish');return['// 你抬起头。有什么东西正从天花板游过 (･ω･)つ']},
+  zzz:()=>{openEgg('zzz');return['// 嘘—— (っ˘ω˘ς ) zzz']},
   compass:()=>{navigate(D.site.test);return['// 正在接入本地秘径罗盘。']},
   worlds:()=>{navigate('/Zzz/worlds/');return['// 正在打开《昼之下》设定档案。']},
-  sudo:()=>['guest is not in the sudoers file. This incident will be reported.','// ……给梦境管理处。'],
-  'rm -rf':()=>['// 不行。这些碎片要留着。'],
-  exit:()=>['// 你已经在房间里了。'],
-  hello:()=>['// 你好，陌生人。'],hi:()=>['// 你好，陌生人。']
+  sudo:()=>['guest is not in the sudoers file. This incident will be reported.','// ……已悄悄抄送给梦境管理处 (・ω・；)'],
+  'rm -rf':()=>['// 不行！这些碎片要留着守护夜色 (ง •̀_•́)ง'],
+  exit:()=>['// 你已经在房间里了 ( ˘͈ ᵕ ˘͈ )'],
+  hello:()=>['// 你好，陌生人 (・ω・)ノ'],hi:()=>['// 你好，陌生人 (・ω・)ノ']
 };
 const termHistory=[];let histIdx=-1;
 const termInput=$('#terminal-input');
