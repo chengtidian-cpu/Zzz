@@ -1,9 +1,9 @@
 {
-  "enabled": false,
+  "enabled": true,
   "repo": "chengtidian-cpu/Zzz",
-  "repoId": "",
-  "category": "Comments",
-  "categoryId": "",
+  "repoId": "R_kgDOWEDY2A",
+  "category": "Announcements",
+  "categoryId": "DIC_kwDOWEDY2M4DMeqt",
   "mapping": "pathname",
   "strict": "0",
   "reactionsEnabled": "1",

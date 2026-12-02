@@ -81,6 +81,7 @@ function mountContentWarning(){
   const modal=$('#content-warning');if(!modal)return;
   const key='lenszzz:content-warning:'+modal.dataset.warningKey;
   try{if(sessionStorage.getItem(key)==='accepted')return}catch(e){}
+  closeLightbox();
   const check=$('#warning-consent',modal),next=$('#warning-continue',modal),exit=$('#warning-exit',modal);
   modal.classList.add('open');document.body.style.overflow='hidden';
   if(check&&next){check.addEventListener('change',()=>{next.disabled=!check.checked});next.addEventListener('click',()=>{
@@ -151,13 +152,19 @@ function setMenu(open){
 }
 menuBtn?.addEventListener('click',()=>setMenu(!drawer.classList.contains('open')));
 backdrop?.addEventListener('click',()=>setMenu(false));
-addEventListener('keydown',e=>{if(e.key==='Escape'){setMenu(false);closePalette();closeEgg();setLanguageMenu(false);}});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(closeLightbox())return;
+    setMenu(false);closePalette();closeEgg();setLanguageMenu(false);
+  }
+});
 $$('.side-drawer a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
 
 /* ---------- page transitions ---------- */
 let navigating=false,routeTimer;
 async function navigate(url, push=true){
   if(navigating)return;
+  closeLightbox();
   clearTimeout(routeTimer);document.body.classList.remove('arriving');
   const dest=new URL(url,location.href);
   if(dest.origin!==location.origin){location.href=url;return}
@@ -237,6 +244,11 @@ $$('.filter-bar button').forEach(btn=>btn.addEventListener('click',()=>{
     if(show){card.style.animation='none';card.offsetHeight;card.style.animation='';}
   });
 }));
+$$('.world-filter button').forEach(btn=>btn.addEventListener('click',()=>{
+  $$('.world-filter button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  const f=btn.dataset.worldFilter;
+  $$('.world-art-card').forEach(card=>card.classList.toggle('filtered-out',f!=='all'&&card.dataset.worldType!==f));
+}));
 function randomPost(){
   const p=D.posts[Math.floor(Math.random()*D.posts.length)];
   toast('正在翻开：'+p.title);
@@ -245,14 +257,251 @@ function randomPost(){
 $('#random-post')?.addEventListener('click',randomPost);
 $('#random-post-2')?.addEventListener('click',randomPost);
 
-/* ---------- image zoom ---------- */
-$$('.story-image img').forEach(img=>img.addEventListener('click',()=>{
-  const fig=img.closest('.story-image');fig.classList.toggle('zoomed');
-  document.body.style.overflow=fig.classList.contains('zoomed')?'hidden':'';
-}));
+/* ---------- image lightbox (portal on body, with zoom & pan) ---------- */
+const lbState={open:false,items:[],index:0,scale:1,tx:0,ty:0,dragging:false,moved:false,pinching:false,suppressClick:false,startX:0,startY:0,startTx:0,startTy:0,pinchDist:0,pinchScale:1,lastFocus:null};
+let lbEl=null,lbImg=null,lbViewport=null,lbCount=null,lbCaption=null,lbReset=null,lbZoomIn=null,lbZoomOut=null,lbPrev=null,lbNext=null;
+function ensureLightbox(){
+  if(lbEl)return lbEl;
+  lbEl=document.createElement('div');
+  lbEl.id='image-lightbox';
+  lbEl.className='image-lightbox';
+  lbEl.setAttribute('role','dialog');
+  lbEl.setAttribute('aria-modal','true');
+  lbEl.setAttribute('aria-hidden','true');
+  lbEl.setAttribute('aria-label','图片放大查看');
+  lbEl.innerHTML=`
+    <div class="lightbox-bar">
+      <div class="lightbox-meta">
+        <span class="lightbox-count" id="lightbox-count" hidden></span>
+        <span class="lightbox-caption" id="lightbox-caption"></span>
+      </div>
+      <div class="lightbox-actions">
+        <button type="button" id="lightbox-zoom-out" aria-label="缩小" title="缩小 (-)">−</button>
+        <button type="button" id="lightbox-zoom-reset" aria-label="重置缩放" title="重置缩放 (0)">100%</button>
+        <button type="button" id="lightbox-zoom-in" aria-label="放大" title="放大 (+)">＋</button>
+        <button type="button" class="lightbox-close" id="lightbox-close" aria-label="关闭" title="关闭 (ESC)">×</button>
+      </div>
+    </div>
+    <div class="lightbox-stage">
+      <button type="button" class="lightbox-nav prev" id="lightbox-prev" aria-label="上一张" title="上一张 (←)" hidden>‹</button>
+      <div class="lightbox-viewport" id="lightbox-viewport">
+        <img class="lightbox-img" id="lightbox-img" alt="">
+      </div>
+      <button type="button" class="lightbox-nav next" id="lightbox-next" aria-label="下一张" title="下一张 (→)" hidden>›</button>
+    </div>
+    <div class="lightbox-hint">点击图片放大细节 · 滚轮或双指缩放 · 拖拽移动 · 点击背景或 ESC 关闭</div>
+  `;
+  document.body.appendChild(lbEl);
+  lbImg=$('#lightbox-img',lbEl);
+  lbViewport=$('#lightbox-viewport',lbEl);
+  lbCount=$('#lightbox-count',lbEl);
+  lbCaption=$('#lightbox-caption',lbEl);
+  lbReset=$('#lightbox-zoom-reset',lbEl);
+  lbZoomIn=$('#lightbox-zoom-in',lbEl);
+  lbZoomOut=$('#lightbox-zoom-out',lbEl);
+  lbPrev=$('#lightbox-prev',lbEl);
+  lbNext=$('#lightbox-next',lbEl);
+
+  const getMaxScale=()=>{
+    const cw=lbImg.clientWidth||1,ch=lbImg.clientHeight||1;
+    const nw=lbImg.naturalWidth||cw,nh=lbImg.naturalHeight||ch;
+    return Math.max(4,Math.min(10,Math.ceil(Math.max(nw/cw,nh/ch)*1.5)));
+  };
+  const clampPan=()=>{
+    const vw=lbViewport.clientWidth||1,vh=lbViewport.clientHeight||1;
+    const zw=lbImg.clientWidth*lbState.scale,zh=lbImg.clientHeight*lbState.scale;
+    const maxX=Math.max(0,(zw-vw)/2+24),maxY=Math.max(0,(zh-vh)/2+24);
+    lbState.tx=Math.max(-maxX,Math.min(maxX,lbState.tx));
+    lbState.ty=Math.max(-maxY,Math.min(maxY,lbState.ty));
+  };
+  const renderTransform=()=>{
+    if(lbState.scale<=1.01){lbState.scale=1;lbState.tx=0;lbState.ty=0}
+    else clampPan();
+    lbImg.style.transform=`translate3d(${lbState.tx}px,${lbState.ty}px,0) scale(${lbState.scale})`;
+    lbEl.classList.toggle('is-zoomed',lbState.scale>1.01);
+    lbReset.textContent=Math.round(lbState.scale*100)+'%';
+    lbZoomOut.disabled=lbState.scale<=1.01;
+    lbZoomIn.disabled=lbState.scale>=getMaxScale();
+  };
+  const fitImage=()=>{
+    const nw=lbImg.naturalWidth,nh=lbImg.naturalHeight;
+    const vw=lbViewport.clientWidth,vh=lbViewport.clientHeight;
+    if(!nw||!nh||!vw||!vh){lbImg.style.width='';lbImg.style.height='';return}
+    const fitRatio=Math.min(vw/nw,vh/nh);
+    if(fitRatio>1){
+      const k=Math.min(fitRatio*.94,1.85);
+      lbImg.style.width=Math.round(nw*k)+'px';
+      lbImg.style.height='auto';
+    }else{
+      lbImg.style.width='';
+      lbImg.style.height='';
+    }
+    renderTransform();
+  };
+  const setScale=(next,cx=null,cy=null)=>{
+    const maxS=getMaxScale();
+    const clamped=Math.max(1,Math.min(maxS,next));
+    const prev=lbState.scale;
+    if(clamped<=1.01){
+      lbState.scale=1;lbState.tx=0;lbState.ty=0;
+      renderTransform();return;
+    }
+    if(cx!==null&&cy!==null){
+      const r=lbViewport.getBoundingClientRect();
+      const dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);
+      const ux=(dx-lbState.tx)/prev,uy=(dy-lbState.ty)/prev;
+      lbState.scale=clamped;
+      lbState.tx=dx-ux*clamped;
+      lbState.ty=dy-uy*clamped;
+    }else{
+      const ratio=clamped/prev;
+      lbState.scale=clamped;
+      lbState.tx*=ratio;lbState.ty*=ratio;
+    }
+    renderTransform();
+  };
+
+  lbEl._fitImage=fitImage;
+  lbEl._setScale=setScale;
+  lbEl._getMaxScale=getMaxScale;
+  lbEl._render=renderTransform;
+
+  lbImg.addEventListener('load',()=>{if(lbState.open){lbState.scale=1;lbState.tx=0;lbState.ty=0;fitImage()}});
+  $('#lightbox-close',lbEl).addEventListener('click',closeLightbox);
+  lbZoomIn.addEventListener('click',()=>setScale(lbState.scale*1.4));
+  lbZoomOut.addEventListener('click',()=>setScale(lbState.scale/1.4));
+  lbReset.addEventListener('click',()=>setScale(1));
+  lbPrev.addEventListener('click',()=>stepLightbox(-1));
+  lbNext.addEventListener('click',()=>stepLightbox(1));
+
+  lbViewport.addEventListener('click',e=>{
+    if(e.target===lbImg){
+      if(lbState.suppressClick){lbState.suppressClick=false;return}
+      if(lbState.scale<=1.05)setScale(Math.min(getMaxScale(),2.2),e.clientX,e.clientY);
+      else setScale(1);
+      return;
+    }
+    closeLightbox();
+  });
+  lbEl.querySelector('.lightbox-stage').addEventListener('click',e=>{
+    if(e.target===e.currentTarget)closeLightbox();
+  });
+
+  lbViewport.addEventListener('wheel',e=>{
+    if(!lbState.open)return;
+    e.preventDefault();
+    const factor=Math.max(.78,Math.min(1.28,Math.pow(1.0018,-e.deltaY)));
+    setScale(lbState.scale*factor,e.clientX,e.clientY);
+  },{passive:false});
+
+  lbImg.addEventListener('pointerdown',e=>{
+    if(e.button!==0||lbState.pinching||lbState.scale<=1.01)return;
+    e.preventDefault();
+    lbState.dragging=true;lbState.moved=false;
+    lbState.startX=e.clientX;lbState.startY=e.clientY;
+    lbState.startTx=lbState.tx;lbState.startTy=lbState.ty;
+  });
+  addEventListener('pointermove',e=>{
+    if(!lbState.dragging||lbState.pinching)return;
+    const dx=e.clientX-lbState.startX,dy=e.clientY-lbState.startY;
+    if(!lbState.moved&&Math.hypot(dx,dy)>4){lbState.moved=true;lbEl.classList.add('is-dragging')}
+    if(lbState.moved){lbState.tx=lbState.startTx+dx;lbState.ty=lbState.startTy+dy;renderTransform()}
+  });
+  const endDrag=()=>{
+    if(!lbState.dragging)return;
+    if(lbState.moved){lbState.suppressClick=true;setTimeout(()=>{lbState.suppressClick=false},40)}
+    lbState.dragging=false;lbState.moved=false;lbEl?.classList.remove('is-dragging');
+  };
+  addEventListener('pointerup',endDrag);
+  addEventListener('pointercancel',endDrag);
+
+  lbViewport.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){
+      lbState.pinching=true;lbState.dragging=false;lbEl.classList.remove('is-dragging');
+      const [a,b]=e.touches;
+      lbState.pinchDist=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1;
+      lbState.pinchScale=lbState.scale;
+    }
+  },{passive:true});
+  lbViewport.addEventListener('touchmove',e=>{
+    if(e.touches.length===2&&lbState.pinching){
+      e.preventDefault();
+      const [a,b]=e.touches;
+      const dist=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+      setScale(lbState.pinchScale*(dist/lbState.pinchDist),(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
+    }
+  },{passive:false});
+  lbViewport.addEventListener('touchend',e=>{
+    if(e.touches.length<2)lbState.pinching=false;
+  },{passive:true});
+
+  addEventListener('resize',()=>{if(lbState.open)fitImage()},{passive:true});
+  return lbEl;
+}
+function describeImage(img){
+  const card=img.closest('.world-art-card');
+  const fig=img.closest('figure');
+  const h3=card?.querySelector('h3')?.textContent?.trim();
+  const cap=fig?.querySelector('figcaption')?.textContent?.trim();
+  const alt=img.getAttribute('alt')?.trim();
+  return h3||alt||(cap&&!/^ARCHIVE SCAN/i.test(cap)?cap:'')||'';
+}
+function showLightboxIndex(idx){
+  if(!lbState.items.length)return;
+  lbState.index=(idx+lbState.items.length)%lbState.items.length;
+  const target=lbState.items[lbState.index];
+  const src=target.currentSrc||target.getAttribute('src')||target.src;
+  lbState.scale=1;lbState.tx=0;lbState.ty=0;
+  lbImg.style.width='';lbImg.style.height='';
+  lbImg.src=src;
+  lbImg.alt=target.getAttribute('alt')||'';
+  lbCaption.textContent=describeImage(target);
+  const multi=lbState.items.length>1;
+  lbCount.hidden=!multi;lbPrev.hidden=!multi;lbNext.hidden=!multi;
+  if(multi)lbCount.textContent=`${lbState.index+1} / ${lbState.items.length}`;
+  lbEl._render();
+  if(lbImg.complete&&lbImg.naturalWidth)lbEl._fitImage();
+}
+function stepLightbox(delta){if(lbState.open&&lbState.items.length>1)showLightboxIndex(lbState.index+delta)}
+function openLightbox(img){
+  if($('#content-warning.open'))return;
+  ensureLightbox();
+  const scope=$('#main')||document;
+  const list=$$('.story-image img, .world-bridge img',scope).filter(el=>!el.closest('a')&&!el.closest('.filtered-out')&&!el.closest('[hidden]')&&el.getClientRects().length>0);
+  lbState.items=list.length?list:[img];
+  const idx=lbState.items.indexOf(img);
+  lbState.lastFocus=document.activeElement;
+  lbState.open=true;
+  lbEl.classList.add('open');
+  lbEl.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+  showLightboxIndex(idx>=0?idx:0);
+  requestAnimationFrame(()=>lbEl._fitImage());
+  $('#lightbox-close',lbEl)?.focus({preventScroll:true});
+}
+function closeLightbox(){
+  if(!lbState.open)return false;
+  lbState.open=false;lbState.dragging=false;lbState.pinching=false;
+  lbEl?.classList.remove('open','is-zoomed','is-dragging');
+  lbEl?.setAttribute('aria-hidden','true');
+  if(!$('#content-warning.open')&&!drawer?.classList.contains('open'))document.body.style.overflow='';
+  lbState.lastFocus?.focus?.({preventScroll:true});
+  lbState.lastFocus=null;
+  return true;
+}
 document.addEventListener('click',e=>{
-  const z=$('.story-image.zoomed');
-  if(z&&!e.target.closest('.story-image img')){z.classList.remove('zoomed');document.body.style.overflow=''}
+  const img=e.target.closest('.story-image img, .world-bridge img');
+  if(!img||img.closest('a'))return;
+  e.preventDefault();
+  openLightbox(img);
+});
+addEventListener('keydown',e=>{
+  if(!lbState.open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='ArrowLeft'){e.preventDefault();stepLightbox(-1)}
+  else if(e.key==='ArrowRight'){e.preventDefault();stepLightbox(1)}
+  else if(e.key==='+'||e.key==='='){e.preventDefault();lbEl._setScale(lbState.scale*1.35)}
+  else if(e.key==='-'||e.key==='_'){e.preventDefault();lbEl._setScale(lbState.scale/1.35)}
+  else if(e.key==='0'){e.preventDefault();lbEl._setScale(1)}
 });
 
 /* ---------- post tools ---------- */
@@ -328,9 +577,6 @@ function mountPage(){
     $$('.world-art-card',main).forEach(card=>card.classList.toggle('filtered-out',f!=='all'&&card.dataset.worldType!==f));
   }));
   ['#random-post','#random-post-2'].forEach(sel=>$(sel,main)?.addEventListener('click',randomPost));
-  $$('.story-image img',main).forEach(img=>img.addEventListener('click',()=>{
-    const fig=img.closest('.story-image');fig.classList.toggle('zoomed');document.body.style.overflow=fig.classList.contains('zoomed')?'hidden':'';
-  }));
   const postBody=$('#post-body',main);
   if(postBody){
     const sizes=[16,17,18,19,20,22,24];let si=sizes.indexOf(store.get('readingSize',19));if(si<0)si=3;
