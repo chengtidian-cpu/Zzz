@@ -10,10 +10,10 @@
     {id:'e5',code:'ORG-05',type:'emblem',arc:'evernight',title:'第 12 号植物研究所',src:'/Zzz/assets/worlds/zhouzhixia/logos/05_botanical_institute.webp',desc:'林穗曾经任职的研究机构；温室中被编号、封存却最终突破管制的植物异常由此展开。',jump:'/Zzz/posts/2026/06/blog-post_21/',jumpLabel:'阅读《永夜下的花》',links:['p5','p9','w5','e6']},
     {id:'e6',code:'ORG-06',type:'emblem',arc:'evernight',title:'资产优化搜寻队',src:'/Zzz/assets/worlds/zhouzhixia/logos/06_asset_optimization_unit.webp',desc:'在永夜区执行《资产优化临时法案》的清查编制，试图把一切未被登记的生长收回名录。',jump:'/Zzz/posts/2026/06/blog-post_21/',jumpLabel:'阅读《永夜下的花》',links:['p6','w1','p9','e5']},
     {id:'p1',code:'PST-01',type:'poster',arc:'k7',title:'天工矿业 · 工业档案',src:'/Zzz/assets/worlds/zhouzhixia/posters/01_tiangong_mining.webp',desc:'机构海报 · K-7 采掘与工分纪律的视觉规训；赭黄警示色与 45° 斜切压迫着地平线。',jump:'/Zzz/posts/2026/01/l-47/',jumpLabel:'关联篇章：L-47',links:['e1','p7','w4']},
-    {id:'p2',code:'PST-02',type:'poster',arc:'k7',title:'米塔深空网络 · 链路档案',src:'/Zzz/assets/worlds/zhouzhixia/posters/02_mdsn.webp',desc:'机构海报 · 深空信号中继与不可读的协议坐标。',jump:'/Zzz/posts/2026/01/l-47/',jumpLabel:'关联篇章：L-47',links:['e2','w2','p8']},
+    {id:'p2',code:'PST-02',type:'poster',arc:'k7',title:'米塔深空网络 · 链路档案',src:'/Zzz/assets/worlds/zhouzhixia/posters/02_mdsn.webp',desc:'机构海报 · 深空信号中继与远距加密坐标。',jump:'/Zzz/posts/2026/01/l-47/',jumpLabel:'关联篇章：L-47',links:['e2','w2','p8']},
     {id:'p3',code:'PST-03',type:'poster',arc:'k7',title:'星尘勘探 · 前哨招募',src:'/Zzz/assets/worlds/zhouzhixia/posters/03_stardust_exploration.webp',desc:'机构海报 · 面向高风险单人驻站任务的视觉招贴。',jump:'/Zzz/posts/2026/01/l-47/',jumpLabel:'关联篇章：L-47',links:['e3','p8','w3']},
     {id:'p4',code:'PST-04',type:'poster',arc:'k7',title:'灵韵生物科技 · 重塑广告',src:'/Zzz/assets/worlds/zhouzhixia/posters/04_lingyun_biotech.webp',desc:'机构海报 · 珊瑚粉诱饵下隐藏的银白骨骼改造承诺。',jump:'/Zzz/posts/2026/01/l-47/',jumpLabel:'关联篇章：L-47',links:['e4','p9','w5']},
-    {id:'p5',code:'PST-05',type:'poster',arc:'evernight',title:'第 12 号植物研究所 · 标本档案',src:'/Zzz/assets/worlds/zhouzhixia/posters/05_botanical_institute.webp',desc:'机构海报 · 温室标本编号、电光群青脉络与不可读的观察记录。',jump:'/Zzz/posts/2026/06/blog-post_21/',jumpLabel:'关联篇章：永夜区',links:['e5','p9','w1']},
+    {id:'p5',code:'PST-05',type:'poster',arc:'evernight',title:'第 12 号植物研究所 · 标本档案',src:'/Zzz/assets/worlds/zhouzhixia/posters/05_botanical_institute.webp',desc:'机构海报 · 温室标本编号、幽蓝植物脉络与封存的观察记录。',jump:'/Zzz/posts/2026/06/blog-post_21/',jumpLabel:'关联篇章：永夜区',links:['e5','p9','w1']},
     {id:'p6',code:'PST-06',type:'poster',arc:'evernight',title:'资产优化搜寻队 · 清理通告',src:'/Zzz/assets/worlds/zhouzhixia/posters/06_asset_optimization_unit.webp',desc:'机构海报 · 永夜区清理行动，抹除与归档同时发生。',jump:'/Zzz/posts/2026/06/blog-post_21/',jumpLabel:'关联篇章：永夜区',links:['e6','w1','p9']},
     {id:'p7',code:'PST-07',type:'poster',arc:'k7',title:'K-7 岩浆湖倾倒区',src:'/Zzz/assets/worlds/zhouzhixia/posters/07_k7_magma_lake.webp',desc:'场景海报 · K-7 表面裂谷下的高温工业倾倒区，苏宵离开前的热浪底色。',jump:'/Zzz/posts/2026/01/l-47/',jumpLabel:'关联篇章：L-47',links:['w4','e1','p1']},
     {id:'p8',code:'PST-08',type:'poster',arc:'k7',title:'前哨 L-47 与大红斑',src:'/Zzz/assets/worlds/zhouzhixia/posters/08_l47_great_red_spot.webp',desc:'场景海报 · 悬于巨大气旋风暴之上的孤立前哨与通信窗口。',jump:'/Zzz/posts/2026/01/l-47/',jumpLabel:'关联篇章：L-47',links:['w3','e2','e3']},
@@ -305,7 +305,7 @@
             <img class="specimen-plate-ghost is-cyan" id="spec-img-cyan" alt="" aria-hidden="true">
           </div>
           <div class="specimen-lens-bar" role="group" aria-label="印刷分色检视模式">
-            <button type="button" class="active" data-plate-mode="canon">原貌 CANON</button>
+            <button type="button" class="active" data-plate-mode="canon">原版 PLATE</button>
             <button type="button" data-plate-mode="riso">套印偏移 RISO</button>
             <button type="button" data-plate-mode="etch">铜版蚀刻 ETCH</button>
             <button type="button" data-plate-mode="slit">信号狭缝 SLIT</button>
