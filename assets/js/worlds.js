@@ -54,7 +54,7 @@
   function $$(sel,root=document){return [...root.querySelectorAll(sel)]}
 
   /* =====================================================================
-   * 1. ANIMATED PV THEATER (#world-pv-overlay)
+   * 1. PURE-GRAPHIC KINETIC PV THEATER (#world-pv-overlay)
    * ===================================================================== */
   let pvOverlay=null,pvRaf=0,pvPlaying=false,pvTime=0,pvLastTick=0,pvLastAct=0;
   let pvAudioOn=false,pvLastFocus=null,pvAutoCloseTimer=0,pvParticles=[],pvW=0,pvH=0;
@@ -66,15 +66,16 @@
     pvOverlay.className='world-pv-overlay';
     pvOverlay.setAttribute('role','dialog');
     pvOverlay.setAttribute('aria-modal','true');
-    pvOverlay.setAttribute('aria-label','《昼之下》设定集开场动画 PV');
+    pvOverlay.setAttribute('aria-label','《昼之下》设定集纯图形开场动画 PV');
     pvOverlay.setAttribute('aria-hidden','true');
     if('inert' in pvOverlay)pvOverlay.inert=true;
     pvOverlay.innerHTML=`
       <canvas id="pv-canvas" aria-hidden="true"></canvas>
       <div class="pv-grid-lines" aria-hidden="true"></div>
       <div class="pv-slit-beam" id="pv-slit-beam" aria-hidden="true"></div>
+      <div class="pv-corner-marks" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <header class="pv-top-bar">
-        <div class="pv-brand-code"><i></i><span>DAY BELOW // CANONICAL OPENING PV · 20 ARTIFACTS</span></div>
+        <div class="pv-brand-code"><i></i><span>DAY BELOW // KINETIC GEOMETRY OPENING PV · 05 ACTS</span></div>
         <div class="pv-top-actions">
           <button type="button" class="pv-ctrl-btn" id="pv-audio-btn">🔇 开启深空声景</button>
           <button type="button" class="pv-ctrl-btn" id="pv-play-btn">⏸ 暂停</button>
@@ -84,21 +85,76 @@
       <div class="pv-stage">
         <section class="pv-act" data-pv-act="1">
           <div class="pv-act1-wrap">
-            <svg class="pv-astro-svg" viewBox="0 0 320 320" aria-hidden="true">
-              <circle class="pv-astro-ring" cx="160" cy="160" r="105"/>
-              <circle class="pv-astro-arc" cx="160" cy="160" r="134"/>
-              <line x1="160" y1="10" x2="160" y2="310" stroke="rgba(225,173,98,.5)" stroke-width="1" stroke-dasharray="4 6"/>
-              <line x1="20" y1="160" x2="300" y2="160" stroke="rgba(127,210,226,.3)" stroke-width=".9"/>
+            <svg class="pv-astro-svg" viewBox="0 0 380 380" aria-hidden="true">
+              <circle class="pv-astro-dial" cx="190" cy="190" r="172"/>
+              <circle class="pv-astro-ring" cx="190" cy="190" r="146"/>
+              <circle class="pv-astro-arc" cx="190" cy="190" r="118"/>
+              <circle class="pv-astro-core-ring" cx="190" cy="190" r="76"/>
+              <g class="pv-astro-diamond">
+                <polygon points="190,118 262,190 190,262 118,190"/>
+                <polygon points="190,146 234,190 190,234 146,190"/>
+              </g>
+              <line x1="190" y1="8" x2="190" y2="372" stroke="rgba(225,173,98,.62)" stroke-width="1.2" stroke-dasharray="4 6"/>
+              <line x1="12" y1="190" x2="368" y2="190" stroke="rgba(127,210,226,.35)" stroke-width=".9"/>
+              <line x1="68" y1="68" x2="312" y2="312" stroke="rgba(232,226,211,.14)" stroke-width=".8"/>
+              <line x1="312" y1="68" x2="68" y2="312" stroke="rgba(232,226,211,.14)" stroke-width=".8"/>
+              <circle class="pv-astro-node" cx="190" cy="44" r="3.5"/>
+              <circle class="pv-astro-node is-cyan" cx="308" cy="190" r="3.5"/>
+              <circle class="pv-astro-node" cx="190" cy="336" r="3.5"/>
             </svg>
             <h2 class="pv-redact-title">《昼之下》</h2>
-            <p class="pv-sub-tag">DAY BELOW · WHEN THE SUN STOPS SETTING · SIGNAL ARCHIVE</p>
+            <p class="pv-sub-tag">DAY BELOW · WHEN THE SUN STOPS SETTING · GEOMETRIC SIGNAL</p>
           </div>
         </section>
         <section class="pv-act" data-pv-act="2">
           <div class="pv-act2-grid">
             <div class="pv-frame-pair">
-              <div class="pv-plate"><img src="/Zzz/assets/worlds/zhouzhixia/posters/07_k7_magma_lake.webp" alt="K-7 岩浆湖"><span>CASE 01 // K-7 MAGMA CHASM</span></div>
-              <div class="pv-plate"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/03_l47_red_spot_umbilical.webp" alt="L-47 脐带光束"><span>SIGNAL // L-47 UMBILICAL BEAM</span></div>
+              <div class="pv-plate pv-geo-plate">
+                <svg class="pv-geo-svg" viewBox="0 0 300 400" aria-hidden="true">
+                  <defs>
+                    <clipPath id="pv-k7-clip"><rect x="16" y="16" width="268" height="368"/></clipPath>
+                  </defs>
+                  <rect x="16" y="16" width="268" height="368" fill="#120f0d" stroke="rgba(216,101,53,.45)" stroke-width="1"/>
+                  <g clip-path="url(#pv-k7-clip)" class="pv-shear-group">
+                    <line x1="-80" y1="220" x2="260" y2="-120" stroke="rgba(216,101,53,.32)" stroke-width="14"/>
+                    <line x1="-60" y1="300" x2="320" y2="-80" stroke="rgba(225,173,98,.22)" stroke-width="6"/>
+                    <line x1="-40" y1="390" x2="350" y2="0" stroke="rgba(216,101,53,.28)" stroke-width="22"/>
+                    <line x1="20" y1="450" x2="390" y2="80" stroke="rgba(225,173,98,.18)" stroke-width="3"/>
+                  </g>
+                  <path class="pv-caldera-step" d="M36 286 L92 286 L112 316 L188 316 L208 286 L264 286" fill="none" stroke="#e1ad62" stroke-width="1.6"/>
+                  <path class="pv-caldera-step" d="M52 308 L102 308 L120 334 L180 334 L198 308 L248 308" fill="none" stroke="#d86535" stroke-width="1.5"/>
+                  <ellipse class="pv-magma-pool" cx="150" cy="346" rx="58" ry="12" fill="rgba(216,101,53,.28)" stroke="#d86535" stroke-width="1.4"/>
+                  <line x1="150" y1="28" x2="150" y2="346" stroke="#e1ad62" stroke-width="1.2" stroke-dasharray="5 4"/>
+                  <g class="pv-hoist-rig">
+                    <rect x="134" y="132" width="32" height="44" fill="rgba(18,15,13,.9)" stroke="#e1ad62" stroke-width="1.4"/>
+                    <polygon points="150,140 160,154 150,168 140,154" fill="#d86535"/>
+                  </g>
+                  <g fill="rgba(232,226,211,.28)">
+                    <rect x="28" y="32" width="44" height="5"/><rect x="28" y="42" width="26" height="5"/><rect x="228" y="32" width="44" height="5"/>
+                  </g>
+                </svg>
+                <span>CASE 01 // K-7 MAGMA CHASM</span>
+              </div>
+              <div class="pv-plate pv-geo-plate">
+                <svg class="pv-geo-svg" viewBox="0 0 300 400" aria-hidden="true">
+                  <rect x="16" y="16" width="268" height="368" fill="#0d1115" stroke="rgba(127,210,226,.38)" stroke-width="1"/>
+                  <g class="pv-vortex-group">
+                    <ellipse cx="150" cy="215" rx="112" ry="70" fill="none" stroke="rgba(216,101,53,.35)" stroke-width="1.4" stroke-dasharray="14 8"/>
+                    <ellipse cx="150" cy="215" rx="84" ry="50" fill="none" stroke="rgba(225,173,98,.52)" stroke-width="1.3" stroke-dasharray="32 10"/>
+                    <ellipse cx="150" cy="215" rx="54" ry="30" fill="rgba(216,101,53,.14)" stroke="#d86535" stroke-width="1.5"/>
+                    <ellipse cx="150" cy="215" rx="22" ry="11" fill="rgba(225,173,98,.42)"/>
+                  </g>
+                  <circle class="pv-l47-orbit" cx="150" cy="126" r="64" fill="none" stroke="rgba(127,210,226,.38)" stroke-width="1.1" stroke-dasharray="6 6"/>
+                  <line class="pv-umbilical-beam" x1="150" y1="20" x2="150" y2="380" stroke="#7fd2e2" stroke-width="2.4"/>
+                  <line x1="145" y1="20" x2="145" y2="380" stroke="rgba(225,173,98,.45)" stroke-width=".9"/>
+                  <line x1="155" y1="20" x2="155" y2="380" stroke="rgba(225,173,98,.45)" stroke-width=".9"/>
+                  <g class="pv-mv07-probe">
+                    <polygon points="150,74 166,94 150,114 134,94" fill="#0d1115" stroke="#7fd2e2" stroke-width="1.6"/>
+                    <circle cx="150" cy="94" r="3.5" fill="#e1ad62"/>
+                  </g>
+                </svg>
+                <span>SIGNAL // L-47 UMBILICAL BEAM</span>
+              </div>
             </div>
             <div class="pv-telemetry-copy">
               <small>ACT II · 灰烬与孤立前哨 / K-7 → L-47</small>
@@ -109,35 +165,130 @@
         </section>
         <section class="pv-act" data-pv-act="3">
           <div class="pv-act3-stage">
-            <div class="pv-stargate-core"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/02_tianshu_alpha_001_stargate.webp" alt="天枢 α-001 中继星门"></div>
+            <div class="pv-stargate-core">
+              <svg class="pv-stargate-svg" viewBox="0 0 340 340" aria-hidden="true">
+                <circle class="pv-gate-ring r1" cx="170" cy="170" r="154"/>
+                <circle class="pv-gate-ring r2" cx="170" cy="170" r="132"/>
+                <circle class="pv-gate-ring r3" cx="170" cy="170" r="108"/>
+                <circle class="pv-gate-ring r4" cx="170" cy="170" r="82"/>
+                <circle class="pv-gate-pulse" cx="170" cy="170" r="56"/>
+                <line x1="170" y1="6" x2="170" y2="334" stroke="#7fd2e2" stroke-width="2"/>
+                <line x1="164" y1="18" x2="164" y2="322" stroke="rgba(225,173,98,.55)" stroke-width=".9"/>
+                <line x1="176" y1="18" x2="176" y2="322" stroke="rgba(225,173,98,.55)" stroke-width=".9"/>
+                <polygon class="pv-gate-core-diamond" points="170,126 214,170 170,214 126,170"/>
+                <circle cx="170" cy="170" r="6" fill="#ece7d9"/>
+              </svg>
+            </div>
             <div class="pv-emblem-strip">
-              <div class="pv-emblem-chip"><img src="/Zzz/assets/worlds/zhouzhixia/logos/01_tiangong_mining.webp" alt="天工矿业"><b>天工矿业</b></div>
-              <div class="pv-emblem-chip"><img src="/Zzz/assets/worlds/zhouzhixia/logos/02_mdsn.webp" alt="米塔深空"><b>MDSN</b></div>
-              <div class="pv-emblem-chip"><img src="/Zzz/assets/worlds/zhouzhixia/logos/03_stardust_exploration.webp" alt="星尘勘探"><b>星尘勘探</b></div>
-              <div class="pv-emblem-chip"><img src="/Zzz/assets/worlds/zhouzhixia/logos/04_lingyun_biotech.webp" alt="灵韵生科"><b>灵韵生科</b></div>
-              <div class="pv-emblem-chip"><img src="/Zzz/assets/worlds/zhouzhixia/logos/05_botanical_institute.webp" alt="12号植物所"><b>12号植物所</b></div>
-              <div class="pv-emblem-chip"><img src="/Zzz/assets/worlds/zhouzhixia/logos/06_asset_optimization_unit.webp" alt="资产优化队"><b>资产优化队</b></div>
+              <div class="pv-emblem-chip">
+                <svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,12 86,32 86,68 50,88 14,68 14,32" fill="none" stroke="#1b1a17" stroke-width="4"/><line x1="20" y1="72" x2="80" y2="28" stroke="#c85328" stroke-width="6"/><rect x="38" y="38" width="24" height="24" fill="#1b1a17"/></svg>
+                <b>天工矿业</b>
+              </div>
+              <div class="pv-emblem-chip">
+                <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="34" fill="none" stroke="#1b1a17" stroke-width="3" stroke-dasharray="58 18"/><ellipse cx="50" cy="50" rx="40" ry="15" transform="rotate(-28 50 50)" fill="none" stroke="#2d5ca8" stroke-width="3.5"/><circle cx="50" cy="50" r="6" fill="#1b1a17"/><circle cx="77" cy="34" r="4" fill="#2d5ca8"/></svg>
+                <b>MDSN</b>
+              </div>
+              <div class="pv-emblem-chip">
+                <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="30" fill="none" stroke="#1b1a17" stroke-width="3" stroke-dasharray="130 24"/><polygon points="50,10 58,42 90,50 58,58 50,90 42,58 10,50 42,42" fill="#1b1a17"/><circle cx="50" cy="50" r="5" fill="#d4d0c6"/></svg>
+                <b>星尘勘探</b>
+              </div>
+              <div class="pv-emblem-chip">
+                <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M28 20 C68 35, 32 65, 72 80" fill="none" stroke="#1b1a17" stroke-width="4"/><path d="M72 20 C32 35, 68 65, 28 80" fill="none" stroke="#c96b6b" stroke-width="3.5"/><circle cx="50" cy="50" r="8" fill="#1b1a17"/></svg>
+                <b>灵韵生科</b>
+              </div>
+              <div class="pv-emblem-chip">
+                <svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,14 82,34 82,66 50,86 18,66 18,34" fill="none" stroke="#1b1a17" stroke-width="2.5"/><path d="M50 22 Q68 50 50 78 Q32 50 50 22 Z" fill="none" stroke="#1a7f9c" stroke-width="3.5"/><path d="M24 50 Q50 32 76 50 Q50 68 24 50 Z" fill="none" stroke="#1b1a17" stroke-width="2.5"/><line x1="50" y1="14" x2="50" y2="86" stroke="#1a7f9c" stroke-width="2"/></svg>
+                <b>12号植物所</b>
+              </div>
+              <div class="pv-emblem-chip">
+                <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="18" y="18" width="64" height="64" fill="none" stroke="#1b1a17" stroke-width="3.5" stroke-dasharray="22 8"/><polygon points="50,24 76,50 50,76 24,50" fill="none" stroke="#1b1a17" stroke-width="3"/><line x1="18" y1="82" x2="82" y2="18" stroke="#b33f28" stroke-width="4.5"/></svg>
+                <b>资产优化队</b>
+              </div>
             </div>
           </div>
         </section>
         <section class="pv-act" data-pv-act="4">
           <div class="pv-triptych">
-            <div class="pv-slit-card"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/01_artificial_sky_sphere.webp" alt="人造天球"><span>01 / ARTIFICIAL SKY SPHERE · 永昼纪律</span></div>
-            <div class="pv-slit-card"><img src="/Zzz/assets/worlds/zhouzhixia/posters/09_red_star_mimetic_flower.webp" alt="红星一号拟态花"><span>02 / RED STAR #1 · 逃离资产编号的花</span></div>
-            <div class="pv-slit-card"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/05_near_vacuum_azure_wings.webp" alt="近真空幽蓝巨翼"><span>03 / AZURE WINGS · 近真空振翅</span></div>
+            <div class="pv-slit-card">
+              <svg class="pv-geo-svg" viewBox="0 0 300 400" aria-hidden="true">
+                <rect x="14" y="14" width="272" height="372" fill="#091116" stroke="rgba(127,210,226,.35)" stroke-width="1"/>
+                <g class="pv-sky-sphere">
+                  <circle cx="150" cy="158" r="88" fill="rgba(47,107,255,.12)" stroke="#7fd2e2" stroke-width="1.6"/>
+                  <ellipse cx="150" cy="158" rx="88" ry="28" fill="none" stroke="rgba(127,210,226,.5)" stroke-width="1.1"/>
+                  <ellipse cx="150" cy="158" rx="34" ry="88" fill="none" stroke="rgba(225,173,98,.48)" stroke-width="1.1"/>
+                  <circle cx="150" cy="158" r="108" fill="none" stroke="rgba(232,226,211,.24)" stroke-width="1.5" stroke-dasharray="2 12"/>
+                </g>
+                <line x1="150" y1="20" x2="150" y2="380" stroke="rgba(127,210,226,.72)" stroke-width="1.5"/>
+                <line x1="28" y1="304" x2="272" y2="304" stroke="#e1ad62" stroke-width="1.4"/>
+                <line x1="48" y1="326" x2="252" y2="326" stroke="rgba(232,226,211,.35)" stroke-width="1"/>
+                <line x1="78" y1="346" x2="222" y2="346" stroke="rgba(127,210,226,.3)" stroke-width="1"/>
+              </svg>
+              <span>01 / ARTIFICIAL SKY SPHERE · 永昼纪律</span>
+            </div>
+            <div class="pv-slit-card">
+              <svg class="pv-geo-svg" viewBox="0 0 300 400" aria-hidden="true">
+                <rect x="14" y="14" width="272" height="372" fill="#091116" stroke="rgba(127,210,226,.35)" stroke-width="1"/>
+                <g stroke="rgba(232,226,211,.12)" fill="none" stroke-width=".9">
+                  <rect x="34" y="34" width="52" height="24"/><rect x="96" y="34" width="52" height="24"/><rect x="158" y="34" width="52" height="24"/><rect x="220" y="34" width="46" height="24"/>
+                  <rect x="34" y="342" width="70" height="22"/><rect x="114" y="342" width="72" height="22"/><rect x="196" y="342" width="70" height="22"/>
+                </g>
+                <g class="pv-flower-core" transform="translate(150 200)">
+                  <circle r="86" fill="none" stroke="rgba(127,210,226,.28)" stroke-width="1" stroke-dasharray="6 8"/>
+                  <path d="M0,-92 Q32,-46 0,0 Q-32,-46 0,-92 Z" fill="rgba(127,210,226,.22)" stroke="#7fd2e2" stroke-width="1.4"/>
+                  <path d="M0,92 Q32,46 0,0 Q-32,46 0,92 Z" fill="rgba(127,210,226,.22)" stroke="#7fd2e2" stroke-width="1.4"/>
+                  <path d="M-92,0 Q-46,-32 0,0 Q-46,32 -92,0 Z" fill="rgba(47,107,255,.22)" stroke="#ece7d9" stroke-width="1.2"/>
+                  <path d="M92,0 Q46,-32 0,0 Q46,32 92,0 Z" fill="rgba(47,107,255,.22)" stroke="#ece7d9" stroke-width="1.2"/>
+                  <g transform="rotate(45)">
+                    <path d="M0,-76 Q22,-38 0,0 Q-22,-38 0,-76 Z" fill="none" stroke="#e1ad62" stroke-width="1.2"/>
+                    <path d="M0,76 Q22,38 0,0 Q-22,38 0,76 Z" fill="none" stroke="#e1ad62" stroke-width="1.2"/>
+                    <path d="M-76,0 Q-38,-22 0,0 Q-38,22 -76,0 Z" fill="none" stroke="#7fd2e2" stroke-width="1.2"/>
+                    <path d="M76,0 Q38,-22 0,0 Q38,22 76,0 Z" fill="none" stroke="#7fd2e2" stroke-width="1.2"/>
+                  </g>
+                  <circle r="11" fill="#091116" stroke="#ece7d9" stroke-width="1.6"/>
+                  <circle r="4" fill="#7fd2e2"/>
+                </g>
+              </svg>
+              <span>02 / RED STAR #1 · 逃离资产编号的花</span>
+            </div>
+            <div class="pv-slit-card">
+              <svg class="pv-geo-svg" viewBox="0 0 300 400" aria-hidden="true">
+                <rect x="14" y="14" width="272" height="372" fill="#091116" stroke="rgba(127,210,226,.35)" stroke-width="1"/>
+                <line x1="150" y1="22" x2="150" y2="378" stroke="#7fd2e2" stroke-width="1.8"/>
+                <g class="pv-wing-left">
+                  <path d="M148 190 C96 108, 36 86, 26 146 C44 176, 94 204, 148 216 Z" fill="rgba(127,210,226,.16)" stroke="#7fd2e2" stroke-width="1.5"/>
+                  <path d="M148 214 C96 206, 52 240, 44 282 C78 278, 118 252, 148 232 Z" fill="rgba(47,107,255,.16)" stroke="#ece7d9" stroke-width="1.2"/>
+                  <line x1="148" y1="194" x2="46" y2="132" stroke="#ece7d9" stroke-width="1"/>
+                  <line x1="148" y1="206" x2="54" y2="176" stroke="rgba(127,210,226,.65)" stroke-width="1"/>
+                </g>
+                <g class="pv-wing-right">
+                  <path d="M152 190 C204 108, 264 86, 274 146 C256 176, 206 204, 152 216 Z" fill="rgba(127,210,226,.16)" stroke="#7fd2e2" stroke-width="1.5"/>
+                  <path d="M152 214 C204 206, 248 240, 256 282 C222 278, 182 252, 152 232 Z" fill="rgba(47,107,255,.16)" stroke="#ece7d9" stroke-width="1.2"/>
+                  <line x1="152" y1="194" x2="254" y2="132" stroke="#ece7d9" stroke-width="1"/>
+                  <line x1="152" y1="206" x2="246" y2="176" stroke="rgba(127,210,226,.65)" stroke-width="1"/>
+                </g>
+                <polygon points="150,152 158,200 150,248 142,200" fill="#ece7d9"/>
+              </svg>
+              <span>03 / AZURE WINGS · 近真空振翅</span>
+            </div>
           </div>
         </section>
         <section class="pv-act" data-pv-act="5">
           <div class="pv-finale">
-            <div class="pv-finale-thumbs" aria-hidden="true">
-              <img src="/Zzz/assets/worlds/zhouzhixia/posters/01_tiangong_mining.webp" alt="">
-              <img src="/Zzz/assets/worlds/zhouzhixia/posters/04_lingyun_biotech.webp" alt="">
-              <img src="/Zzz/assets/worlds/zhouzhixia/posters/08_l47_great_red_spot.webp" alt="">
-              <img src="/Zzz/assets/worlds/zhouzhixia/posters/05_botanical_institute.webp" alt="">
-              <img src="/Zzz/assets/worlds/zhouzhixia/wonders/05_near_vacuum_azure_wings.webp" alt="">
+            <div class="pv-finale-seal" aria-hidden="true">
+              <svg viewBox="0 0 520 140">
+                <line x1="20" y1="70" x2="500" y2="70" stroke="rgba(232,226,211,.18)" stroke-width="1"/>
+                <circle class="pv-finale-ring" cx="260" cy="70" r="54" fill="none" stroke="#e1ad62" stroke-width="1.3" stroke-dasharray="140 28"/>
+                <circle class="pv-finale-ring-inner" cx="260" cy="70" r="36" fill="none" stroke="#7fd2e2" stroke-width="1.2" stroke-dasharray="90 22"/>
+                <line x1="260" y1="6" x2="260" y2="134" stroke="#7fd2e2" stroke-width="1.8"/>
+                <polygon points="260,46 284,70 260,94 236,70" fill="none" stroke="#ece7d9" stroke-width="1.4"/>
+                <path d="M28,70 Q144,24 260,70 T492,70" fill="none" stroke="rgba(225,173,98,.5)" stroke-width="1.2"/>
+                <g class="pv-finale-nodes">
+                  ${Array.from({length:20},(_,i)=>{const x=34+i*23.8;const y=70-Math.sin((i/19)*Math.PI*2)*22;return i>=15?`<polygon points="${x},${y-5} ${x+5},${y} ${x},${y+5} ${x-5},${y}" fill="#7fd2e2"/>`:i<6?`<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" fill="#e1ad62"/>`:`<circle cx="${x}" cy="${y}" r="3.2" fill="#ece7d9"/>`}).join('')}
+                </g>
+              </svg>
             </div>
             <h2>昼之下 · ARCHIVE</h2>
-            <p>六枚机构标识 · 九张档案海报 · 五座奇观。同源波形已经显影完毕。</p>
+            <p>六枚机构标识 · 九张档案海报 · 五座奇观。纯几何序幕校准完成。</p>
             <div class="pv-finale-actions">
               <button type="button" class="world-pv-play-btn" id="pv-enter-btn">进入无限展厅 ↗</button>
               <button type="button" class="world-pv-jump-btn" id="pv-replay-btn">重播 PV ↻</button>
@@ -159,8 +310,8 @@
     `;
     document.body.appendChild(pvOverlay);
 
-    // Build lightweight ambient particles for PV canvas
-    pvParticles=Array.from({length:48},()=>({x:Math.random(),y:Math.random(),s:.5+Math.random()*1.6,v:.04+Math.random()*.11}));
+    // Build deterministic-capable ambient particles for PV geometric canvas
+    pvParticles=Array.from({length:56},(_,i)=>({x:((i*73)%100)/100,y:((i*37)%100)/100,s:.7+(i%4)*.55,v:.18+(i%5)*.08}));
 
     $('#pv-skip-btn',pvOverlay).addEventListener('click',()=>closePV());
     $('#pv-enter-btn',pvOverlay).addEventListener('click',()=>closePV());
@@ -221,28 +372,97 @@
     const ctx=cv.getContext('2d');if(!ctx)return;
     const nw=Math.max(320,innerWidth||960),nh=Math.max(320,innerHeight||640);
     if(pvW!==nw||pvH!==nh){pvW=cv.width=nw;pvH=cv.height=nh}
-    const w=pvW,h=pvH;
+    const w=pvW,h=pvH,cx=w/2,cy=h/2,minDim=Math.min(w,h);
     ctx.clearRect(0,0,w,h);
+
     const rgb=actNum===2?'216,101,53':actNum===3?'95,155,220':actNum>=4?'105,205,225':'225,173,98';
-    ctx.fillStyle=`rgba(${rgb},.42)`;
+    const phase=tRatio*Math.PI*2;
+
+    // 1. Deterministic drifting geometric ink/signal motes
+    ctx.fillStyle=`rgba(${rgb},.44)`;
     for(const p of pvParticles){
-      p.y-=p.v*0.012;if(p.y<0)p.y=1;
-      const px=p.x*w,py=p.y*h;
-      ctx.fillRect(px,py,p.s,p.s);
+      const py=((p.y-(tRatio*p.v*3.2))%1+1)%1;
+      ctx.fillRect(p.x*w,py*h,p.s,p.s);
     }
-    if(actNum===2){
-      ctx.strokeStyle='rgba(216,101,53,.14)';ctx.lineWidth=1.5;
+
+    // 2. Peripheral drafting crosshair reticles & harmonic horizon waves
+    ctx.strokeStyle=`rgba(${rgb},.16)`;
+    ctx.lineWidth=1;
+    const margin=Math.max(18,minDim*.04);
+    for(const [rx,ry] of [[margin,margin*2.6],[w-margin,margin*2.6],[margin,h-margin*2.6],[w-margin,h-margin*2.6]]){
       ctx.beginPath();
-      for(let i=-2;i<6;i++){
-        const off=((tRatio*260+i*180)%(w+h))-h;
+      ctx.moveTo(rx-7,ry);ctx.lineTo(rx+7,ry);
+      ctx.moveTo(rx,ry-7);ctx.lineTo(rx,ry+7);
+      ctx.stroke();
+    }
+
+    // Dual harmonic telemetry waveforms
+    for(let wave=0;wave<2;wave++){
+      ctx.strokeStyle=wave===0?`rgba(${rgb},.24)`:'rgba(232,226,211,.1)';
+      ctx.lineWidth=wave===0?1.3:0.9;
+      ctx.beginPath();
+      const baseY=wave===0?h*0.81:h*0.19;
+      const amp=(actNum===5?6:14+actNum*3)*(wave===0?1:.65);
+      for(let x=0;x<=w;x+=18){
+        const k=(x/w)*Math.PI*(4+actNum);
+        const y=baseY+Math.sin(k+phase*(wave===0?3:-2))*amp*Math.cos(k*.5-phase);
+        if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+
+    // 3. Act-specific procedural geometric constructions
+    if(actNum===1){
+      for(let i=0;i<3;i++){
+        const r=minDim*(0.18+((tRatio*2.8+i*.33)%1)*0.34);
+        ctx.strokeStyle=`rgba(225,173,98,${(0.28*(1-((r/minDim)-.18)/.34)).toFixed(3)})`;
+        ctx.lineWidth=1.1;
+        ctx.beginPath();
+        ctx.arc(cx,cy,r,phase*2+i,phase*2+i+Math.PI*1.35);
+        ctx.stroke();
+      }
+    }else if(actNum===2){
+      ctx.strokeStyle='rgba(216,101,53,.15)';ctx.lineWidth=1.5;
+      ctx.beginPath();
+      for(let i=-2;i<7;i++){
+        const off=((tRatio*340+i*155)%(w+h))-h;
         ctx.moveTo(off,0);ctx.lineTo(off+h,h);
       }
       ctx.stroke();
-    }else if(actNum===3){
-      ctx.strokeStyle='rgba(127,210,226,.16)';ctx.lineWidth=1.2;
+      ctx.strokeStyle='rgba(127,210,226,.18)';ctx.lineWidth=1.1;
       ctx.beginPath();
-      ctx.arc(w/2,h/2,Math.min(w,h)*.32,tRatio*6.28,tRatio*6.28+4.2);
+      ctx.ellipse(w*.32,h*.54,minDim*.26,minDim*.12,-.2,phase,phase+Math.PI*1.4);
       ctx.stroke();
+    }else if(actNum===3){
+      for(let ring=0;ring<3;ring++){
+        const rad=minDim*(0.24+ring*0.09);
+        const dir=ring%2===0?1:-1;
+        ctx.strokeStyle=ring===1?'rgba(127,210,226,.22)':'rgba(225,173,98,.18)';
+        ctx.lineWidth=1.3;
+        ctx.beginPath();
+        ctx.arc(cx,cy,rad,phase*3*dir+ring,phase*3*dir+ring+Math.PI*1.45);
+        ctx.stroke();
+      }
+    }else if(actNum===4){
+      ctx.strokeStyle='rgba(127,210,226,.16)';ctx.lineWidth=1.1;
+      for(let k=0;k<6;k++){
+        const ang=phase*1.2+(k*Math.PI)/3;
+        ctx.beginPath();
+        ctx.ellipse(cx+Math.cos(ang)*minDim*.08,cy+Math.sin(ang)*minDim*.08,minDim*.22,minDim*.07,ang,0,Math.PI*2);
+        ctx.stroke();
+      }
+    }else if(actNum===5){
+      const rRing=minDim*0.34;
+      ctx.strokeStyle='rgba(225,173,98,.2)';ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.arc(cx,cy,rRing,phase,phase+Math.PI*1.65);
+      ctx.stroke();
+      for(let i=0;i<20;i++){
+        const a=(i/20)*Math.PI*2+phase*.8;
+        const px=cx+Math.cos(a)*rRing,py=cy+Math.sin(a)*rRing;
+        ctx.fillStyle=i>=15?'rgba(127,210,226,.55)':'rgba(225,173,98,.48)';
+        ctx.fillRect(px-2,py-2,4,4);
+      }
     }
   }
   function renderPvFrame(dt){
@@ -268,14 +488,16 @@
     const p=Math.max(0,Math.min(1,pvTime/PV_DURATION));
     const fill=$('#pv-scrubber-fill',pvOverlay);
     if(fill)fill.style.transform=`scaleX(${p.toFixed(4)})`;
+    const scrub=$('#pv-scrubber',pvOverlay);
+    if(scrub)scrub.setAttribute('aria-valuenow',String(Math.round(p*100)));
     const tc=$('#pv-timecode',pvOverlay);
     if(tc)tc.textContent=`${pvTime.toFixed(1).padStart(4,'0')} / ${PV_DURATION.toFixed(1)}s`;
     const slit=$('#pv-slit-beam',pvOverlay);
     if(slit){
-      const s=act.num===1?Math.min(1,pvTime/1.8):act.num===5?0.15:0.78+Math.sin(pvTime*2.4)*0.16;
+      const s=act.num===1?Math.min(1,pvTime/1.8):act.num===5?0.22:0.78+Math.sin(pvTime*2.4)*0.16;
       slit.style.setProperty('--slit-scale',s.toFixed(3));
     }
-    if(!isReduced())drawPvCanvas(act.num,p);
+    drawPvCanvas(act.num,p);
   }
   function tickPV(now){
     if(!pvOverlay?.classList.contains('open')){pvRaf=0;return}
@@ -898,8 +1120,8 @@
         <div class="world-pv-banner-info">
           <span class="world-pv-pulse" aria-hidden="true"></span>
           <div>
-            <small>DAY BELOW // ANIMATED ARCHIVE PV · 00:18.5</small>
-            <strong>《昼之下》设定集动态序幕 PV · 五幕信号显影</strong>
+            <small>DAY BELOW // KINETIC GEOMETRY PV · 00:18.5</small>
+            <strong>《昼之下》设定集纯图形动态序幕 PV · 五幕几何显影</strong>
           </div>
         </div>
         <div class="world-pv-banner-actions">
