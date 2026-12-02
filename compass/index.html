@@ -31,7 +31,9 @@ body::after {
   z-index: 9999;
 }
 body {
-  margin: 0; padding: 24px 12px 64px; color: #211f1b; overflow-x: clip;
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(64px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  color: #211f1b; overflow-x: clip;
   background: linear-gradient(180deg, #f0ede4 0%, #e7e2d4 100%) fixed;
   font-family: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
   transition: background .35s ease, color .35s ease;
@@ -42,6 +44,12 @@ html[data-theme="dark"] body {
 @media (prefers-color-scheme: dark) { html:not([data-theme]) body {
   color: #ece7d9; background: linear-gradient(180deg, #16150f 0%, #100f0d 100%) fixed;
 } }
+@media (max-width: 900px), (pointer: coarse) {
+  body, html[data-theme="dark"] body { background-attachment: scroll !important; }
+}
+@media (prefers-color-scheme: dark) and (max-width: 900px), (prefers-color-scheme: dark) and (pointer: coarse) {
+  html:not([data-theme]) body { background-attachment: scroll !important; }
+}
 
 @keyframes qFadeSlideIn {
   from { opacity: 0; transform: translateY(6px); }
@@ -73,6 +81,7 @@ html[data-theme="dark"] body {
    粗野排印 × 拼贴斜切 × 条纹网点（ZZZ 骨架）
    液态玻璃面板 × 新拟物按压（凸起高光 / 凹陷阴影）× 明暗双主题 */
 #app, #app * { margin: 0; padding: 0; box-sizing: border-box; }
+#app button, #app a, #app input, #app select, #app label, #app [role="button"] { touch-action: manipulation; }
 #app {
   /* —— 日间 tokens：米白纸面 + 咖啡强调 —— */
   --bg: #eae6da; --paper: #f3f0e8; --card: #fbfaf6; --bg-card: var(--card);
@@ -304,7 +313,7 @@ html[data-theme="dark"] #app {
 }
 #app .mc-box b { display: block; font-size: 15.5px; }
 #app .mc-box i { display: block; font-style: normal; font-size: 12px; color: var(--ink-2); margin-top: 3px; }
-#app .mode-card:hover .mc-box { transform: perspective(820px) rotateX(3.5deg) rotateY(-2.5deg) translateZ(5px); box-shadow: 5px 5px 0 var(--shadow-ink), var(--soft), inset 0 1px 0 var(--hi); border-color: var(--acc); }
+#app .mode-card:hover .mc-box { box-shadow: 5px 5px 0 var(--shadow-ink), var(--soft), inset 0 1px 0 var(--hi); border-color: var(--acc); }
 #app .mode-card.on .mc-box {
   border-color: var(--acc-deep);
   background: linear-gradient(180deg, var(--acc) 0%, var(--acc-deep) 100%);
@@ -383,10 +392,10 @@ html[data-theme="dark"] #app {
   border: 1.5px solid var(--line-strong); border-radius: var(--r-sm); color: var(--ink);
   background: var(--glass-strong);
   box-shadow: 2px 2px 0 var(--shadow-ink), inset 0 1px 0 var(--hi);
-  transition: transform .18s var(--spring), box-shadow .14s var(--ease), border-color .14s var(--ease);
+  transition: box-shadow .14s var(--ease), border-color .14s var(--ease), background .14s var(--ease);
 }
-#app .anon-btn:hover:not(:disabled) { transform: translate(-1px, -1px); border-color: var(--acc); box-shadow: 3px 3px 0 var(--shadow-ink), inset 0 1px 0 var(--hi); }
-#app .anon-btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 0 0 0 var(--shadow-ink), inset 0 2px 5px rgba(0,0,0,.18); }
+#app .anon-btn:hover:not(:disabled) { border-color: var(--acc); box-shadow: 3px 3px 0 var(--shadow-ink), inset 0 1px 0 var(--hi); }
+#app .anon-btn:active:not(:disabled) { box-shadow: 0 0 0 var(--shadow-ink), inset 0 2px 5px rgba(0,0,0,.18); }
 #app .anon-btn:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
 #app .anon-btn:disabled { cursor: default; color: var(--ink-2); border-color: var(--line); box-shadow: 1px 1px 0 var(--shadow-ink), inset 0 1px 0 var(--hi); }
 #app .anon-view {
@@ -414,15 +423,14 @@ html[data-theme="dark"] #app {
   background: linear-gradient(180deg, var(--card) 0%, var(--paper) 100%);
   border: 1.5px solid var(--line-strong);
   box-shadow: 3px 3px 0 var(--shadow-ink), var(--soft), inset 0 1px 0 var(--hi);
-  transition: transform .2s var(--spring), box-shadow .16s var(--ease), filter .16s var(--ease);
+  transition: box-shadow .16s var(--ease), border-color .16s var(--ease), filter .16s var(--ease);
   font-family: inherit;
 }
-#app .btn:hover { transform: perspective(520px) translate(-2px, -2px) rotateX(3deg); box-shadow: 5px 5px 0 var(--shadow-ink), var(--soft), inset 0 1px 0 var(--hi); }
+#app .btn:hover { border-color: var(--acc); box-shadow: 5px 5px 0 var(--shadow-ink), var(--soft), inset 0 1px 0 var(--hi); }
 #app .btn:active {
-  transform: translate(2px, 2px);
   box-shadow: 0 0 0 var(--shadow-ink), inset 0 3px 8px rgba(0, 0, 0, .22), inset 0 -1px 0 var(--hi);
 }
-#app .btn:disabled { opacity: .38; cursor: not-allowed; transform: none; box-shadow: 2px 2px 0 var(--shadow-ink), inset 0 1px 0 var(--hi); }
+#app .btn:disabled, #app .btn.is-locked { opacity: .38; cursor: not-allowed; box-shadow: 2px 2px 0 var(--shadow-ink), inset 0 1px 0 var(--hi); }
 #app .btn.primary {
   position: relative; overflow: hidden;
   background: linear-gradient(180deg, var(--acc) 0%, var(--acc-deep) 100%);
@@ -454,10 +462,10 @@ html[data-theme="dark"] #app {
   background: var(--glass);
   backdrop-filter: blur(12px) saturate(1.15); -webkit-backdrop-filter: blur(12px) saturate(1.15);
   box-shadow: 2px 2px 0 var(--shadow-ink), inset 0 1px 0 var(--hi);
-  transition: transform .18s var(--spring), box-shadow .14s var(--ease);
+  transition: box-shadow .14s var(--ease), border-color .14s var(--ease), background .14s var(--ease);
 }
-#app .lang-btn:hover, #app .theme-btn:hover, #app .sound-btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow-ink), inset 0 1px 0 var(--hi); }
-#app .lang-btn:active, #app .theme-btn:active, #app .sound-btn:active { transform: translate(1px, 1px); box-shadow: 0 0 0 var(--shadow-ink), inset 0 2px 5px rgba(0,0,0,.2); }
+#app .lang-btn:hover, #app .theme-btn:hover, #app .sound-btn:hover { border-color: var(--acc); box-shadow: 3px 3px 0 var(--shadow-ink), inset 0 1px 0 var(--hi); }
+#app .lang-btn:active, #app .theme-btn:active, #app .sound-btn:active { box-shadow: 0 0 0 var(--shadow-ink), inset 0 2px 5px rgba(0,0,0,.2); }
 
 /* —— 章节页 —— */
 #app .mod-intro { position: relative; padding: 44px 8px 20px; }
@@ -525,11 +533,10 @@ html[data-theme="dark"] #app {
   background: linear-gradient(180deg, var(--card) 0%, var(--paper) 100%);
   border: 1.5px solid var(--line-strong);
   box-shadow: 3px 3px 0 var(--shadow-ink), inset 0 1px 0 var(--hi);
-  transition: transform .2s var(--spring), box-shadow .16s var(--ease), border-color .16s var(--ease), filter .16s var(--ease);
+  transition: box-shadow .16s var(--ease), border-color .16s var(--ease), filter .16s var(--ease);
 }
-#app .opt:hover { border-color: var(--acc); transform: perspective(640px) translate(-2px, -2px) rotateX(2deg); box-shadow: 5px 5px 0 var(--shadow-ink), var(--soft), inset 0 1px 0 var(--hi); }
+#app .opt:hover { border-color: var(--acc); box-shadow: 5px 5px 0 var(--shadow-ink), var(--soft), inset 0 1px 0 var(--hi); }
 #app .opt:active {
-  transform: translate(2px, 2px);
   box-shadow: 0 0 0 var(--shadow-ink), inset 0 3px 8px rgba(0, 0, 0, .18), inset 0 -1px 0 var(--hi);
 }
 #app .opt::before { content: ""; flex: none; width: 8px; height: 22px; border-radius: 2px; background: var(--line); transition: background .12s ease; }
@@ -601,13 +608,15 @@ html[data-theme="dark"] #app {
 #app .rk-text { flex: 1; }
 #app .rk-btns { display: flex; flex-direction: column; gap: 3px; }
 #app .rk-btns button {
-  appearance: none; -webkit-appearance: none; cursor: pointer; width: 32px; height: 30px; border-radius: 6px;
+  appearance: none; -webkit-appearance: none; cursor: pointer; width: 34px; height: 32px; border-radius: 6px;
   border: 1.5px solid var(--line-strong); color: var(--ink);
   background: linear-gradient(180deg, var(--card), var(--paper));
   font-size: 11px; line-height: 1;
   box-shadow: 1.5px 1.5px 0 var(--shadow-ink), inset 0 1px 0 var(--hi);
 }
-#app .rk-btns button:active { transform: translate(1px, 1px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .2); }
+#app .rk-btns button:hover { border-color: var(--acc); }
+#app .rk-btns button:active { box-shadow: 0 0 0 var(--shadow-ink), inset 0 2px 4px rgba(0, 0, 0, .2); }
+#app .rk-btns button:disabled { opacity: .28; cursor: not-allowed; pointer-events: none; box-shadow: none; }
 #app .rk-btns button svg { display: block; width: 14px; height: 14px; margin: auto; }
 
 /* —— 报告 —— */
@@ -727,12 +736,12 @@ html[data-theme="dark"] #app {
 /* —— Toast —— */
 /* toast 挂在 body（避开 #app 内 innerHTML 重渲染销毁），变量不可达故色值直书，暗色单独覆盖 */
 .toast {
-  position: fixed; left: 50%; bottom: 34px; transform: translate(-50%, 16px);
+  position: fixed; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 16px);
   background: #211f1b; color: #f3f0e8;
   border: 1.5px solid #b3ac9a; border-radius: 12px;
   box-shadow: 4px 4px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.15);
   padding: 11px 20px; font-size: 14px; font-weight: 600; z-index: 99;
-  opacity: 0; transition: opacity .28s cubic-bezier(.22, .61, .36, 1), transform .34s cubic-bezier(.34, 1.45, .64, 1); max-width: min(88vw, 480px);
+  opacity: 0; pointer-events: none; transition: opacity .28s cubic-bezier(.22, .61, .36, 1), transform .34s cubic-bezier(.34, 1.45, .64, 1); max-width: min(88vw, 480px);
   font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
@@ -752,7 +761,7 @@ html[data-theme="dark"] .toast {
   padding: 8px; display: grid; gap: 2px;
   font-family: -apple-system, "PingFang SC", sans-serif;
   transform-origin: 50% 50%; will-change: transform;
-  max-height: calc(100vh - 84px); overflow: auto; overscroll-behavior: contain;
+  max-height: calc(100vh - 84px); max-height: calc(100dvh - 84px); overflow: auto; overscroll-behavior: contain;
 }
 /* 液态边缘：随指针转动的锥形光带（棱镜折射感）+ 内侧追光 */
 #app .lang-pop::before, #app .export-pop::before {
@@ -776,7 +785,7 @@ html[data-theme="dark"] .toast {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
 }
 #app .lang-pop .lm-item:hover, #app .export-pop .lm-item:hover { border-color: var(--acc, #8a6d4f); background: rgba(138,109,79,.08); }
-#app .lang-pop .lm-item:active, #app .export-pop .lm-item:active { transform: scale(.96); }
+#app .lang-pop .lm-item:active, #app .export-pop .lm-item:active { background: rgba(138,109,79,.16); border-color: var(--acc, #8a6d4f); }
 #app .lang-pop .lm-item.on, #app .export-pop .lm-item.on { border-color: var(--acc-deep, #70573d); background: var(--acc, #8a6d4f); color: var(--acc-contrast, #fbfaf6); }
 #app .lang-pop .lm-item i, #app .export-pop .lm-item i { font-style: normal; font-size: 10.5px; opacity: .72; font-family: ui-monospace, Menlo, monospace; }
 #app .lang-pop .lm-close, #app .export-pop .lm-close { appearance: none; -webkit-appearance: none; cursor: pointer; border: none; background: none;
@@ -801,7 +810,7 @@ html[data-theme="dark"] .toast {
 #app .hd-panel { border: 1.5px solid var(--line-strong); padding: 14px 16px; margin-top: 8px; background: var(--card); }
 #app .hd-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 10px 0 4px; }
 #app .hd-form label { display: flex; flex-direction: column; font-size: 11.5px; color: var(--ink-2); gap: 4px; }
-#app .hd-form input, #app .hd-form select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1.5px solid var(--line-strong); background: var(--paper); color: var(--ink); border-radius: 0; }
+#app .hd-form input, #app .hd-form select { font: inherit; font-size: 13px; padding: 6px 8px; min-height: 36px; line-height: 1.35; border: 1.5px solid var(--line-strong); background: var(--paper); color: var(--ink); border-radius: 0; }
 #app .hd-wrap { display: flex; gap: 14px; align-items: stretch; flex-wrap: wrap; margin-top: 12px; }
 #app .hd-col { flex: 1 1 120px; max-width: 180px; font-size: 11px; line-height: 1.7; word-break: break-word; }
 #app .hd-col b { display: block; font-size: 12px; margin-bottom: 4px; }
@@ -839,16 +848,16 @@ html[data-theme="dark"] .toast {
   #app .disclaimer-stamp { color: #8a3d2f; border-color: #8a3d2f; }
 }
 @keyframes hc-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes hc-pop { from { opacity: 0; transform: translateY(9px) scale(.988); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes hc-pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes hc-radar { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
-#app .cover, #app .mod-intro, #app .q-screen, #app .report { animation: hc-in .26s var(--ease) both; }
-#app .qtext, #app .why-btn, #app .note { animation: hc-pop .3s var(--ease) both; }
-#app .opts .opt { animation: hc-pop .3s var(--ease) .04s both; }
-#app .opts .opt:nth-child(2) { animation-delay: 85ms; }
-#app .opts .opt:nth-child(3) { animation-delay: 130ms; }
-#app .opts .opt:nth-child(4) { animation-delay: 175ms; }
-#app .opts .opt:nth-child(5) { animation-delay: 220ms; }
-#app .opts .opt:nth-child(n+6) { animation-delay: 265ms; }
+#app .cover, #app .mod-intro, #app .q-screen, #app .report { animation: hc-in .22s var(--ease) backwards; }
+#app .qtext, #app .why-btn, #app .note { animation: hc-pop .2s var(--ease) backwards; }
+#app .opts .opt { animation: hc-pop .18s var(--ease) 0ms backwards; }
+#app .opts .opt:nth-child(2) { animation-delay: 25ms; }
+#app .opts .opt:nth-child(3) { animation-delay: 50ms; }
+#app .opts .opt:nth-child(4) { animation-delay: 75ms; }
+#app .opts .opt:nth-child(5) { animation-delay: 100ms; }
+#app .opts .opt:nth-child(n+6) { animation-delay: 120ms; }
 #app .lang-pop, #app .export-pop { animation: hc-gel .34s var(--spring); }
 /* 凝胶入场：轻微剪切挤压回弹（无 fill，结束即交还给内联倾斜） */
 @keyframes hc-gel {
@@ -880,7 +889,12 @@ html[data-theme="dark"] .toast {
     animation-timeline: scroll(nearest block);
   }
 }
-@supports not (animation-timeline: scroll()) { #app .scroll-meter { display: none; } }
+@supports not (animation-timeline: scroll()) {
+  #app .scroll-meter::before { transform: scaleX(var(--sm, 0)); transition: transform .08s linear; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app .scroll-meter::before { transition: none !important; animation: none !important; }
+}
 @keyframes hc-meter { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* —— 进度条纹缓流：作答中的「活着」信号（仅作答期，报告页静态） —— */
@@ -1035,8 +1049,9 @@ html[data-theme="dark"] #app .pub-line .pub-link {
 <style id="lens-home-return-style">
 .lens-compass-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .lens-compass-bar{max-width:720px;margin:0 auto 14px;display:flex;align-items:center}
-.lens-home-return{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border:1px solid rgba(194,160,116,.7);background:rgba(24,23,19,.88);color:#ece7d9;text-decoration:none;font:600 12px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:.06em;box-shadow:3px 3px 0 #c2a074;backdrop-filter:blur(12px);transition:transform .2s,box-shadow .2s,background .2s}
-.lens-home-return:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #c2a074;background:#211f1b}
+.lens-home-return{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border:1px solid rgba(194,160,116,.7);background:rgba(24,23,19,.88);color:#ece7d9;text-decoration:none;font:600 12px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:.06em;box-shadow:3px 3px 0 #c2a074;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:box-shadow .2s,background .2s}
+.lens-home-return:hover{box-shadow:6px 6px 0 #c2a074;background:#211f1b}
+.lens-home-return:active{box-shadow:1px 1px 0 #c2a074}
 @media(max-width:600px){.lens-compass-bar{margin-bottom:10px}.lens-home-return{padding:8px 11px;font-size:11px}}
 @media print{.lens-compass-bar{display:none!important}}
 </style>
@@ -1138,32 +1153,75 @@ function quietSwap() {
     });
   } catch (e) {}
 }
+let activePopCloser = null, calcPending = false, calcEpoch = 0, commitAccepted = false, draftInitHD = null;
+function captureCoverDraft() {
+  const de = document.getElementById("init-hd-date");
+  const te = document.getElementById("init-hd-time");
+  const ze = document.getElementById("init-hd-tz");
+  if (de || te || ze) {
+    draftInitHD = {
+      d: de ? de.value : "",
+      t: te ? te.value : "12:00",
+      tz: ze ? ze.value : hdDefaultTZ()
+    };
+  }
+}
+function closeAllPops() {
+  if (activePopCloser) {
+    try { document.removeEventListener("click", activePopCloser); } catch (e) {}
+    activePopCloser = null;
+  }
+  document.querySelectorAll(".lang-pop,.export-pop,.ai-pop,.disc-pop").forEach(el => {
+    try { el.remove(); } catch (e) {}
+  });
+}
+function bindPopCloser(sel) {
+  if (activePopCloser) {
+    try { document.removeEventListener("click", activePopCloser); } catch (e) {}
+    activePopCloser = null;
+  }
+  setTimeout(() => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const closer = ev2 => {
+      const p = document.querySelector(sel);
+      if (!p) {
+        document.removeEventListener("click", closer);
+        if (activePopCloser === closer) activePopCloser = null;
+        return;
+      }
+      if (!p.contains(ev2.target)) {
+        p.remove();
+        document.removeEventListener("click", closer);
+        if (activePopCloser === closer) activePopCloser = null;
+      }
+    };
+    activePopCloser = closer;
+    document.addEventListener("click", closer);
+  }, 0);
+}
 function langMenu() {
   const cur = LANG.cur;
   const btns = LANG_CODES.map(c =>
-    `<button type="button" class="lm-item ${c === cur ? "on" : ""}" onclick="setLang('${c}');this.closest('.lang-pop').remove()">${langName(c)}${langCov(c) === "ui" ? `<i>${pick("题库为英文", "items in English")}</i>` : ""}</button>`).join("");
-  return `<div class="lang-pop" role="dialog" aria-label="${pick("选择语言", "Choose language")}" onclick="event.stopPropagation()">${btns}<button type="button" class="lm-close" onclick="this.closest('.lang-pop').remove()" aria-label="${pick("关闭", "Close")}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button></div>`;
+    `<button type="button" class="lm-item ${c === cur ? "on" : ""}" onclick="closeAllPops();setLang('${c}')">${langName(c)}${langCov(c) === "ui" ? `<i>${pick("题库为英文", "items in English")}</i>` : ""}</button>`).join("");
+  return `<div class="lang-pop" role="dialog" aria-label="${pick("选择语言", "Choose language")}" onclick="event.stopPropagation()">${btns}<button type="button" class="lm-close" onclick="closeAllPops()" aria-label="${pick("关闭", "Close")}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button></div>`;
 }
 function toggleLangPop(ev) {
   ev && ev.stopPropagation && ev.stopPropagation();
   const ex = document.querySelector(".lang-pop");
-  if (ex) { ex.remove(); return; }
+  if (ex) { closeAllPops(); return; }
+  closeAllPops();
   const b = document.createElement("div");
   b.innerHTML = langMenu();
   mountEl(b.firstChild);
-  setTimeout(() => {
-    const f = document.querySelector(".lang-pop .lm-item");
-    if (f && f.focus) { try { f.focus(); } catch (e) {} }
-    /* 每次点击自检：弹层已关则即刻注销自身，避免监听器累积 */
-    const closer = (ev2) => {
-      const p = document.querySelector(".lang-pop");
-      if (!p) { document.removeEventListener("click", closer); return; }
-      if (!p.contains(ev2.target)) { p.remove(); document.removeEventListener("click", closer); }
-    };
-    document.addEventListener("click", closer);
-  }, 0);
+  const f = document.querySelector(".lang-pop .lm-item");
+  if (f && f.focus) { try { f.focus(); } catch (e) {} }
+  bindPopCloser(".lang-pop");
 }
 function rerenderCurrent() {
+  captureCoverDraft();
+  closeAllPops();
+  if (calcPending) return;
   /* 已出报告后切语言/主题：复用计分缓存重渲染，避免整卷重算 */
   if (computeCache || (MODE.cur === "adaptive" ? !S.adaptiveCurrent && S.answers.length > 0 : (S.mod >= ACTIVE.length || S.answers.length >= TOTAL))) {
     if (computeCache) presentReport(computeCache); else computeReport();
@@ -2071,7 +2129,8 @@ function pubLine() {
 function discPop(ev) {
   ev && ev.stopPropagation && ev.stopPropagation();
   const ex = document.querySelector(".disc-pop");
-  if (ex) { ex.remove(); return; }
+  if (ex) { closeAllPops(); return; }
+  closeAllPops();
   const b = document.createElement("div");
   b.innerHTML = `<div class="export-pop disc-pop" role="dialog" aria-label="${escAttr(tr("disc_t"))}" onclick="event.stopPropagation()">
     <b>${tr("disc_t")}</b>
@@ -2083,16 +2142,9 @@ function discPop(ev) {
     <button type="button" class="lm-close" onclick="closeExportPop()" aria-label="${pick("关闭", "Close")}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
   </div>`;
   mountEl(b.firstChild);
-  setTimeout(() => {
-    const f = document.querySelector(".disc-pop .lm-item");
-    if (f && f.focus) { try { f.focus(); } catch (e) {} }
-    const closer = e2 => {
-      const p = document.querySelector(".disc-pop");
-      if (!p) { document.removeEventListener("click", closer); return; }
-      if (!p.contains(e2.target)) { p.remove(); document.removeEventListener("click", closer); }
-    };
-    document.addEventListener("click", closer);
-  }, 0);
+  const f = document.querySelector(".disc-pop .lm-item");
+  if (f && f.focus) { try { f.focus(); } catch (e) {} }
+  bindPopCloser(".disc-pop");
 }
 /* 彩蛋：印章连点五次——转一整圈，假装什么都没发生 */
 let sealTaps = 0, sealT = 0;
@@ -2124,14 +2176,33 @@ function clearCurrentAndStart() {
   clearState();
   startRun();
 }
-function confirmClearHistory() {
-  if (confirm(pick("确定要清空全部测评历史记录与已建立的长期基线数据吗？此操作无法撤销。", "Are you sure you want to clear all psychometric test history and Prakriti baseline? This cannot be undone."))) {
-    HIST_STORE.clear();
-    showToast(pick("历史数据已全部清空", "All history data cleared"));
-    showCover();
+let clearHistoryArmTimer = null;
+function confirmClearHistory(btn) {
+  if (btn && btn.dataset) {
+    if (btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1";
+      btn.dataset.origLabel = btn.textContent;
+      btn.textContent = pick("确认清空？再点一次", "Confirm Clear? Tap Again");
+      showToast(pick("再次点击该按钮以确认清空全部历史记录", "Tap the button again to confirm clearing all history"));
+      clearTimeout(clearHistoryArmTimer);
+      clearHistoryArmTimer = setTimeout(() => {
+        if (btn && btn.dataset) {
+          btn.dataset.armed = "0";
+          if (btn.dataset.origLabel) btn.textContent = btn.dataset.origLabel;
+        }
+      }, 4000);
+      return;
+    }
+    clearTimeout(clearHistoryArmTimer);
+    btn.dataset.armed = "0";
   }
+  HIST_STORE.clear();
+  closeHistoryModal();
+  showToast(pick("历史数据已全部清空", "All history data cleared"));
+  showCover();
 }
 function openHistoryModal() {
+  closeAllPops();
   const data = HIST_STORE.load();
   const existing = document.querySelector(".hist-modal-overlay");
   if (existing) existing.remove();
@@ -2153,8 +2224,8 @@ function openHistoryModal() {
   }).join("");
 
   const modalHtml = `
-    <div class="hist-modal-overlay" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;" onclick="closeHistoryModal(event)">
-      <div style="background:var(--card);border:1px solid var(--grid);border-radius:12px;max-width:560px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 12px 36px rgba(0,0,0,0.4);" onclick="event.stopPropagation()">
+    <div class="hist-modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.65);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;" onclick="closeHistoryModal(event)">
+      <div style="background:var(--card);border:1px solid var(--grid);border-radius:12px;max-width:560px;width:100%;max-height:85vh;max-height:85dvh;display:flex;flex-direction:column;box-shadow:0 12px 36px rgba(0,0,0,0.4);" onclick="event.stopPropagation()">
         <div style="padding:16px 20px;border-bottom:1px solid var(--grid);display:flex;justify-content:space-between;align-items:center;">
           <b style="font-size:15px;color:var(--ink);">📊 ${pick("测评历史与长期基线档案 (Prakriti Archive)", "Test History & Prakriti Archive")}</b>
           <button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="closeHistoryModal()">✕</button>
@@ -2165,8 +2236,8 @@ function openHistoryModal() {
         <div style="flex:1;overflow-y:auto;padding:4px 8px;">
           ${rows || `<div style="padding:36px;text-align:center;color:var(--ink-2);">${pick("暂无历史记录。完成一次测评即可自动建立基线。", "No history yet. Complete a test to establish baseline.")}</div>`}
         </div>
-        <div style="padding:12px 20px;border-top:1px solid var(--grid);display:flex;justify-content:space-between;align-items:center;">
-          <button type="button" class="btn" style="font-size:12px;color:var(--hot-ink);background:transparent;border:1px solid var(--hot-ink);" onclick="confirmClearHistory()">${pick("清空全部记录", "Clear All History")}</button>
+        <div style="padding:12px 20px;border-top:1px solid var(--grid);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn" style="font-size:12px;color:var(--hot-ink);background:transparent;border:1px solid var(--hot-ink);" onclick="confirmClearHistory(this)">${pick("清空全部记录", "Clear All History")}</button>
           <button type="button" class="btn primary" style="font-size:12px;" onclick="closeHistoryModal()">${pick("关闭", "Close")}</button>
         </div>
       </div>
@@ -2174,7 +2245,7 @@ function openHistoryModal() {
 
   const div = document.createElement("div");
   div.innerHTML = modalHtml;
-  document.body.appendChild(div.firstElementChild);
+  mountEl(div.firstElementChild);
 }
 function closeHistoryModal(ev) {
   if (ev && ev.target && ev.target !== ev.currentTarget && ev.currentTarget.classList.contains("hist-modal-overlay")) return;
@@ -2360,7 +2431,7 @@ function showCover() {
         </p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button type="button" class="btn" style="flex:1;padding:8px 12px;font-size:12px;background:var(--bg-card);border:1px solid var(--grid);" onclick="openHistoryModal()">${pick("📊 翻看历史记录", "View History")}</button>
-          <button type="button" class="btn" style="flex:0 0 auto;padding:8px 12px;font-size:12px;background:transparent;color:var(--ink-2);border:1px solid var(--grid);" onclick="confirmClearHistory()">${pick("清空数据", "Clear")}</button>
+          <button type="button" class="btn" style="flex:0 0 auto;padding:8px 12px;font-size:12px;background:transparent;color:var(--ink-2);border:1px solid var(--grid);" onclick="confirmClearHistory(this)">${pick("清空数据", "Clear")}</button>
         </div>
       </div>`;
   }
@@ -2423,35 +2494,65 @@ function showCover() {
     </div>
 
     ${otherSaved && otherSaved.answers.length > 0 && (!saved || !saved.answers.length) ? `<p class="fine">${tr("other_saved")}</p>` : ""}
-    <label class="commit"><input type="checkbox" id="commit-box" onchange="document.getElementById('btn-start').disabled = !this.checked">
+    <label class="commit"><input type="checkbox" id="commit-box" ${commitAccepted ? "checked" : ""} onchange="setCommitAccepted(this.checked)">
       ${tr("commit")}</label>
-    <button type="button" class="btn primary" id="btn-start" disabled onclick="startRun()">${saved && saved.answers.length > 0 ? tr("restart") : tr("start")}</button>
+    <button type="button" class="btn primary${commitAccepted ? "" : " is-locked"}" id="btn-start" aria-disabled="${commitAccepted ? "false" : "true"}" onclick="startRun(true)">${saved && saved.answers.length > 0 ? tr("restart") : tr("start")}</button>
     ${corner()}
     <p class="fine">${MODE.cur === "adaptive" ? pick("用时约 8 - 14 分钟 · 动态路由自适应", "Est. 8 - 14 mins · Smart Adaptive") : MODE.cur === "short" ? pick("用时约 4 - 6 分钟 · 途中可随时保存", "Est. 4 - 6 mins · progress auto-saves") : tr("time_est")}</p>
     <p class="disclaimer-stamp">${tr("disclaimer")}</p>
     ${pubLine()}
   </div>`;
   const savedHD = hdPrefill();
-  if (savedHD) {
-    const de = document.getElementById("init-hd-date");
-    const te = document.getElementById("init-hd-time");
-    const ze = document.getElementById("init-hd-tz");
+  const de = document.getElementById("init-hd-date");
+  const te = document.getElementById("init-hd-time");
+  const ze = document.getElementById("init-hd-tz");
+  if (draftInitHD) {
+    if (de) de.value = draftInitHD.d || "";
+    if (te) te.value = draftInitHD.t || "12:00";
+    if (ze) ze.value = draftInitHD.tz || hdDefaultTZ();
+    if (de && de.value) updateInitHDPreview();
+  } else if (savedHD) {
     if (de) de.value = savedHD.y + "-" + String(savedHD.mo).padStart(2, "0") + "-" + String(savedHD.d).padStart(2, "0");
     if (te) te.value = String(savedHD.h).padStart(2, "0") + ":" + String(savedHD.mi).padStart(2, "0");
     if (ze) ze.value = String(savedHD.tz);
     updateInitHDPreview();
   } else {
-    const ze = document.getElementById("init-hd-tz");
     if (ze) ze.value = hdDefaultTZ();
   }
 }
 
+function setCommitAccepted(checked) {
+  commitAccepted = !!checked;
+  const btn = document.getElementById("btn-start");
+  if (btn) {
+    btn.classList.toggle("is-locked", !commitAccepted);
+    btn.setAttribute("aria-disabled", commitAccepted ? "false" : "true");
+  }
+}
 function switchMode(mode) {
   if (mode === MODE.cur) return;
+  captureCoverDraft();
   setMode(mode);
   showCover();
 }
-function startRun() {
+function startRun(fromUser) {
+  if (fromUser) {
+    const cb = document.getElementById("commit-box");
+    const ok = cb ? !!cb.checked : commitAccepted;
+    if (!ok) {
+      showToast(pick("请先勾选上方的承诺框再开始", "Please check the honesty commitment box above first"));
+      try {
+        const lbl = document.querySelector("#app .commit");
+        if (lbl) {
+          lbl.style.color = "var(--hot)";
+          setTimeout(() => { try { lbl.style.color = ""; } catch (e) {} }, 1200);
+        }
+        if (cb && cb.focus) cb.focus();
+      } catch (e) {}
+      return;
+    }
+  }
+  closeAllPops();
   clearState();
   S.mod = 0; S.idx = 0; S.answers = []; S.streak = 0; S.lastLK = null; S.started = Date.now();
   delete S.boundary; delete S.interest; delete S.d4T; delete S.d5T;
@@ -2634,7 +2735,7 @@ function renderItem() {
     <div class="opts">${body}</div>
     ${(MODE.cur !== "adaptive" && S.idx >= 4 && m && m.items && m.items.length > (S.idx + 1)) ? `
       <div style="text-align:center;margin-top:14px;">
-        <button type="button" class="btn secondary" style="font-size:12px;padding:6px 14px;opacity:0.85;border-style:dashed;" onclick="skipCurrentModule()">
+        <button type="button" class="btn secondary" style="font-size:12px;padding:6px 14px;opacity:0.85;border-style:dashed;" onclick="skipCurrentModule(this, ${epoch})">
           ${pick("本章特质已充分表达，跳至下一章 →", "Sufficiently expressed, jump to next chapter →")}
         </button>
       </div>` : ""}
@@ -2689,10 +2790,10 @@ function SLMove() {
   $("sl-zone").textContent = `${pick(z[2][0], z[2][1])}（${v}）`;
 }
 function renderRK(it, epoch) {
-  const up = escAttr(tr("rk_up")), down = escAttr(tr("rk_down"));
+  const up = escAttr(tr("rk_up")), down = escAttr(tr("rk_down")), n = it.its.length;
   return `
   <div class="rk-wrap" id="rk-wrap">
-    ${it.its.map((x, i) => `<div class="opt rk" data-i="${i}"><span class="rk-pos">${i + 1}</span><span class="rk-text">${esc(rkText(it, i))}</span><span class="rk-btns"><button type="button" onclick="RKMove(this,-1)" aria-label="${up}" title="${up}">${ICON_RK_UP}</button><button type="button" onclick="RKMove(this,1)" aria-label="${down}" title="${down}">${ICON_RK_DOWN}</button></span></div>`).join("")}
+    ${it.its.map((x, i) => `<div class="opt rk" data-i="${i}"><span class="rk-pos">${i + 1}</span><span class="rk-text">${esc(rkText(it, i))}</span><span class="rk-btns"><button type="button" onclick="RKMove(this,-1)" aria-label="${up}" title="${up}"${i === 0 ? " disabled" : ""}>${ICON_RK_UP}</button><button type="button" onclick="RKMove(this,1)" aria-label="${down}" title="${down}"${i === n - 1 ? " disabled" : ""}>${ICON_RK_DOWN}</button></span></div>`).join("")}
   </div>
   <button type="button" class="btn primary" onclick="answerRK(${epoch})">${tr("rk_done")}</button>
   <p class="fc-hint">${tr("rk_hint")}</p>`;
@@ -2700,13 +2801,20 @@ function renderRK(it, epoch) {
 function RKMove(btn, dir) {
   const wrap = $("rk-wrap");
   const row = btn && btn.closest ? btn.closest(".rk") : null;
-  if (!row) return;
+  if (!wrap || !row) return;
   const boxes = [...wrap.children];
   const i = boxes.indexOf(row);  /* 按 DOM 当前位置定位，重排后依旧正确 */
   const j = i + dir;
   if (j < 0 || j >= boxes.length) return;
   if (dir === -1) wrap.insertBefore(row, boxes[j]); else wrap.insertBefore(boxes[j], row);
-  [...wrap.children].forEach((b, k) => b.querySelector(".rk-pos").textContent = k + 1);
+  const nextBoxes = [...wrap.children], last = nextBoxes.length - 1;
+  nextBoxes.forEach((b, k) => {
+    const pos = b.querySelector(".rk-pos");
+    if (pos) pos.textContent = k + 1;
+    const btns = b.querySelectorAll(".rk-btns button");
+    if (btns[0]) btns[0].disabled = (k === 0);
+    if (btns[1]) btns[1].disabled = (k === last);
+  });
 }
 
 /* ---------- 作答捕获 ---------- */
@@ -2750,8 +2858,14 @@ function checkModuleSaturation(modAnswers) {
   if (allCeiling) return true;
   return false;
 }
-function skipCurrentModule() {
+function skipCurrentModule(btn, epoch) {
   if (MODE.cur === "adaptive") return;
+  if (epoch !== undefined && epoch !== answerEpoch) return;
+  if (btn) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+  }
+  nextAnswerEpoch();
   sfx("flip");
   showToast(pick("已跳过本章剩余题目，进入下一章", "Skipped chapter remainder, advancing to next"));
   S.mod++;
@@ -3161,9 +3275,12 @@ function triggerFinishWithContradictionCheck() {
 }
 
 function showGentleContradictionModal(conflicts) {
+  closeAllPops();
+  const prev = document.querySelector(".soft-review-modal");
+  if (prev) prev.remove();
   const modal = document.createElement("div");
   modal.className = "soft-review-modal";
-  modal.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;";
+  modal.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;";
   const lkLabels = tr("lk") || ["", "", "", "", ""];
   const conflictListHtml = (conflicts || []).slice(0, 3).map((pair, idx) => {
     const q1 = (pair[0] && pair[0].it && pair[0].it.q) || "";
@@ -3180,7 +3297,7 @@ function showGentleContradictionModal(conflicts) {
   }).join("");
 
   modal.innerHTML = `
-    <div style="background:var(--card);border:1.5px solid var(--acc);border-radius:12px;max-width:540px;width:100%;padding:22px;box-shadow:0 12px 36px rgba(0,0,0,0.5);text-align:left;">
+    <div style="background:var(--card);border:1.5px solid var(--acc);border-radius:12px;max-width:540px;width:100%;max-height:85vh;max-height:85dvh;overflow-y:auto;padding:22px;box-shadow:0 12px 36px rgba(0,0,0,0.5);text-align:left;">
       <div style="font-size:16px;font-weight:900;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;gap:8px;">
         <span>🔍</span> ${pick("作答一致性温和复核", "Gentle Consistency Check")}
       </div>
@@ -3198,7 +3315,7 @@ function showGentleContradictionModal(conflicts) {
       </div>
     </div>
   `;
-  document.body.appendChild(modal);
+  mountEl(modal);
 }
 
 function closeContradictionAndCompute() {
@@ -3307,7 +3424,11 @@ function initRigorGridEasterEgg() {
 
 /* ---------- 结果计算过渡动效 (Constellation Animation & Labor Illusion) ---------- */
 function showCalculatingScreen(onFinish) {
+  if (calcPending) return;
+  calcPending = true;
+  const epoch = ++calcEpoch;
   nextAnswerEpoch();
+  closeAllPops();
   const tier = ADAPTIVE_ROUTER.getTier();
   const isEarlyStop = MODE.cur === "adaptive" && tier && S.answers.length < tier.maxItems;
   const noteEarly = isEarlyStop ? pick(
@@ -3354,6 +3475,7 @@ function showCalculatingScreen(onFinish) {
   </div>`;
 
   setTimeout(() => {
+    if (epoch !== calcEpoch) return;
     const t = document.getElementById("calc-title");
     const s = document.getElementById("calc-sub");
     if (t) t.innerText = pick("你的模式快出来了。", "Your pattern is emerging.");
@@ -3361,6 +3483,8 @@ function showCalculatingScreen(onFinish) {
   }, 1000);
 
   setTimeout(() => {
+    if (epoch !== calcEpoch) return;
+    calcPending = false;
     onFinish();
   }, 2200);
 }
@@ -4360,18 +4484,16 @@ function flipCard() {
             btn.style.transform = "";
           }
         }
-        /* 液态玻璃弹层：边缘光带随指针转动（--ga）+ 玻璃微倾（≤1.5°）；入场动画结束后由内联接管 */
-        const pop = tgt && tgt.closest ? tgt.closest('.lang-pop,.export-pop:not(.disc-pop)') : null;
+        /* 液态玻璃弹层：边缘光带随指针转动（--ga），不偏转菜单本体以免按钮热区位移 */
+        const pop = tgt && tgt.closest ? tgt.closest('.lang-pop,.export-pop:not(.disc-pop):not(.ai-pop)') : null;
         if (pop && !reduce) {
           if (pop !== popCur) { popCur = pop; popRect = pop.getBoundingClientRect(); }
           if (popRect && popRect.width && popRect.height) {
             const cx = popRect.left + popRect.width / 2, cy = popRect.top + popRect.height / 2;
             pop.style.setProperty("--ga", (Math.atan2(py - cy, px - cx) * 180 / Math.PI + 90).toFixed(1) + "deg");
-            pop.style.transform = "perspective(700px) rotateX(" + (-(py - cy) / popRect.height * 3).toFixed(2)
-              + "deg) rotateY(" + ((px - cx) / popRect.width * 3).toFixed(2) + "deg)";
           }
-        } else if (popCur && popCur.style && popCur.style.transform) {
-          popCur.style.transform = ""; popCur = null;
+        } else if (popCur) {
+          popCur = null;
         }
       } catch (e) {}
     });
@@ -4379,7 +4501,7 @@ function flipCard() {
   document.addEventListener("pointerleave", () => {
     const btn = document.getElementById("pcard3d");
     if (btn && btn.style) btn.style.transform = "";
-    if (popCur && popCur.style) { popCur.style.transform = ""; popCur = null; }
+    popCur = null;
   }, { passive: true });
 })();
 
@@ -4424,16 +4546,23 @@ function nativeShare() {
   try { navigator.share({ text }).then(() => {}, () => {}); }
   catch (e) { copyText(text); showToast(tr("share_no")); }
 }
-function copyText(text) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(() => {}, () => {}); return; }
-  } catch (e) {}
+function fallbackCopyText(text) {
   try {
     const ta = document.createElement("textarea");
-    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
     document.body.appendChild(ta); ta.select();
     document.execCommand("copy"); document.body.removeChild(ta);
   } catch (e) {}
+}
+function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {}, () => fallbackCopyText(text));
+      return;
+    }
+  } catch (e) {}
+  fallbackCopyText(text);
 }
 function downloadTextFile(name, text, mime) {
   try {
@@ -4624,23 +4753,18 @@ function exportMenu() {
 }
 function toggleExportPop(ev) {
   ev && ev.stopPropagation && ev.stopPropagation();
-  const ex = document.querySelector(".export-pop");
-  if (ex) { ex.remove(); return; }
+  const sel = ".export-pop:not(.ai-pop):not(.disc-pop)";
+  const ex = document.querySelector(sel);
+  if (ex) { closeAllPops(); return; }
+  closeAllPops();
   const b = document.createElement("div");
   b.innerHTML = exportMenu();
   mountEl(b.firstChild);
-  setTimeout(() => {
-    const f = document.querySelector(".export-pop .lm-item");
-    if (f && f.focus) { try { f.focus(); } catch (e) {} }
-    const closer = e2 => {
-      const p = document.querySelector(".export-pop");
-      if (!p) { document.removeEventListener("click", closer); return; }
-      if (!p.contains(e2.target)) { p.remove(); document.removeEventListener("click", closer); }
-    };
-    document.addEventListener("click", closer);
-  }, 0);
+  const f = document.querySelector(sel + " .lm-item");
+  if (f && f.focus) { try { f.focus(); } catch (e) {} }
+  bindPopCloser(sel);
 }
-function closeExportPop() { const p = document.querySelector(".export-pop"); if (p) p.remove(); }
+function closeExportPop() { closeAllPops(); }
 function buildAIPrompt(cs, userQ) {
   const sep = itemLang() === "zh" ? ["｜", "、"] : [" | ", ", "];
   const arch = deriveArch(cs);
@@ -4652,7 +4776,8 @@ function buildAIPrompt(cs, userQ) {
 function aiAskPop(ev) {
   ev && ev.stopPropagation && ev.stopPropagation();
   const ex = document.querySelector(".ai-pop");
-  if (ex) { ex.remove(); return; }
+  if (ex) { closeAllPops(); return; }
+  closeAllPops();
   const b = document.createElement("div");
   b.innerHTML = `<div class="export-pop ai-pop" role="dialog" aria-label="${tr("ai_title")}" onclick="event.stopPropagation()">
     <b>${tr("ai_title")}</b>
@@ -4662,16 +4787,9 @@ function aiAskPop(ev) {
     <button type="button" class="lm-close" onclick="closeExportPop()" aria-label="${pick("关闭", "Close")}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
   </div>`;
   mountEl(b.firstChild);
-  setTimeout(() => {
-    const f = document.querySelector(".ai-pop .lm-item");
-    if (f && f.focus) { try { f.focus(); } catch (e) {} }
-    const closer = e2 => {
-      const p = document.querySelector(".ai-pop");
-      if (!p) { document.removeEventListener("click", closer); return; }
-      if (!p.contains(e2.target)) { p.remove(); document.removeEventListener("click", closer); }
-    };
-    document.addEventListener("click", closer);
-  }, 0);
+  const f = document.querySelector(".ai-pop textarea") || document.querySelector(".ai-pop .lm-item");
+  if (f && f.focus) { try { f.focus(); } catch (e) {} }
+  bindPopCloser(".ai-pop");
 }
 function aiGo() {
   const cs = computeCache; if (!cs) return;
@@ -5362,7 +5480,13 @@ showCover();
 
 /* 全键盘盲打极速录入（数字键 1-5 直选，防止用户手酸和不耐烦） */
 window.addEventListener("keydown", ev => {
+  if (ev.key === "Escape") {
+    if (document.querySelector(".lang-pop,.export-pop,.ai-pop,.disc-pop")) { closeAllPops(); return; }
+    if (document.querySelector(".hist-modal-overlay")) { closeHistoryModal(); return; }
+    return;
+  }
   if (!document.querySelector("#app .q-screen")) return;
+  if (document.querySelector(".soft-review-modal,.hist-modal-overlay,.lang-pop,.export-pop,.ai-pop,.disc-pop")) return;
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
   if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT" || ev.target.isContentEditable)) return;
   const k = ev.key;
@@ -5382,6 +5506,30 @@ window.addEventListener("keydown", ev => {
     }
   }
 });
+
+/* 报告页滚动时间线降级（Firefox / Safari）：GPU scaleX(--sm) 零布局回流 */
+(function () {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  try { if (window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()")) return; } catch (e) {}
+  let smRaf = 0;
+  function syncScrollMeter() {
+    smRaf = 0;
+    const meter = document.querySelector("#app .scroll-meter");
+    if (!meter) return;
+    const max = Math.max(1, (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0));
+    const y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    const p = Math.max(0, Math.min(1, y / max));
+    meter.style.setProperty("--sm", p.toFixed(4));
+  }
+  function reqSync() {
+    if (!smRaf && typeof requestAnimationFrame === "function") smRaf = requestAnimationFrame(syncScrollMeter);
+    else if (typeof requestAnimationFrame !== "function") syncScrollMeter();
+  }
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("scroll", reqSync, { passive: true });
+    window.addEventListener("resize", reqSync, { passive: true });
+  }
+})();
 
 </script>
 </body>
