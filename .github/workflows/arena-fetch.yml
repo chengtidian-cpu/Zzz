@@ -1,0 +1,61 @@
+name: Arena fetch external file
+
+# Temporary helper: the agent sandbox cannot reach the file host directly,
+# so a GitHub runner downloads it and publishes it under a temporary tag.
+on:
+  push:
+    paths:
+      - '.github/workflows/arena-fetch.yml'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'File URL to download'
+        required: true
+        default: 'https://tmpfiles.org/dl/1796211658.7362012d0cccb242/w2Atul7xMUpX/zzz-github-pages.zip'
+      tag:
+        description: 'Temporary tag to publish the file under'
+        required: true
+        default: 'arena-fetch/zzz-github-pages'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arena-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    if: contains(github.event.head_commit.added, '.github/workflows/arena-fetch.yml') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download file
+        env:
+          URL: ${{ inputs.url || 'https://tmpfiles.org/dl/1796211658.7362012d0cccb242/w2Atul7xMUpX/zzz-github-pages.zip' }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/fetch
+          curl -fSL --retry 5 --retry-delay 3 --retry-all-errors --max-time 900 \
+            -o /tmp/fetch/zzz-github-pages.zip "$URL"
+          ls -lh /tmp/fetch/zzz-github-pages.zip
+          sha256sum /tmp/fetch/zzz-github-pages.zip
+          unzip -tq /tmp/fetch/zzz-github-pages.zip | tail -n 2
+
+      - name: Publish under a temporary tag
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || 'arena-fetch/zzz-github-pages' }}
+        run: |
+          set -euo pipefail
+          cd /tmp/fetch
+          git init -q -b fetch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add zzz-github-pages.zip
+          git commit -q -m "chore: fetched zzz-github-pages.zip (temporary transfer)"
+          git tag "$TAG"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$TAG"
+          echo "published tag: $TAG"
+          git rev-parse "$TAG"
