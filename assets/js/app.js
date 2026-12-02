@@ -2,8 +2,8 @@
 (function(){
 'use strict';
 const D = window.SITE_DATA || {posts:[],labels:[],site:{}};
-const $ = (s,c=document)=>c.querySelector(s);
-const $$ = (s,c=document)=>Array.from(c.querySelectorAll(s));
+const $ = (s,c=document)=>c?c.querySelector(s):null;
+const $$ = (s,c=document)=>c?Array.from(c.querySelectorAll(s)):[];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const perf = (() => {
   const saveData = !!navigator.connection?.saveData;
@@ -207,8 +207,10 @@ function stopHeroCarousel(){
 }
 function mountHeroCarousel(root=document){
   stopHeroCarousel();
-  const hero=$('.hero',root),bg=$('.hero-bg',hero),content=$('.hero-content',hero);
-  if(!hero||!bg||!content||hero.dataset.carouselBound==='1')return;
+  const hero=$('.hero',root);
+  if(!hero||hero.dataset.carouselBound==='1')return;
+  const bg=$('.hero-bg',hero),content=$('.hero-content',hero);
+  if(!bg||!content)return;
   hero.dataset.carouselBound='1';
   const gen=heroCarouselGen;
   const SLIDE_MS=6800;
@@ -429,7 +431,7 @@ function mountWorldExperience(main){
   if(!document.body?.classList.contains('world-view'))return;
   if(window.LensWorlds){window.LensWorlds.mount(main);return}
   if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202h').then(r=>{
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202i').then(r=>{
       if(!r.ok)throw new Error('worlds '+r.status);
       return r.text();
     }).then(code=>{
@@ -637,6 +639,70 @@ function setGiscusTheme(){
   try{frame.contentWindow.postMessage({giscus:{setConfig:{theme:document.documentElement.dataset.theme==='light'?'light':'dark_dimmed'} }},'https://giscus.app')}catch(e){}
 }
 const slugByUrl=new Map((D.posts||[]).map(p=>[p.url,p.slug]));
+const postBySlug=new Map((D.posts||[]).map(p=>[p.slug,p]));
+const postNumBySlug=new Map((D.posts||[]).map((p,i)=>[p.slug,(D.posts||[]).length-i]));
+const POST_WARNINGS={
+  '2026/09/4':'⚠ 敏感主题',
+  '2026/08/blog-post_29':'⚠ 敏感主题',
+  '2026/08/blog-post_28':'⚠ 18+',
+  '2026/07/blog-post':'⚠ 敏感主题',
+  '2026/06/blog-post_24':'⚠ 敏感主题',
+  '2026/06/blog-post_21':'⚠ 敏感主题',
+  '2026/05/blog-post':'⚠ 敏感主题',
+  '2026/04/blog-post_34':'⚠ 敏感主题',
+  '2026/04/blog-post_27':'⚠ 16+',
+  '2026/01/l-47':'⚠ 敏感主题',
+  '2025/12/blog-post_29':'⚠ 敏感主题',
+  '2025/12/blog-post':'⚠ 敏感主题',
+  '2025/11/blog-post_30':'⚠ 18+',
+  '2025/11/blog-post':'⚠ 18+',
+  '2025/04/26/secretly-observe':'⚠ 敏感主题',
+  '2025/03/28/nssi-self-help':'⚠ 敏感主题',
+  '2025/03/26/death-thoughts':'⚠ 敏感主题',
+  '2024/12/29/blue-lotus':'⚠ 18+'
+};
+const STORY_CLUSTERS=[
+  {id:'zhouzhixia',name:'《昼之下》永夜星域',slugs:['2026/06/blog-post_21','2026/01/l-47','2026/01/g-b4-44','2026/08/blog-post_28']},
+  {id:'room',name:'房间与内在凝视',slugs:['2026/11/blog-post','2026/09/blog-post_18','2025/12/01','2025/07/24/writing-about-writing','2025/03/28/nssi-self-help','2025/03/26/death-thoughts']},
+  {id:'spring26',name:'存在与虚无笔记群',slugs:['2026/05/blog-post','2026/04/blog-post_30','2026/04/blog-post_29','2026/04/blog-post_34','2026/04/blog-post_28']},
+  {id:'snow',name:'冬雪与微光童话',slugs:['2025/12/blog-post_29','2025/12/blog-post','2025/06/17/tears-of-the-moon','2025/04/28/cat-and-bird-song','2025/04/04/letter-to-kara','2025/03/31/light-and-shadow']},
+  {id:'mirror',name:'规则、凝视与异象',slugs:['2026/11/blog-post_18','2026/09/4','2026/07/blog-post','2025/11/blog-post_30','2025/04/26/secretly-observe']}
+];
+const CLUSTER_BY_SLUG=new Map();
+STORY_CLUSTERS.forEach(cl=>cl.slugs.forEach(s=>{
+  if(!CLUSTER_BY_SLUG.has(s))CLUSTER_BY_SLUG.set(s,[]);
+  CLUSTER_BY_SLUG.get(s).push(cl);
+}));
+function getPostSignals(slug){
+  const post=postBySlug.get(slug);
+  const stars=new Set(store.get('stars',[]));
+  const reading=store.get('reading',{});
+  return{
+    post,
+    num:postNumBySlug.get(slug)||0,
+    warning:POST_WARNINGS[slug]||'',
+    clusters:CLUSTER_BY_SLUG.get(slug)||[],
+    starred:stars.has(slug),
+    read:(reading[slug]||0)>120
+  };
+}
+function togglePostStar(slug){
+  if(!slug)return false;
+  const list=store.get('stars',[]);
+  const idx=list.indexOf(slug);
+  let on=false;
+  if(idx>=0){list.splice(idx,1);on=false;}
+  else{list.push(slug);on=true;}
+  store.set('stars',list);
+  return on;
+}
+function postCatKey(post){
+  const lbs=post?.labels||[];
+  if(lbs.includes('自我观察'))return 'self';
+  if(lbs.includes('实验')||lbs.includes('AIGC'))return 'exp';
+  if(lbs.includes('杂谈'))return 'essay';
+  return 'story';
+}
 function normalizeRoutePath(p){
   let s=(p||'/').split('#')[0].split('?')[0].replace(/\/index\.html$/,'/');
   if(!s.endsWith('/')&&!/\.[a-z0-9]+$/i.test(s))s+='/';
@@ -732,6 +798,886 @@ function mountContents(){
     if(empty)empty.hidden=shown>0;
   };
   input.addEventListener('input',filter);filter();
+}
+function coverPlateHtml(post){
+  if(post?.cover)return`<img src="${escapeHtml(post.cover)}" alt="" loading="lazy">`;
+  const ch=(post?.title||'Z').trim().slice(0,1)||'Z';
+  return`<div class="no-cover" aria-hidden="true"><span>${escapeHtml(ch)}</span></div>`;
+}
+function matchLengthBucket(minutes,budget){
+  const m=Number(minutes)||0;
+  if(budget==='short')return m<=5;
+  if(budget==='mid')return m>=6&&m<=15;
+  if(budget==='deep')return m>=16;
+  return true;
+}
+function mountHomeStream(main=document){
+  const streamSec=$('.stream-section',main);
+  const filterBar=$('.filter-bar',main);
+  const grid=$('#post-grid',main);
+  if(!streamSec||!filterBar||!grid||streamSec.dataset.streamBound==='1')return;
+  streamSec.dataset.streamBound='1';
+
+  if(!$('#filter-star-btn',filterBar)){
+    const sb=document.createElement('button');
+    sb.type='button';sb.id='filter-star-btn';sb.dataset.filter='__starred';
+    sb.textContent='★ 已加星';
+    filterBar.appendChild(sb);
+  }
+  syncStarBadges(main);
+
+  const head=$('.section-head',streamSec);
+  const headLeft=head?.firstElementChild;
+  let viewSwitch=$('.stream-view-switch',streamSec);
+  if(headLeft&&!viewSwitch){
+    headLeft.classList.add('stream-head-left');
+    viewSwitch=document.createElement('div');
+    viewSwitch.className='stream-view-switch';
+    viewSwitch.setAttribute('role','group');
+    viewSwitch.setAttribute('aria-label','时间流视图切换');
+    viewSwitch.innerHTML='<button type="button" class="view-pill is-active" data-stream-view="grid" aria-pressed="true">☷ 卡片网格</button><button type="button" class="view-pill" data-stream-view="filmstrip" aria-pressed="false">🎞 胶片底片轨</button>';
+    headLeft.appendChild(viewSwitch);
+  }
+
+  let controls=filterBar.closest('.filter-controls');
+  if(!controls){
+    controls=document.createElement('div');
+    controls.className='filter-controls';
+    filterBar.parentNode.insertBefore(controls,filterBar);
+    controls.appendChild(filterBar);
+  }
+
+  let moodBar=$('.mood-bar',controls);
+  if(!moodBar){
+    moodBar=document.createElement('div');
+    moodBar.className='mood-bar';
+    moodBar.setAttribute('role','group');
+    moodBar.setAttribute('aria-label','阅读状态与篇幅筛选');
+    moodBar.innerHTML=[
+      '<button type="button" class="mood-pill active" data-mood="all" aria-pressed="true">全部篇幅</button>',
+      '<button type="button" class="mood-pill" data-mood="short" aria-pressed="false">☾ 睡前 ≤5 分</button>',
+      '<button type="button" class="mood-pill" data-mood="mid" aria-pressed="false">◔ 适中 6–15 分</button>',
+      '<button type="button" class="mood-pill" data-mood="deep" aria-pressed="false">🕯 长夜 16 分+</button>',
+      '<button type="button" class="mood-pill" data-mood="unread" aria-pressed="false">✦ 未曾翻阅</button>',
+      '<button type="button" class="mood-pill" data-safe-toggle="1" aria-pressed="false">🛡 隐去敏感预警</button>'
+    ].join('');
+    controls.appendChild(moodBar);
+  }
+
+  let statusRow=$('#filter-status-row',controls);
+  if(!statusRow){
+    statusRow=document.createElement('div');
+    statusRow.id='filter-status-row';
+    statusRow.className='filter-status-row';
+    statusRow.innerHTML='<span class="filter-count"></span><button type="button" class="filter-reset" hidden>重置全部 ↺</button>';
+    controls.appendChild(statusRow);
+  }
+
+  let drawerBar=$('.stream-drawer-bar',streamSec);
+  if(!drawerBar){
+    drawerBar=document.createElement('div');
+    drawerBar.className='stream-drawer-bar';
+    drawerBar.innerHTML='<span class="stream-drawer-copy"></span><button type="button" class="stream-drawer-btn"></button>';
+    grid.insertAdjacentElement('afterend',drawerBar);
+  }
+
+  let filmShell=$('#home-filmstrip',streamSec);
+  if(!filmShell){
+    filmShell=document.createElement('div');
+    filmShell.id='home-filmstrip';
+    filmShell.className='filmstrip-shell';
+    filmShell.hidden=true;
+    filmShell.tabIndex=0;
+    filmShell.setAttribute('aria-label','35毫米时间流胶片底片轨');
+    drawerBar.insertAdjacentElement('afterend',filmShell);
+  }
+
+  const cards=$$('#post-grid .post-card',main);
+  cards.forEach(card=>{
+    const href=card.querySelector('a.card-link[href], a[href]')?.getAttribute('href')||'';
+    const slug=slugByUrl.get(normalizeRoutePath(href))||'';
+    const post=postBySlug.get(slug);
+    card.dataset.slug=slug;
+    card.dataset.minutes=String(post?.readingTime||0);
+  });
+
+  const HOME_DRAWER_LIMIT=9;
+  const savedView=store.get('streamView','grid');
+  const state={
+    view:savedView==='filmstrip'?'filmstrip':'grid',
+    label:'all',
+    mood:'all',
+    safe:false,
+    expanded:false,
+    filmIdx:0
+  };
+
+  const cardMatches=(card)=>{
+    const slug=card.dataset.slug||'';
+    const sig=getPostSignals(slug);
+    const lblOk=state.label==='all'||(state.label==='__starred'?sig.starred:(card.dataset.labels||'').split(',').includes(state.label));
+    if(!lblOk)return false;
+    if(state.safe&&sig.warning)return false;
+    const min=Number(card.dataset.minutes||sig.post?.readingTime||0);
+    if(state.mood==='unread')return !sig.read;
+    if(state.mood!=='all')return matchLengthBucket(min,state.mood);
+    return true;
+  };
+
+  const renderFilmStage=(matchingPosts)=>{
+    if(!matchingPosts.length){
+      filmShell.innerHTML='<div class="film-empty">暂无符合当前筛选条件的底片 (｡•́︿•̀｡) · 请调整标签或篇幅</div>';
+      return;
+    }
+    if(state.filmIdx>=matchingPosts.length)state.filmIdx=0;
+    if(state.filmIdx<0)state.filmIdx=matchingPosts.length-1;
+    const post=matchingPosts[state.filmIdx];
+    const sig=getPostSignals(post.slug);
+    const numStr=String(sig.num).padStart(2,'0');
+    const clBadges=sig.clusters.map(c=>`<span class="filmstrip-cluster">${escapeHtml(c.name)}</span>`).join('');
+    const lblBadges=(post.labels||[]).map(l=>`<span>${escapeHtml(l)}</span>`).join('');
+
+    const framesHtml=matchingPosts.map((p,i)=>{
+      const pSig=getPostSignals(p.slug);
+      const pNum=String(pSig.num).padStart(2,'0');
+      const lenPct=Math.max(10,Math.min(100,Math.round(((p.readingTime||2)/54)*100)));
+      return`<button type="button" class="film-frame${i===state.filmIdx?' is-active':''}" data-film-i="${i}" aria-pressed="${i===state.filmIdx}">
+        <div class="film-frame-thumb">${coverPlateHtml(p)}</div>
+        <div class="film-frame-head"><span>№ ${pNum}</span><span>${escapeHtml((p.date||'').slice(2).replace(/-/g,'.'))}</span></div>
+        <strong>${escapeHtml(p.title)}</strong>
+        <div class="film-frame-len" title="${p.readingTime} 分钟"><i style="width:${lenPct}%"></i></div>
+      </button>`;
+    }).join('');
+
+    const firstDate=(matchingPosts[0]?.date||'').slice(0,7).replace('-','.');
+    const midDate=(matchingPosts[Math.floor(matchingPosts.length/2)]?.date||'').slice(0,7).replace('-','.');
+    const lastDate=(matchingPosts[matchingPosts.length-1]?.date||'').slice(0,7).replace('-','.');
+
+    filmShell.innerHTML=`
+      <article class="filmstrip-stage">
+        <div class="filmstrip-media">
+          <span class="filmstrip-neg-code">NEG // № ${numStr} · ${state.filmIdx+1}/${matchingPosts.length}</span>
+          ${coverPlateHtml(post)}
+        </div>
+        <div class="filmstrip-copy">
+          <div class="filmstrip-meta">
+            <span>${escapeHtml((post.date||'').replace(/-/g,'.'))}</span>
+            <span>${(post.chars||0).toLocaleString()} 字</span>
+            <span>${post.readingTime||1} MIN</span>
+            ${sig.read?'<span class="arch-read">曾翻阅</span>':''}
+            ${sig.warning?`<span class="filmstrip-warn">${escapeHtml(sig.warning)}</span>`:''}
+          </div>
+          <h3>${escapeHtml(post.title)}</h3>
+          <p>${escapeHtml(post.excerpt||'')}</p>
+          <div class="filmstrip-tags">${clBadges}${lblBadges}</div>
+          <div class="filmstrip-actions">
+            <div class="filmstrip-nav">
+              <button type="button" data-film-step="-1" aria-label="上一张底片">‹ 上一格</button>
+              <button type="button" data-film-step="1" aria-label="下一张底片">下一格 ›</button>
+              <button type="button" data-film-star="${escapeHtml(post.slug)}" class="${sig.starred?'is-starred':''}" aria-pressed="${sig.starred}">${sig.starred?'★ 已加星':'☆ 留一颗星'}</button>
+            </div>
+            <a href="${escapeHtml(post.url)}" data-link class="btn-primary">显影全文 <span>↗</span></a>
+          </div>
+        </div>
+      </article>
+      <div class="filmstrip-reel-wrap">
+        <div class="filmstrip-reel">${framesHtml}</div>
+        <div class="filmstrip-ruler"><span>◀ 较近 ${escapeHtml(firstDate)}</span><span>中段 ${escapeHtml(midDate)}</span><span>较早 ${escapeHtml(lastDate)} ▶</span></div>
+      </div>`;
+
+    const reel=$('.filmstrip-reel',filmShell);
+    const activeBtn=$('.film-frame.is-active',filmShell);
+    if(activeBtn&&typeof activeBtn.scrollIntoView==='function'){
+      try{activeBtn.scrollIntoView({behavior:reduced?'auto':'smooth',inline:'center',block:'nearest'});}catch(e){}
+    }
+    if(reel&&reel.dataset.dragBound!=='1'){
+      reel.dataset.dragBound='1';
+      let down=false,sx=0,sl=0;
+      reel.addEventListener('pointerdown',e=>{
+        if(e.button!==0)return;
+        down=true;sx=e.clientX;sl=reel.scrollLeft;
+        reel.classList.add('is-dragging');
+      });
+      reel.addEventListener('pointermove',e=>{
+        if(!down)return;
+        if(Math.abs(e.clientX-sx)>4)reel.scrollLeft=sl-(e.clientX-sx);
+      });
+      const stopDrag=()=>{down=false;reel.classList.remove('is-dragging');};
+      reel.addEventListener('pointerup',stopDrag);
+      reel.addEventListener('pointercancel',stopDrag);
+      reel.addEventListener('wheel',e=>{
+        if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&reel.scrollWidth>reel.clientWidth+4){
+          const next=reel.scrollLeft+e.deltaY;
+          if(next>=0&&next<=reel.scrollWidth-reel.clientWidth){
+            e.preventDefault();reel.scrollLeft=next;
+          }
+        }
+      },{passive:false});
+    }
+  };
+
+  const apply=(animate=true)=>{
+    syncStarBadges(main);
+    $$('.view-pill',viewSwitch).forEach(b=>{
+      const on=b.dataset.streamView===state.view;
+      b.classList.toggle('is-active',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+    $$('.filter-bar button',main).forEach(b=>{
+      const on=b.dataset.filter===state.label;
+      b.classList.toggle('active',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+    $$('.mood-pill[data-mood]',moodBar).forEach(b=>{
+      const on=b.dataset.mood===state.mood;
+      b.classList.toggle('active',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+    const safeBtn=$('.mood-pill[data-safe-toggle]',moodBar);
+    if(safeBtn){
+      safeBtn.classList.toggle('active',state.safe);
+      safeBtn.setAttribute('aria-pressed',String(state.safe));
+    }
+
+    const matchingCards=[];
+    cards.forEach(card=>{
+      const ok=cardMatches(card);
+      card.classList.toggle('filtered-out',!ok);
+      card.classList.remove('drawer-collapsed');
+      if(ok)matchingCards.push(card);
+    });
+
+    const hasFilter=state.label!=='all'||state.mood!=='all'||state.safe;
+    if(state.view==='grid'&&!hasFilter&&!state.expanded){
+      matchingCards.forEach((card,i)=>{
+        if(i>=HOME_DRAWER_LIMIT)card.classList.add('drawer-collapsed');
+      });
+    }
+
+    const isFilm=(state.view==='filmstrip');
+    grid.hidden=isFilm;
+    filmShell.hidden=!isFilm;
+
+    const showDrawer=(!isFilm&&!hasFilter&&matchingCards.length>HOME_DRAWER_LIMIT);
+    drawerBar.hidden=!showDrawer;
+    if(showDrawer){
+      const rest=matchingCards.length-HOME_DRAWER_LIMIT;
+      const copy=$('.stream-drawer-copy',drawerBar);
+      const btn=$('.stream-drawer-btn',drawerBar);
+      if(copy){
+        copy.textContent=state.expanded
+          ?`已展开全部 ${matchingCards.length} 篇时间流碎片（按时间倒序）`
+          :`当前展示最近 ${HOME_DRAWER_LIMIT} / ${matchingCards.length} 篇（其余 ${rest} 篇静候时间抽屉）`;
+      }
+      if(btn){
+        btn.textContent=state.expanded?`收起至最近 ${HOME_DRAWER_LIMIT} 篇 ▴`:`展开其余 ${rest} 篇碎片 ▾`;
+        btn.setAttribute('aria-expanded',String(state.expanded));
+      }
+    }
+
+    const cnt=$('.filter-count',statusRow),rst=$('.filter-reset',statusRow);
+    if(cnt){
+      if(state.label==='__starred'&&matchingCards.length===0){
+        cnt.textContent='暂无星标碎片 · 去任意文章末尾点「留一颗星」吧 ☆(･ω･)';
+      }else if(!hasFilter){
+        cnt.textContent=`共 ${cards.length} 篇时间流（含首屏推荐共 40 篇）`;
+      }else{
+        const parts=[];
+        if(state.label!=='all')parts.push(state.label==='__starred'?'已加星':state.label);
+        if(state.mood!=='all')parts.push({short:'≤5分',mid:'6–15分',deep:'16分+',unread:'未曾翻阅'}[state.mood]||state.mood);
+        if(state.safe)parts.push('已隐去敏感预警');
+        cnt.textContent=`筛选「${parts.join(' · ')}」· 匹配 ${matchingCards.length} / ${cards.length} 篇`;
+      }
+    }
+    if(rst)rst.hidden=!hasFilter;
+
+    if(isFilm){
+      const matchingPosts=matchingCards.map(c=>postBySlug.get(c.dataset.slug)).filter(Boolean);
+      renderFilmStage(matchingPosts);
+    }else{
+      revealVisible();
+      if(animate){
+        const vis=matchingCards.filter(c=>!c.classList.contains('drawer-collapsed'));
+        staggerFilterCards(vis);
+      }
+    }
+    updateScrollMetrics();
+  };
+
+  viewSwitch?.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-stream-view]');if(!btn)return;
+    const next=btn.dataset.streamView;
+    if(next===state.view)return;
+    state.view=next;
+    store.set('streamView',next);
+    apply(true);
+  });
+
+  $$('.filter-bar button',main).forEach(btn=>btn.addEventListener('click',()=>{
+    state.label=btn.dataset.filter||'all';
+    state.filmIdx=0;
+    apply(true);
+  }));
+
+  moodBar.addEventListener('click',e=>{
+    const moodBtn=e.target.closest('[data-mood]');
+    if(moodBtn){
+      const next=moodBtn.dataset.mood||'all';
+      state.mood=(next===state.mood&&next!=='all')?'all':next;
+      state.filmIdx=0;
+      apply(true);
+      return;
+    }
+    const safeBtn=e.target.closest('[data-safe-toggle]');
+    if(safeBtn){
+      state.safe=!state.safe;
+      state.filmIdx=0;
+      apply(true);
+    }
+  });
+
+  $('.filter-reset',statusRow)?.addEventListener('click',()=>{
+    state.label='all';state.mood='all';state.safe=false;state.filmIdx=0;
+    apply(true);
+  });
+
+  $('.stream-drawer-btn',drawerBar)?.addEventListener('click',()=>{
+    state.expanded=!state.expanded;
+    apply(true);
+  });
+
+  filmShell.addEventListener('click',e=>{
+    const frame=e.target.closest('[data-film-i]');
+    if(frame){
+      state.filmIdx=Number(frame.dataset.filmI)||0;
+      apply(false);
+      return;
+    }
+    const step=e.target.closest('[data-film-step]');
+    if(step){
+      state.filmIdx+=Number(step.dataset.filmStep)||0;
+      apply(false);
+      return;
+    }
+    const starBtn=e.target.closest('[data-film-star]');
+    if(starBtn){
+      const on=togglePostStar(starBtn.dataset.filmStar);
+      toast(on?'已为这篇碎片点亮星标 ★':'已移出星标收藏 ☆');
+      apply(false);
+    }
+  });
+
+  filmShell.addEventListener('keydown',e=>{
+    if(state.view!=='filmstrip')return;
+    if(e.key==='ArrowLeft'){e.preventDefault();state.filmIdx--;apply(false);}
+    else if(e.key==='ArrowRight'){e.preventDefault();state.filmIdx++;apply(false);}
+  });
+
+  apply(false);
+}
+
+function mountArchiveExplorer(main=document){
+  const wrap=$('.archive-wrap',main);
+  if(!wrap||wrap.dataset.enhanced==='1')return;
+  wrap.dataset.enhanced='1';
+
+  const posts=(D.posts||[]).slice();
+  if(!posts.length)return;
+
+  const explorer=document.createElement('div');
+  explorer.className='archive-explorer';
+  wrap.parentNode.insertBefore(explorer,wrap);
+  explorer.appendChild(wrap);
+  wrap.classList.add('has-peek');
+
+  const yearsNav=$('.archive-years',wrap)||document.createElement('aside');
+  const listHost=$('.archive-list',wrap)||document.createElement('div');
+  if(!yearsNav.parentNode)wrap.prepend(yearsNav);
+  if(!listHost.parentNode)wrap.appendChild(listHost);
+
+  const peekAside=document.createElement('aside');
+  peekAside.className='archive-peek';
+  peekAside.id='archive-peek';
+  peekAside.setAttribute('aria-label','篇目实时预览台');
+  wrap.appendChild(peekAside);
+
+  // Build 27 chronological months (2024-09 .. 2026-11)
+  const months=[];
+  for(let y=2024;y<=2026;y++){
+    const mStart=(y===2024)?9:1;
+    const mEnd=(y===2026)?11:12;
+    for(let m=mStart;m<=mEnd;m++){
+      months.push(`${y}-${String(m).padStart(2,'0')}`);
+    }
+  }
+  const monthCounts=new Map(months.map(m=>[m,0]));
+  posts.forEach(p=>{
+    const ym=(p.date||'').slice(0,7);
+    if(monthCounts.has(ym))monthCounts.set(ym,monthCounts.get(ym)+1);
+  });
+  const maxMonthCount=Math.max(1,...monthCounts.values());
+
+  const pulseBarsHtml=months.map(ym=>{
+    const c=monthCounts.get(ym)||0;
+    const h=c===0?8:Math.max(18,Math.round((c/maxMonthCount)*100));
+    const ymLabel=ym.replace('-','.');
+    return`<button type="button" class="pulse-cell" data-month="${ym}" data-count="${c}" ${c===0?'disabled':''} aria-label="${ymLabel}（${c} 篇）"><i style="height:${h}%"></i><span>${ymLabel} · ${c}</span></button>`;
+  }).join('');
+
+  const consoleEl=document.createElement('section');
+  consoleEl.className='archive-console';
+  consoleEl.setAttribute('aria-label','归档多维控制台');
+  consoleEl.innerHTML=`
+    <div class="archive-console-top">
+      <div class="archive-view-tabs" role="tablist" aria-label="归档视图切换">
+        <button type="button" class="view-pill is-active" data-arch-view="spine" role="tab" aria-selected="true">☰ 时间脊柱</button>
+        <button type="button" class="view-pill" data-arch-view="constellation" role="tab" aria-selected="false">✦ 星域罗盘图</button>
+      </div>
+      <div class="archive-controls">
+        <div class="arch-chip-group" role="group" aria-label="排序方向">
+          <button type="button" class="arch-btn is-active" data-arch-sort="desc" aria-pressed="true">最新 ↓</button>
+          <button type="button" class="arch-btn" data-arch-sort="asc" aria-pressed="false">最早 ↑</button>
+        </div>
+        <div class="arch-chip-group" role="group" aria-label="阅读时长">
+          <button type="button" class="arch-btn is-active" data-arch-len="all" aria-pressed="true">全部篇幅</button>
+          <button type="button" class="arch-btn" data-arch-len="short" aria-pressed="false">≤5 分</button>
+          <button type="button" class="arch-btn" data-arch-len="mid" aria-pressed="false">6–15 分</button>
+          <button type="button" class="arch-btn" data-arch-len="deep" aria-pressed="false">16+ 分</button>
+        </div>
+        <div class="arch-chip-group" role="group" aria-label="状态筛选">
+          <button type="button" class="arch-btn" data-arch-flag="starred" aria-pressed="false">★ 已加星</button>
+          <button type="button" class="arch-btn" data-arch-flag="unread" aria-pressed="false">✦ 未读过</button>
+          <button type="button" class="arch-btn" data-arch-flag="safe" aria-pressed="false">🛡 隐去预警</button>
+        </div>
+      </div>
+    </div>
+    <div class="archive-pulse-row">
+      <div class="archive-pulse-head">
+        <span id="archive-summary"></span>
+        <div><span>2024.09 — 2026.11 月度密度脉冲（点按直达月份）</span> <button type="button" class="archive-pulse-reset" id="archive-reset" hidden>重置全部 ↺</button></div>
+      </div>
+      <div class="archive-pulse-bars">${pulseBarsHtml}</div>
+    </div>`;
+  explorer.insertBefore(consoleEl,wrap);
+
+  const starSection=document.createElement('section');
+  starSection.className='archive-starfield-wrap';
+  starSection.id='archive-starfield';
+  starSection.hidden=true;
+  starSection.setAttribute('aria-label','时间 × 篇幅星域罗盘');
+  explorer.appendChild(starSection);
+
+  // Precompute deterministic non-overlapping constellation coordinates
+  const tMin=Date.parse('2024-09-15T00:00:00Z');
+  const tMax=Date.parse('2026-12-01T00:00:00Z');
+  const logMin=Math.log1p(2),logMax=Math.log1p(55);
+  const starNodes=posts.map(p=>{
+    const t=Date.parse((p.date||'2025-06-01')+'T00:00:00Z')||tMin;
+    const nx=(t-tMin)/(tMax-tMin);
+    const ny=(Math.log1p(Math.max(2,p.readingTime||2))-logMin)/(logMax-logMin);
+    const x=72+nx*866;
+    const y=54+ny*332;
+    const r=Math.max(4.8,Math.min(10.8,3.6+Math.sqrt(p.chars||800)*0.048));
+    return{post:p,slug:p.slug,x,y,r,cat:postCatKey(p)};
+  });
+  // Deterministic relaxation so dense date clusters never overlap
+  for(let iter=0;iter<9;iter++){
+    for(let i=0;i<starNodes.length;i++){
+      for(let j=i+1;j<starNodes.length;j++){
+        const a=starNodes[i],b=starNodes[j];
+        let dx=b.x-a.x,dy=b.y-a.y;
+        let d=Math.hypot(dx,dy);
+        const minD=a.r+b.r+11;
+        if(d<minD){
+          if(d<0.01){dx=1;dy=0.7;d=Math.hypot(dx,dy);}
+          const push=(minD-d)*0.5;
+          const ux=dx/d,uy=dy/d;
+          a.x=Math.max(66,Math.min(946,a.x-ux*push));
+          a.y=Math.max(44,Math.min(396,a.y-uy*push));
+          b.x=Math.max(66,Math.min(946,b.x+ux*push));
+          b.y=Math.max(44,Math.min(396,b.y+uy*push));
+        }
+      }
+    }
+  }
+  const starNodeBySlug=new Map(starNodes.map(n=>[n.slug,n]));
+
+  const yearTickX=(iso)=>{
+    const t=Date.parse(iso+'T00:00:00Z');
+    return (72+((t-tMin)/(tMax-tMin))*866).toFixed(1);
+  };
+  const x2025=yearTickX('2025-01-01');
+  const x2026=yearTickX('2026-01-01');
+
+  starSection.innerHTML=`
+    <div class="starfield-canvas-box">
+      <svg class="starfield-svg" viewBox="0 0 1000 436" role="img" aria-label="40篇作品在时间与阅读深度上的星域分布">
+        <line class="starfield-grid-line" x1="${x2025}" y1="24" x2="${x2025}" y2="404"/>
+        <line class="starfield-grid-line" x1="${x2026}" y1="24" x2="${x2026}" y2="404"/>
+        <line class="starfield-grid-line" x1="56" y1="158" x2="958" y2="158"/>
+        <line class="starfield-grid-line" x1="56" y1="286" x2="958" y2="286"/>
+        <text class="starfield-axis-txt" x="72" y="24">2024.09</text>
+        <text class="starfield-axis-txt" x="${x2025}" y="24">2025</text>
+        <text class="starfield-axis-txt" x="${x2026}" y="24">2026</text>
+        <text class="starfield-axis-txt" x="920" y="24">2026.11</text>
+        <text class="starfield-axis-txt" x="14" y="68">≤5分</text>
+        <text class="starfield-axis-txt" x="14" y="220">10分</text>
+        <text class="starfield-axis-txt" x="14" y="380">30–54分</text>
+        <g class="constellation-links" id="constellation-links"></g>
+        <g class="constellation-nodes" id="constellation-nodes"></g>
+      </svg>
+      <div class="starfield-legend">
+        <div class="starfield-legend-items">
+          <span><i class="star-cat-dot-story"></i> 故事系</span>
+          <span><i class="star-cat-dot-self"></i> 自我观察</span>
+          <span><i class="star-cat-dot-essay"></i> 杂谈随笔</span>
+          <span><i class="star-cat-dot-exp"></i> 实验 / AIGC</span>
+        </div>
+        <span>实线＝同主题脉络 · 虚线＝共享标签 · 星体大小＝字数</span>
+      </div>
+    </div>
+    <div class="star-inspector" id="star-inspector"></div>`;
+
+  const state={
+    view:'spine',
+    sort:'desc',
+    len:'all',
+    starred:false,
+    unread:false,
+    safe:false,
+    activeSlug:posts[0].slug,
+    focusMonth:''
+  };
+
+  const matchesPost=(post)=>{
+    const sig=getPostSignals(post.slug);
+    if(state.starred&&!sig.starred)return false;
+    if(state.unread&&sig.read)return false;
+    if(state.safe&&sig.warning)return false;
+    if(!matchLengthBucket(post.readingTime,state.len))return false;
+    return true;
+  };
+
+  const renderPeekCard=(slug)=>{
+    const post=postBySlug.get(slug)||posts[0];
+    if(!post)return;
+    state.activeSlug=post.slug;
+    const sig=getPostSignals(post.slug);
+    const numStr=String(sig.num).padStart(2,'0');
+    const clBadges=sig.clusters.map(c=>`<span class="is-cluster">${escapeHtml(c.name)}</span>`).join('');
+    const lblBadges=(post.labels||[]).map(l=>`<span>${escapeHtml(l)}</span>`).join('');
+    peekAside.innerHTML=`
+      <div class="archive-peek-media">
+        <span class="archive-peek-num">№ ${numStr}</span>
+        ${coverPlateHtml(post)}
+      </div>
+      <div class="archive-peek-body">
+        <div class="archive-peek-meta">${escapeHtml((post.date||'').replace(/-/g,'.'))} · ${(post.chars||0).toLocaleString()} 字 · ${post.readingTime||1} 分钟${sig.warning?` · ${escapeHtml(sig.warning)}`:''}</div>
+        <h3>${escapeHtml(post.title)}</h3>
+        <p>${escapeHtml(post.excerpt||'')}</p>
+        <div class="archive-peek-tags">${clBadges}${lblBadges}</div>
+        <div class="archive-peek-foot">
+          <a href="${escapeHtml(post.url)}" data-link>进入阅读 ↗</a>
+          <button type="button" class="archive-peek-star${sig.starred?' is-on':''}" data-peek-star="${escapeHtml(post.slug)}" aria-pressed="${sig.starred}">${sig.starred?'★ 已加星':'☆ 加星'}</button>
+        </div>
+      </div>`;
+  };
+
+  const getNeighbors=(slug)=>{
+    const base=postBySlug.get(slug);
+    if(!base)return{clusterNeighbors:[],labelNeighbors:[]};
+    const clSet=new Set();
+    (CLUSTER_BY_SLUG.get(slug)||[]).forEach(cl=>cl.slugs.forEach(s=>{if(s!==slug)clSet.add(s)}));
+    const lblSet=new Set();
+    const baseLabels=new Set(base.labels||[]);
+    posts.forEach(p=>{
+      if(p.slug===slug||clSet.has(p.slug))return;
+      if((p.labels||[]).some(l=>baseLabels.has(l)))lblSet.add(p.slug);
+    });
+    return{
+      clusterNeighbors:[...clSet],
+      labelNeighbors:[...lblSet].slice(0,4)
+    };
+  };
+
+  const renderConstellation=()=>{
+    const matchingSet=new Set(posts.filter(matchesPost).map(p=>p.slug));
+    if(!matchingSet.has(state.activeSlug)&&matchingSet.size){
+      state.activeSlug=[...matchingSet][0];
+    }
+    const selSlug=state.activeSlug;
+    const {clusterNeighbors,labelNeighbors}=getNeighbors(selSlug);
+    const neighborSet=new Set([...clusterNeighbors,...labelNeighbors]);
+
+    const linksLayer=$('#constellation-links',starSection);
+    const nodesLayer=$('#constellation-nodes',starSection);
+    const selNode=starNodeBySlug.get(selSlug);
+
+    if(linksLayer&&selNode){
+      const clLines=clusterNeighbors.map(s=>starNodeBySlug.get(s)).filter(Boolean)
+        .map(t=>`<line class="constellation-link" x1="${selNode.x.toFixed(1)}" y1="${selNode.y.toFixed(1)}" x2="${t.x.toFixed(1)}" y2="${t.y.toFixed(1)}"/>`);
+      const lbLines=labelNeighbors.map(s=>starNodeBySlug.get(s)).filter(Boolean)
+        .map(t=>`<line class="constellation-link is-label-link" x1="${selNode.x.toFixed(1)}" y1="${selNode.y.toFixed(1)}" x2="${t.x.toFixed(1)}" y2="${t.y.toFixed(1)}"/>`);
+      linksLayer.innerHTML=clLines.concat(lbLines).join('');
+    }
+
+    if(nodesLayer){
+      nodesLayer.innerHTML=starNodes.map(n=>{
+        const sig=getPostSignals(n.slug);
+        const dimOut=!matchingSet.has(n.slug);
+        const isAct=n.slug===selSlug;
+        const isNbr=neighborSet.has(n.slug);
+        const cls=[
+          'star-node',
+          isAct?'is-active':'',
+          isNbr?'is-neighbor':'',
+          dimOut?'is-filtered-dim':''
+        ].filter(Boolean).join(' ');
+        const lblAnchor=n.x>800?'end':'start';
+        const lblDx=n.x>800?-(n.r+7):(n.r+7);
+        return`<g class="${cls}" data-star-slug="${escapeHtml(n.slug)}" role="button" tabindex="${dimOut?-1:0}" aria-label="${escapeHtml(n.post.title)}（${escapeHtml(n.post.date)}，${n.post.readingTime} 分钟）">
+          <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="18" fill="transparent"/>
+          ${sig.starred?`<circle class="star-node-ring" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r+4.5).toFixed(1)}"/>`:''}
+          <circle class="star-node-core star-cat-${n.cat}" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r.toFixed(1)}"/>
+          <text class="star-node-label" x="${(n.x+lblDx).toFixed(1)}" y="${(n.y+4).toFixed(1)}" text-anchor="${lblAnchor}">${escapeHtml(n.post.title)}</text>
+        </g>`;
+      }).join('');
+    }
+
+    const inspector=$('#star-inspector',starSection);
+    const activePost=postBySlug.get(selSlug)||posts[0];
+    if(inspector&&activePost){
+      const sig=getPostSignals(activePost.slug);
+      const numStr=String(sig.num).padStart(2,'0');
+      const relSlugs=[...clusterNeighbors,...labelNeighbors].slice(0,5);
+      const relChips=relSlugs.map(rs=>{
+        const rp=postBySlug.get(rs);
+        return rp?`<button type="button" class="star-rel-chip" data-jump-star="${escapeHtml(rs)}">${clusterNeighbors.includes(rs)?'✦':'◇'} ${escapeHtml(rp.title)}</button>`:'';
+      }).join('');
+      inspector.innerHTML=`
+        <div class="star-inspector-thumb">${coverPlateHtml(activePost)}</div>
+        <div class="star-inspector-body">
+          <div class="archive-peek-meta">№ ${numStr} · ${escapeHtml((activePost.date||'').replace(/-/g,'.'))} · ${(activePost.chars||0).toLocaleString()} 字 · ${activePost.readingTime||1} 分钟${sig.warning?` · ${escapeHtml(sig.warning)}`:''}</div>
+          <h3>${escapeHtml(activePost.title)}</h3>
+          <p>${escapeHtml(activePost.excerpt||'')}</p>
+          <div class="archive-peek-tags">${sig.clusters.map(c=>`<span class="is-cluster">${escapeHtml(c.name)}</span>`).join('')}${(activePost.labels||[]).map(l=>`<span>${escapeHtml(l)}</span>`).join('')}</div>
+          ${relChips?`<div class="star-relations"><small>关联星轨：</small>${relChips}</div>`:''}
+          <div class="archive-peek-foot">
+            <a href="${escapeHtml(activePost.url)}" data-link>进入阅读 ↗</a>
+            <button type="button" class="archive-peek-star${sig.starred?' is-on':''}" data-peek-star="${escapeHtml(activePost.slug)}" aria-pressed="${sig.starred}">${sig.starred?'★ 已加星':'☆ 留一颗星'}</button>
+          </div>
+        </div>`;
+    }
+  };
+
+  const renderAll=()=>{
+    const matching=posts.filter(matchesPost);
+    const totalChars=matching.reduce((acc,p)=>acc+(p.chars||0),0);
+    const avgMin=matching.length?Math.round(matching.reduce((acc,p)=>acc+(p.readingTime||0),0)/matching.length):0;
+
+    const sumEl=$('#archive-summary',consoleEl);
+    if(sumEl){
+      sumEl.textContent=`显示 ${matching.length} / ${posts.length} 篇 · ${totalChars.toLocaleString()} 字 · 平均 ${avgMin} 分钟`;
+    }
+    const hasFilter=state.len!=='all'||state.starred||state.unread||state.safe;
+    const resetBtn=$('#archive-reset',consoleEl);
+    if(resetBtn)resetBtn.hidden=!hasFilter;
+
+    $$('[data-arch-view]',consoleEl).forEach(b=>{
+      const on=b.dataset.archView===state.view;
+      b.classList.toggle('is-active',on);
+      b.setAttribute('aria-selected',String(on));
+    });
+    $$('[data-arch-sort]',consoleEl).forEach(b=>{
+      const on=b.dataset.archSort===state.sort;
+      b.classList.toggle('is-active',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+    $$('[data-arch-len]',consoleEl).forEach(b=>{
+      const on=b.dataset.archLen===state.len;
+      b.classList.toggle('is-active',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+    $$('[data-arch-flag]',consoleEl).forEach(b=>{
+      const on=!!state[b.dataset.archFlag];
+      b.classList.toggle('is-active',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+    $$('.pulse-cell',consoleEl).forEach(cell=>{
+      cell.classList.toggle('is-focus',cell.dataset.month===state.focusMonth);
+    });
+
+    const sorted=matching.slice().sort((a,b)=>{
+      const cmp=(a.date||'').localeCompare(b.date||'');
+      return state.sort==='desc'?-cmp:cmp;
+    });
+    const yearOrder=state.sort==='desc'?['2026','2025','2024']:['2024','2025','2026'];
+    const byYear=new Map(yearOrder.map(y=>[y,[]]));
+    sorted.forEach(p=>{
+      const y=(p.date||'').slice(0,4);
+      if(!byYear.has(y))byYear.set(y,[]);
+      byYear.get(y).push(p);
+    });
+
+    yearsNav.innerHTML=yearOrder.map(y=>{
+      const c=(byYear.get(y)||[]).length;
+      return`<a href="#y${y}"${c===0?' style="opacity:.45"':''}><span>${y}</span><em>${c} 篇</em></a>`;
+    }).join('');
+
+    const yearHtml=yearOrder.map(y=>{
+      const items=byYear.get(y)||[];
+      if(!items.length)return'';
+      const rows=items.map(p=>{
+        const sig=getPostSignals(p.slug);
+        const numStr=String(sig.num).padStart(2,'0');
+        const mmdd=(p.date||'').slice(5).replace('-','.');
+        const ym=(p.date||'').slice(0,7);
+        const firstLabel=(p.labels||[])[0]||'';
+        return`<li class="arch-row" data-slug="${escapeHtml(p.slug)}" data-month="${escapeHtml(ym)}">
+          <time>${escapeHtml(mmdd)}</time>
+          <div class="arch-row-main">
+            <a href="${escapeHtml(p.url)}" data-link>${escapeHtml(p.title)}</a>
+            <div class="arch-row-sub">
+              <span>№ ${numStr}</span>
+              <span>${p.readingTime||1} 分钟</span>
+              <span>${(p.chars||0).toLocaleString()} 字</span>
+              ${sig.starred?'<span class="arch-star" title="已加星">★</span>':''}
+              ${sig.read?'<span class="arch-read">曾翻阅</span>':''}
+              ${sig.warning?`<span class="arch-warn">${escapeHtml(sig.warning)}</span>`:''}
+            </div>
+          </div>
+          <span class="archive-label">${escapeHtml(firstLabel)}</span>
+          <button type="button" class="arch-peek-btn" aria-expanded="false" aria-label="展开《${escapeHtml(p.title)}》摘要">▾</button>
+        </li>`;
+      }).join('');
+      return`<section class="archive-year" id="y${y}"><h2>${y}</h2><ol>${rows}</ol></section>`;
+    }).join('');
+
+    listHost.innerHTML=yearHtml+'<div class="archive-empty" id="archive-empty"'+(sorted.length?' hidden':'')+'>没有符合当前筛选条件的碎片 (´･ω･`)<button type="button" data-empty-reset="1">重置全部条件</button></div>';
+
+    const isConst=(state.view==='constellation');
+    wrap.hidden=isConst;
+    starSection.hidden=!isConst;
+
+    if(sorted.length&&(!sorted.some(p=>p.slug===state.activeSlug))){
+      state.activeSlug=sorted[0].slug;
+    }
+    renderPeekCard(state.activeSlug);
+    if(isConst)renderConstellation();
+    updateScrollMetrics();
+  };
+
+  consoleEl.addEventListener('click',e=>{
+    const viewBtn=e.target.closest('[data-arch-view]');
+    if(viewBtn){state.view=viewBtn.dataset.archView;renderAll();return;}
+    const sortBtn=e.target.closest('[data-arch-sort]');
+    if(sortBtn){state.sort=sortBtn.dataset.archSort;renderAll();return;}
+    const lenBtn=e.target.closest('[data-arch-len]');
+    if(lenBtn){
+      const next=lenBtn.dataset.archLen;
+      state.len=(next===state.len&&next!=='all')?'all':next;
+      renderAll();return;
+    }
+    const flagBtn=e.target.closest('[data-arch-flag]');
+    if(flagBtn){
+      const k=flagBtn.dataset.archFlag;
+      state[k]=!state[k];
+      renderAll();return;
+    }
+    if(e.target.closest('#archive-reset')){
+      state.len='all';state.starred=false;state.unread=false;state.safe=false;state.focusMonth='';
+      renderAll();return;
+    }
+    const pulse=e.target.closest('.pulse-cell[data-month]');
+    if(pulse&&!pulse.disabled){
+      const ym=pulse.dataset.month;
+      state.focusMonth=ym;
+      if(state.view!=='spine')state.view='spine';
+      renderAll();
+      const targetRow=$(`li.arch-row[data-month="${ym}"]`,listHost);
+      if(targetRow){
+        targetRow.classList.add('is-pulsed');
+        if(typeof targetRow.scrollIntoView==='function'){
+          try{targetRow.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'});}catch(err){}
+        }
+        renderPeekCard(targetRow.dataset.slug);
+        setTimeout(()=>targetRow.classList.remove('is-pulsed'),1500);
+      }else{
+        toast('当前筛选下该月暂无篇目 · 可点重置条件查看 (´･ω･`)');
+      }
+    }
+  });
+
+  listHost.addEventListener('pointerover',e=>{
+    const row=e.target.closest('li.arch-row[data-slug]');
+    if(row&&row.dataset.slug!==state.activeSlug)renderPeekCard(row.dataset.slug);
+  });
+  listHost.addEventListener('focusin',e=>{
+    const row=e.target.closest('li.arch-row[data-slug]');
+    if(row&&row.dataset.slug!==state.activeSlug)renderPeekCard(row.dataset.slug);
+  });
+
+  listHost.addEventListener('click',e=>{
+    if(e.target.closest('[data-empty-reset]')){
+      state.len='all';state.starred=false;state.unread=false;state.safe=false;state.focusMonth='';
+      renderAll();return;
+    }
+    const peekBtn=e.target.closest('.arch-peek-btn');
+    if(peekBtn){
+      const row=peekBtn.closest('li.arch-row[data-slug]');
+      if(!row)return;
+      const existing=$('.arch-inline-drawer',row);
+      if(existing){
+        existing.remove();
+        peekBtn.setAttribute('aria-expanded','false');
+        peekBtn.textContent='▾';
+      }else{
+        const post=postBySlug.get(row.dataset.slug);
+        if(!post)return;
+        const drawer=document.createElement('div');
+        drawer.className='arch-inline-drawer';
+        drawer.innerHTML=`${post.cover?`<img src="${escapeHtml(post.cover)}" alt="" loading="lazy">`:'<div class="no-cover" aria-hidden="true"><span>'+escapeHtml((post.title||'Z').slice(0,1))+'</span></div>'}<div><p>${escapeHtml(post.excerpt||'')}</p><a href="${escapeHtml(post.url)}" data-link>阅读全文 ↗</a></div>`;
+        row.appendChild(drawer);
+        peekBtn.setAttribute('aria-expanded','true');
+        peekBtn.textContent='▴';
+      }
+    }
+  });
+
+  explorer.addEventListener('click',e=>{
+    const starBtn=e.target.closest('[data-peek-star]');
+    if(starBtn){
+      const on=togglePostStar(starBtn.dataset.peekStar);
+      toast(on?'已为这篇作品留下一颗星 ★':'已移出星标收藏 ☆');
+      renderAll();
+    }
+  });
+
+  starSection.addEventListener('click',e=>{
+    const node=e.target.closest('[data-star-slug]');
+    if(node){
+      state.activeSlug=node.dataset.starSlug;
+      renderConstellation();
+      return;
+    }
+    const jump=e.target.closest('[data-jump-star]');
+    if(jump){
+      state.activeSlug=jump.dataset.jumpStar;
+      renderConstellation();
+    }
+  });
+
+  starSection.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    const node=e.target.closest('[data-star-slug]');
+    if(node){
+      e.preventDefault();
+      state.activeSlug=node.dataset.starSlug;
+      renderConstellation();
+    }
+  });
+
+  renderAll();
 }
 let artifactClockTimer=null,stop404Game=null,stopArtifactLoop=null;
 function mountArtifactRoom(root=document){
@@ -1838,48 +2784,7 @@ function mountPage(){
 
   const filterBar=$('.filter-bar',main);
   if(filterBar){
-    if(!$('#filter-star-btn',filterBar)){
-      const sb=document.createElement('button');
-      sb.type='button';sb.id='filter-star-btn';sb.dataset.filter='__starred';
-      sb.textContent='★ 已加星';
-      filterBar.appendChild(sb);
-    }
-    syncStarBadges(main);
-    let statusRow=$('#filter-status-row',main);
-    if(!statusRow){
-      statusRow=document.createElement('div');
-      statusRow.id='filter-status-row';
-      statusRow.className='filter-status-row';
-      statusRow.innerHTML='<span class="filter-count"></span><button type="button" class="filter-reset" hidden>显示全部 ↺</button>';
-      filterBar.parentNode.insertBefore(statusRow,filterBar.nextSibling);
-    }
-    const applyGridFilter=(f,animate=true)=>{
-      const btns=$$('.filter-bar button',main);
-      btns.forEach(b=>{
-        const on=b.dataset.filter===f;
-        b.classList.toggle('active',on);
-        b.setAttribute('aria-pressed',String(on));
-      });
-      const cards=$$('#post-grid .post-card',main);
-      let shown=0;
-      cards.forEach(card=>{
-        const show=f==='all'||(f==='__starred'?card.dataset.starred==='1':card.dataset.labels.split(',').includes(f));
-        card.classList.toggle('filtered-out',!show);
-        if(show)shown++;
-      });
-      const cnt=$('.filter-count',statusRow),rst=$('.filter-reset',statusRow);
-      if(cnt){
-        if(f==='__starred'&&shown===0)cnt.textContent='暂无星标碎片 · 去任意文章末尾点「留一颗星」吧 ☆(･ω･)';
-        else cnt.textContent=f==='all'?`共 ${cards.length} 篇网格碎片（含首屏推荐共 40 篇）`:`筛选「${f==='__starred'?'已加星':f}」· 显示 ${shown} / ${cards.length} 篇`;
-      }
-      if(rst)rst.hidden=(f==='all');
-      revealVisible();
-      if(animate)staggerFilterCards(cards);
-      updateScrollMetrics();
-    };
-    $$('.filter-bar button',main).forEach(btn=>btn.addEventListener('click',()=>applyGridFilter(btn.dataset.filter,true)));
-    $('.filter-reset',statusRow)?.addEventListener('click',()=>applyGridFilter('all',true));
-    applyGridFilter('all',false);
+    mountHomeStream(main);
   }else{
     syncStarBadges(main);
   }
@@ -2002,7 +2907,7 @@ function mountPage(){
       activePostSlug=slug;
     }
   }
-  mountComments();mountContentWarning();mountContents();mountArtifactRoom(main);bindFooterKaomojis(document);mount404Game(main);mountWorldExperience(main);
+  mountComments();mountContentWarning();mountContents();mountArchiveExplorer(main);mountArtifactRoom(main);bindFooterKaomojis(document);mount404Game(main);mountWorldExperience(main);
   if(document.body?.classList.contains('home-view')&&document.documentElement.dataset.boot!=='loading'&&document.documentElement.dataset.boot!=='splitting'){
     mountHomeEntrance(main,false);
   }
