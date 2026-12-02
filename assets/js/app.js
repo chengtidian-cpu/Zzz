@@ -43,7 +43,10 @@ async function mountComments(){
   if('MutationObserver' in window){
     mo=new MutationObserver(()=>{
       const iframe=container.querySelector('iframe');
-      if(iframe){iframe.addEventListener('load',clearStatus,{once:true});if(iframe.dataset.giscusReady==='1')clearStatus()}
+      if(iframe){
+        iframe.addEventListener('load',()=>{clearStatus();setGiscusTheme()},{once:true});
+        if(iframe.dataset.giscusReady==='1'){clearStatus();setGiscusTheme()}
+      }
     });
     mo.observe(container,{childList:true,subtree:true});
   }
@@ -66,17 +69,29 @@ function mountContents(){
   const filter=()=>{const q=input.value.trim().toLocaleLowerCase();let shown=0;rows.forEach(row=>{const text=(row.dataset.search+' '+row.textContent).toLocaleLowerCase();const yes=!q||text.includes(q);row.hidden=!yes;if(yes)shown++});years.forEach(y=>{y.hidden=!$$('.contents-row:not([hidden])',y).length});if(count)count.textContent=shown+' / '+rows.length;if(empty)empty.hidden=shown>0};
   input.addEventListener('input',filter);filter();
 }
-let artifactClockTimer=null;
+let artifactClockTimer=null,stop404Game=null;
 function mountArtifactRoom(root=document){
   const model=$('#reliquary-object',root);
   if(model&&model.dataset.bound!=='1'){
     model.dataset.bound='1';let drag=false,lastX=0,lastY=0,rx=-23,ry=28,moved=false;
     const status=$('#reliquary-status',root);
+    const setAngle=(x,y)=>{rx=Math.max(-70,Math.min(70,x));ry=y;model.style.setProperty('--model-x',rx+'deg');model.style.setProperty('--model-y',ry+'deg')};
+    if(!model.hasAttribute('tabindex'))model.setAttribute('tabindex','0');
+    if(!model.hasAttribute('aria-label'))model.setAttribute('aria-label','3D 档案匣模型：拖动或使用方向键旋转，回车或点击唤醒');
     model.addEventListener('pointerdown',e=>{drag=true;moved=false;lastX=e.clientX;lastY=e.clientY;model.setPointerCapture?.(e.pointerId)});
-    model.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;ry+=dx*.65;rx=Math.max(-70,Math.min(70,rx-dy*.55));model.style.setProperty('--model-x',rx+'deg');model.style.setProperty('--model-y',ry+'deg')});
+    model.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;setAngle(rx-dy*.55,ry+dx*.65)});
     const stop=()=>{if(!drag)return;drag=false;setTimeout(()=>{moved=false},70)};
     model.addEventListener('pointerup',stop);model.addEventListener('pointercancel',stop);model.addEventListener('lostpointercapture',stop);
-    model.addEventListener('click',()=>{if(moved)return;const awake=model.classList.toggle('reliquary-awake');model.setAttribute('aria-pressed',String(awake));if(status)status.textContent=awake?'已唤醒：档案匣正在回忆':'睡回去了';toast(awake?'有一段信号回应了你。':'信号重新沉入静默。')});
+    const toggleAwake=()=>{const awake=model.classList.toggle('reliquary-awake');model.setAttribute('aria-pressed',String(awake));if(status)status.textContent=awake?'已唤醒：档案匣正在回忆':'睡回去了';toast(awake?'有一段信号回应了你。':'信号重新沉入静默。')};
+    model.addEventListener('click',()=>{if(moved)return;toggleAwake()});
+    model.addEventListener('keydown',e=>{
+      if(e.key==='ArrowLeft'){e.preventDefault();setAngle(rx,ry-14)}
+      else if(e.key==='ArrowRight'){e.preventDefault();setAngle(rx,ry+14)}
+      else if(e.key==='ArrowUp'){e.preventDefault();setAngle(rx+12,ry)}
+      else if(e.key==='ArrowDown'){e.preventDefault();setAngle(rx-12,ry)}
+      else if(e.key==='0'||e.key.toLowerCase()==='r'){e.preventDefault();setAngle(-23,28)}
+      else if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleAwake()}
+    });
   }
   const grid=$('#hermann-grid',root),toggle=$('#illusion-reveal',root),caption=$('#illusion-caption',root);
   if(grid&&toggle&&toggle.dataset.bound!=='1'){toggle.dataset.bound='1';toggle.addEventListener('click',()=>{const on=grid.classList.toggle('illusion-revealed');toggle.innerHTML=on?'收起提示 <span>↶</span>':'揭示答案 <span>↗</span>';if(caption)caption.textContent=on?'答案：交点没有灰点；对比与周边视觉造成了错觉。':'盯住一个交点。视线边缘也许会浮出暗色的点。'})}
@@ -93,6 +108,7 @@ function mount404Game(root=document){
   canvas.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();keys[k]=true}});
   canvas.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});canvas.addEventListener('blur',()=>{keys={}});
   function draw(now){
+    if(!document.contains(canvas)){active=false;cancelAnimationFrame(raf);return}
     const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;
     ctx.clearRect(0,0,W,H);ctx.fillStyle='#0a1117';ctx.fillRect(0,0,W,H);
     ctx.strokeStyle='rgba(116,187,194,.075)';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
@@ -109,6 +125,7 @@ function mount404Game(root=document){
     }
   }
   function start(){cancelAnimationFrame(raf);reset();active=true;last=performance.now();if(status)status.textContent='信号正在漂移……找到六颗光点！';if(startBtn)startBtn.textContent='重新开始 ↻';canvas.focus();raf=requestAnimationFrame(draw)}
+  stop404Game=()=>{active=false;cancelAnimationFrame(raf)};
   startBtn?.addEventListener('click',start);reset();draw(0);
 }
 function mountContentWarning(){
@@ -127,11 +144,16 @@ function mountContentWarning(){
 }
 
 /* ---------- theme ---------- */
-const savedTheme = store.get('theme','dark');
-document.documentElement.dataset.theme = savedTheme;
+function syncThemeChrome(t){
+  document.documentElement.dataset.theme=t;
+  const meta=$('meta[name="theme-color"]');if(meta)meta.content=t==='light'?'#e8e3d8':'#0b0b0a';
+  $('.theme-toggle')?.setAttribute('aria-pressed',String(t==='light'));
+}
+const savedTheme = store.get('theme', matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+syncThemeChrome(savedTheme);
 $('.theme-toggle')?.addEventListener('click',()=>{
   const next = document.documentElement.dataset.theme==='light'?'dark':'light';
-  document.documentElement.dataset.theme=next; store.set('theme',next);setGiscusTheme();
+  syncThemeChrome(next); store.set('theme',next);setGiscusTheme();
   toast(next==='light'?'已调亮房间里的灯':'已关掉房间里的灯');
 });
 /* ---------- public page translation ---------- */
@@ -206,16 +228,22 @@ $$('.side-drawer a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
 
 /* ---------- page transitions ---------- */
 let navigating=false,routeTimer,currentPath=location.pathname;
+function scrollToHash(hash){
+  if(!hash||hash.length<2)return;
+  let id=hash.slice(1);try{id=decodeURIComponent(id)}catch(e){}
+  const target=document.getElementById(id);
+  target?.scrollIntoView({behavior:reduced?'auto':'smooth'});
+}
 async function navigate(url, push=true){
   if(navigating)return;
-  closeLightbox();
+  closeLightbox();document.body.style.overflow='';
   clearTimeout(routeTimer);document.body.classList.remove('arriving');
   const dest=new URL(url,location.href);
   if(dest.origin!==location.origin||dest.pathname==='/Zzz/compass'||dest.pathname.startsWith('/Zzz/compass/')){location.href=dest.href;return}
   if(dest.pathname===currentPath){
     closePalette();setMenu(false);setLanguageMenu(false);
     if(dest.hash){
-      document.querySelector(dest.hash)?.scrollIntoView({behavior:'smooth'});
+      scrollToHash(dest.hash);
       if(push&&dest.href!==location.href)history.pushState({path:dest.pathname},'',dest.href);
     }else if(!push){
       window.scrollTo({top:0,behavior:'smooth'});
@@ -244,7 +272,7 @@ async function navigate(url, push=true){
     const metaSet=(selector,value)=>{const m=document.querySelector(selector);if(m)m.content=value};
     metaSet('meta[name="description"]',desc);metaSet('meta[property="og:title"]',ogTitle);metaSet('meta[property="og:description"]',ogDesc);metaSet('meta[property="og:image"]',ogImage);
     document.body.className=parsed.body.className;
-    if(matchMedia('(pointer:fine)').matches)document.body.classList.add('has-custom-cursor');
+    if(!reduced&&matchMedia('(pointer:fine)').matches)document.body.classList.add('has-custom-cursor');
     document.body.dataset.path=parsed.body.dataset.path||dest.pathname;
     currentPath=dest.pathname;
     if(push)history.pushState({path:dest.pathname},'',dest.href);
@@ -252,7 +280,7 @@ async function navigate(url, push=true){
     closePalette();setMenu(false);setLanguageMenu(false);
     window.scrollTo(0,0);onScroll();
     mountPage();
-    if(dest.hash)setTimeout(()=>document.querySelector(dest.hash)?.scrollIntoView({behavior:'smooth'}),120);
+    if(dest.hash)setTimeout(()=>scrollToHash(dest.hash),120);
     routeTimer=setTimeout(()=>document.body.classList.remove('arriving'),800);
   }catch(err){
     console.warn('Soft navigation fallback:',err);
@@ -534,6 +562,7 @@ addEventListener('keydown',e=>{
 /* ---------- route hydration: bind interactions on load and after soft page swaps ---------- */
 let routeObserver=null,tocObserver=null;
 function mountPage(){
+  stop404Game?.();stop404Game=null;
   if(routeObserver){routeObserver.disconnect();routeObserver=null}
   if(tocObserver){tocObserver.disconnect();tocObserver=null}
   activePostSlug=null;postScrolled=false;
@@ -577,6 +606,11 @@ function mountPage(){
   }
   const postBody=$('#post-body',main);
   if(postBody){
+    if(!postBody.classList.contains('story')){
+      const firstP=postBody.querySelector(':scope > p:first-of-type');
+      const txt=firstP?.textContent.trim()||'';
+      if(firstP&&(txt.length<45||/^[（(\[「『【■□◆◇★☆•—\-·0-9一二三四五六七八九十序]/.test(txt)))postBody.classList.add('no-dropcap');
+    }
     const sizes=[16,17,18,19,20,22,24];let si=sizes.indexOf(store.get('readingSize',19));if(si<0)si=3;
     const apply=()=>{document.documentElement.style.setProperty('--reading-size',sizes[si]+'px');store.set('readingSize',sizes[si])};apply();
     $('#font-increase',main)?.addEventListener('click',()=>{si=Math.min(sizes.length-1,si+1);apply();toast('字号 '+sizes[si]+'px')});
@@ -588,15 +622,24 @@ function mountPage(){
     if(like&&slug){const stars=store.get('stars',[]);if(stars.includes(slug)){like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>'}like.addEventListener('click',()=>{let a=store.get('stars',[]);if(a.includes(slug)){a=a.filter(x=>x!==slug);like.classList.remove('liked');like.innerHTML='留一颗星 <b>☆</b>';toast('星星收了回去')}else{a.push(slug);like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>';toast('一颗星留在了这片梦里 ✦');burst(innerWidth/2,innerHeight/2)}store.set('stars',a)})}
     const tocLinks=$$('.toc a',main);
     if(tocLinks.length&&'IntersectionObserver' in window){
-      const heads=tocLinks.map(a=>$(a.getAttribute('href'),main)).filter(Boolean);
-      tocObserver=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)tocLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+en.target.id))}),{rootMargin:'-15% 0px -70% 0px'});
+      const heads=tocLinks.map(a=>{const h=a.getAttribute('href')||'';if(!h.startsWith('#'))return null;let id=h.slice(1);try{id=decodeURIComponent(id)}catch(e){}return document.getElementById(id)}).filter(Boolean);
+      tocObserver=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)tocLinks.forEach(a=>{const h=a.getAttribute('href')||'';let id=h.slice(1);try{id=decodeURIComponent(id)}catch(e){}a.classList.toggle('active',id===en.target.id)})}),{rootMargin:'-15% 0px -70% 0px'});
       heads.forEach(h=>tocObserver.observe(h));
     }
     if(slug){
       const mem=store.get('reading',{});
-      if(mem[slug]&&mem[slug]>600&&!location.hash){
+      if(mem[slug]&&mem[slug]>600&&!location.hash&&!$('#reading-resume',postBody)){
         const savedPos=mem[slug];
-        setTimeout(()=>{if(activePostSlug===slug&&confirm('上次读到这里，要继续吗？'))scrollTo({top:savedPos,behavior:'smooth'})},500);
+        const bar=document.createElement('div');
+        bar.id='reading-resume';bar.className='reading-resume';
+        bar.innerHTML='<span>上次已读到后文 · 要回到上次的位置吗？</span><div class="reading-resume-actions"><button type="button" data-resume="go">继续阅读</button><button type="button" data-resume="dismiss">从头开始</button></div>';
+        bar.addEventListener('click',e=>{
+          const act=e.target.closest('button')?.dataset.resume;if(!act)return;
+          if(act==='go')scrollTo({top:savedPos,behavior:reduced?'auto':'smooth'});
+          else{const next=store.get('reading',{});delete next[slug];store.set('reading',next)}
+          bar.remove();
+        });
+        postBody.prepend(bar);
       }
       activePostSlug=slug;
     }
@@ -668,7 +711,7 @@ function renderResults(){
 
 /* ---------- BGM player (continuous across pages via sessionStorage) ---------- */
 const audio=new Audio();audio.preload='none';
-let playlist=[],trackIndex=store.get('trackIndex',0),isPlaying=false,seeking=false;
+let playlist=[],trackIndex=store.get('trackIndex',0),isPlaying=false,seeking=false,pendingPlayTrack=null;
 const disc=$('#player-disc'),trackName=$('#track-name'),trackStatus=$('#track-status'),trackProgress=$('#track-progress'),trackList=$('#track-list');
 function fmt(s){if(!isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function savePlayerState(){
@@ -696,8 +739,8 @@ function togglePlay(){
 $('#btn-play')?.addEventListener('click',togglePlay);
 $('#btn-prev')?.addEventListener('click',()=>loadTrack(trackIndex-1,true));
 $('#btn-next')?.addEventListener('click',()=>loadTrack(trackIndex+1,true));
-$('#player-disc')?.addEventListener('click',()=>$('#player').classList.toggle('open'));
-$('#btn-list')?.addEventListener('click',()=>trackList.classList.toggle('open'));
+$('#player-disc')?.addEventListener('click',()=>{const open=$('#player').classList.toggle('open');$('#player-disc')?.setAttribute('aria-expanded',String(open))});
+$('#btn-list')?.addEventListener('click',()=>{const open=trackList.classList.toggle('open');$('#btn-list')?.setAttribute('aria-expanded',String(open))});
 $('#volume')?.addEventListener('input',e=>{audio.volume=+e.target.value;savePlayerState()});
 $('.player-timeline')?.addEventListener('click',e=>{
   if(!audio.duration)return;const r=e.currentTarget.getBoundingClientRect();
@@ -713,20 +756,23 @@ audio.addEventListener('timeupdate',()=>{
 audio.addEventListener('error',()=>{if(audio.src)trackStatus.textContent='音源加载失败，试试下一首'});
 setInterval(savePlayerState,4000);
 addEventListener('pagehide',savePlayerState);
+document.addEventListener('click',e=>{
+  const trigger=e.target.closest('[data-play-track]');if(!trigger)return;
+  const idx=Number(trigger.dataset.playTrack);
+  if(!playlist.length){pendingPlayTrack=idx;toast('正在载入深空声景……');return}
+  if(!playlist[idx]){toast('这段声景还在信号之外');return}
+  $('#player')?.classList.add('open');$('#player-disc')?.setAttribute('aria-expanded','true');loadTrack(idx,true);toast('接入深空声景 · 音乐可随时暂停',3200);
+});
 fetch('/Zzz/assets/audio/playlist.json').then(r=>r.json()).then(list=>{
   playlist=list;
   trackList.innerHTML=list.map((t,i)=>`<li data-i="${i}"><span>${t.title}</span></li>`).join('');
   $$('#track-list li').forEach(li=>li.addEventListener('click',()=>loadTrack(+li.dataset.i,true)));
   let saved=null;try{saved=JSON.parse(sessionStorage.getItem('lenszzz:player')||'null')}catch(e){}
-  if(saved){trackIndex=saved.index||0;audio.volume=saved.volume??.7;$('#volume').value=audio.volume;audio.loop=!!playlist[trackIndex]?.loop;audio.src=saved.src||playlist[trackIndex].src;audio.currentTime=saved.time||0;updateTrackUI();
+  if(pendingPlayTrack!==null&&playlist[pendingPlayTrack]){
+    const idx=pendingPlayTrack;pendingPlayTrack=null;$('#player')?.classList.add('open');$('#player-disc')?.setAttribute('aria-expanded','true');loadTrack(idx,true);toast('接入深空声景 · 音乐可随时暂停',3200);
+  }else if(saved){trackIndex=saved.index||0;audio.volume=saved.volume??.7;$('#volume').value=audio.volume;audio.loop=!!playlist[trackIndex]?.loop;audio.src=saved.src||playlist[trackIndex].src;audio.currentTime=saved.time||0;updateTrackUI();
     if(saved.playing){audio.play().catch(()=>{trackStatus.textContent='点击唱片，继续上次的梦'})}
   }else{audio.volume=.7;updateTrackUI()}
-  document.addEventListener('click',e=>{
-    const trigger=e.target.closest('[data-play-track]');if(!trigger)return;
-    const idx=Number(trigger.dataset.playTrack);
-    if(!playlist[idx]){toast('这段声景还在信号之外');return}
-    $('#player')?.classList.add('open');loadTrack(idx,true);toast('接入深空声景 · 音乐可随时暂停',3200);
-  });
 }).catch(()=>{if(trackStatus)trackStatus.textContent='播放列表加载失败'});
 
 /* ---------- terminal easter egg: triple click + commands ---------- */
@@ -821,12 +867,21 @@ function startEggScene(kind){
 
 /* ---------- ambient dust + cursor glow ---------- */
 if(!reduced){
-  const glow=$('.cursor-glow');let gx=0,gy=0,tx=0,ty=0;
-  addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY;glow.style.opacity=1},{passive:true});
-  (function moveGlow(){gx+=(tx-gx)*.08;gy+=(ty-gy)*.08;if(glow){glow.style.left=gx+'px';glow.style.top=gy+'px'}requestAnimationFrame(moveGlow)})();
+  const glow=$('.cursor-glow');let gx=innerWidth/2,gy=innerHeight/2,tx=gx,ty=gy,glowRaf=0;
+  function moveGlow(){
+    if(document.hidden||!glow){glowRaf=0;return}
+    gx+=(tx-gx)*.12;gy+=(ty-gy)*.12;
+    glow.style.transform=`translate3d(${gx.toFixed(1)}px,${gy.toFixed(1)}px,0) translate(-50%,-50%)`;
+    if(Math.abs(tx-gx)>.3||Math.abs(ty-gy)>.3)glowRaf=requestAnimationFrame(moveGlow);
+    else glowRaf=0;
+  }
+  if(glow){
+    addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY;glow.style.opacity=1;if(!glowRaf&&!document.hidden)glowRaf=requestAnimationFrame(moveGlow)},{passive:true});
+  }
   const cv=$('#dream-dust');
+  let dustRaf=0,startDust=null;
   if(cv){
-    const ctx=cv.getContext('2d',{alpha:true});let w=0,h=0,dots=[],mx=-1000,my=-1000,raf;
+    const ctx=cv.getContext('2d',{alpha:true});let w=0,h=0,dots=[],mx=-1000,my=-1000;
     function resize(){const d=Math.min(devicePixelRatio||1,1.5);w=cv.width=Math.floor(innerWidth*d);h=cv.height=Math.floor(innerHeight*d);cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);w=innerWidth;h=innerHeight;const n=Math.min(88,Math.floor(w/16));dots=Array.from({length:n},()=>({x:Math.random()*w,y:Math.random()*h,r:.35+Math.random()*1.25,vx:(Math.random()-.5)*.18,vy:-.035-Math.random()*.16,phase:Math.random()*6.28,o:.1+Math.random()*.35}))}
     resize();addEventListener('resize',resize,{passive:true});addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},{passive:true});
     function dust(t){
@@ -844,20 +899,28 @@ if(!reduced){
         }
         if(dist<145){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(mx,my);ctx.strokeStyle=`rgba(${theme},${(1-dist/145)*.23})`;ctx.lineWidth=.7;ctx.stroke()}
       }
-      raf=requestAnimationFrame(dust)
+      if(!document.hidden)dustRaf=requestAnimationFrame(dust);else dustRaf=0;
     }
-    raf=requestAnimationFrame(dust);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else raf=requestAnimationFrame(dust)});
+    startDust=()=>{if(!dustRaf&&!document.hidden)dustRaf=requestAnimationFrame(dust)};
+    startDust();
   }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(dustRaf);dustRaf=0;cancelAnimationFrame(glowRaf);glowRaf=0}else{startDust?.();if(glow&&!glowRaf&&(Math.abs(tx-gx)>.3||Math.abs(ty-gy)>.3))glowRaf=requestAnimationFrame(moveGlow)}});
   // A quiet custom cursor: only on fine-pointer devices; touch remains native.
   if(matchMedia('(pointer:fine)').matches){
     const core=document.createElement('i'),ring=document.createElement('i');core.className='cursor-core';ring.className='cursor-ring';document.body.classList.add('has-custom-cursor');document.body.append(core,ring);
-    let cx=-100,cy=-100,rx=-100,ry=-100,active=false;
-    addEventListener('pointermove',e=>{cx=e.clientX;cy=e.clientY;active=true;core.style.opacity=ring.style.opacity='1'},{passive:true});
+    let cx=-100,cy=-100,rx=-100,ry=-100,cRaf=0;
+    function cursor(){
+      if(document.hidden){cRaf=0;return}
+      rx+=(cx-rx)*.22;ry+=(cy-ry)*.22;
+      core.style.transform=`translate3d(${cx}px,${cy}px,0) translate(-50%,-50%)`;
+      ring.style.transform=`translate3d(${rx.toFixed(1)}px,${ry.toFixed(1)}px,0) translate(-50%,-50%)`;
+      if(Math.abs(cx-rx)>.25||Math.abs(cy-ry)>.25)cRaf=requestAnimationFrame(cursor);
+      else{rx=cx;ry=cy;ring.style.transform=`translate3d(${cx}px,${cy}px,0) translate(-50%,-50%)`;cRaf=0}
+    }
+    addEventListener('pointermove',e=>{cx=e.clientX;cy=e.clientY;if(rx<-50){rx=cx;ry=cy}core.style.opacity=ring.style.opacity='1';if(!cRaf&&!document.hidden)cRaf=requestAnimationFrame(cursor)},{passive:true});
     document.addEventListener('pointerover',e=>{if(e.target.closest('a,button,input,[role=button]'))ring.classList.add('hover');else ring.classList.remove('hover')});
     document.addEventListener('pointerdown',()=>ring.classList.add('down'));document.addEventListener('pointerup',()=>ring.classList.remove('down'));
-    (function cursor(){rx+=(cx-rx)*.22;ry+=(cy-ry)*.22;core.style.transform=`translate3d(${cx}px,${cy}px,0) translate(-50%,-50%)`;ring.style.transform=`translate3d(${rx}px,${ry}px,0) translate(-50%,-50%)`;requestAnimationFrame(cursor)})();
-    addEventListener('blur',()=>{active=false;core.style.opacity=ring.style.opacity='0'});
+    addEventListener('blur',()=>{core.style.opacity=ring.style.opacity='0';cancelAnimationFrame(cRaf);cRaf=0});
   }
   // Fine-grained card perspective, restrained to avoid motion overload.
   document.addEventListener('pointermove',e=>{
