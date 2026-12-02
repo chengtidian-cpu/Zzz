@@ -15,12 +15,13 @@
 <link rel="alternate" type="application/rss+xml" title="Lens Zzz 的小屋 RSS" href="/Zzz/feed.xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>@import url('/Zzz/assets/fonts/fonts.css');</style>
-<script>(function(){try{var r=localStorage.getItem('lenszzz:theme'),t=r?(r[0]==='"'?JSON.parse(r):r):null;if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#e8e3d8':'#0b0b0a';}catch(e){}})()</script>
+<script>(function(){try{var r=localStorage.getItem('lenszzz:theme'),t=r?(r[0]==='"'?JSON.parse(r):r):null;if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#e8e3d8':'#0b0b0a';}catch(e){}try{if(!sessionStorage.getItem('lenszzz:entered')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){document.documentElement.dataset.boot='loading';setTimeout(function(){if(document.documentElement.dataset.boot==='loading')document.documentElement.dataset.boot='entered'},2000)}}catch(e){}})()</script>
 <link rel="stylesheet" href="/Zzz/assets/css/main.css">
 
 </head>
 <body class="home-view" data-path="/">
 <a class="skip-link" href="#main">跳至主要内容</a>
+<div class="boot-curtain" id="site-boot-loader" aria-hidden="true"><div class="boot-blade boot-blade-top"></div><div class="boot-blade boot-blade-bot"></div><div class="boot-core"><div class="boot-seal"><svg viewBox="0 0 140 140" aria-hidden="true"><circle class="boot-ring-outer" cx="70" cy="70" r="55"/><circle class="boot-ring-inner" cx="70" cy="70" r="42"/></svg><span class="boot-z">Z</span></div><span class="boot-kicker">DREAM ARCHIVE // HYDRATING FRAGMENTS</span><div class="boot-rail"><i id="boot-rail-bar"></i></div><div class="boot-meta"><span id="boot-frame">SEQ 00 / 24</span><span id="boot-pct">012%</span></div><button type="button" class="boot-skip" id="boot-skip">跳过开场 ↗</button></div></div>
 <div class="noise" aria-hidden="true"></div>
 <div class="cursor-glow" aria-hidden="true"></div>
 <canvas id="dream-dust" aria-hidden="true"></canvas>
@@ -538,7 +539,7 @@
 <section class="home-section world-intro-home">
   <div class="world-teaser">
     <div class="world-teaser-art"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/05_near_vacuum_azure_wings.webp" alt="永夜深空中的幽蓝巨翼" loading="lazy"></div>
-    <div class="world-teaser-copy"><span class="section-no">05 / CANONICAL VISUAL ARCHIVE</span><h2>《昼之下》<br>设定档案</h2><p>从 K-7 的岩浆湖，到永夜区没有落下过的太阳。20 件统一视觉馆藏，连起《L-47》与《永夜下的花》里的公司、设施、星门与那株不属于公司的花。</p><div class="world-teaser-actions"><a class="btn-primary" href="/Zzz/worlds/" data-link>进入档案室 <span>↗</span></a><a href="/Zzz/worlds/k7-l47/" data-link>K-7 / L-47 →</a><a href="/Zzz/worlds/evernight/" data-link>永夜区 →</a></div></div>
+    <div class="world-teaser-copy"><span class="section-no">05 / CANONICAL VISUAL ARCHIVE</span><h2>《昼之下》<br>设定档案</h2><p>从 K-7 的岩浆湖，到永夜区没有落下过的太阳。20 件统一视觉馆藏，连起《L-47》与《永夜下的花》里的公司、设施、星门与那株不属于公司的花。</p><div class="world-teaser-actions"><a class="btn-primary" href="/Zzz/worlds/" data-link>进入档案室 <span>↗</span></a><a href="/Zzz/worlds/?pv=1" data-link>▶ 观看开场 PV</a><a href="/Zzz/worlds/k7-l47/" data-link>K-7 / L-47 →</a><a href="/Zzz/worlds/evernight/" data-link>永夜区 →</a></div></div>
   </div>
 </section></main>
 <footer class="site-footer">

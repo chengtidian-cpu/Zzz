@@ -34,6 +34,113 @@ const store = {
   get(k,f=null){try{const v=localStorage.getItem('lenszzz:'+k);return v===null?f:JSON.parse(v)}catch(e){return f}},
   set(k,v){try{localStorage.setItem('lenszzz:'+k,JSON.stringify(v))}catch(e){}}
 };
+
+/* ---------- Cold-boot archive entrance + Route Sync HUD + World loader ---------- */
+let bootTimer=0,bootSplitTimer=0;
+function runSiteBoot(forceReplay=false){
+  const root=document.documentElement;
+  if(!root)return;
+  if(reduced&&!forceReplay){delete root.dataset.boot;return}
+  if(document.body?.classList.contains('world-view')&&!forceReplay){delete root.dataset.boot;return}
+  let seen=false;
+  try{seen=!!sessionStorage.getItem('lenszzz:entered')}catch(e){}
+  if(seen&&!forceReplay){delete root.dataset.boot;return}
+  try{sessionStorage.setItem('lenszzz:entered','1')}catch(e){}
+
+  let curtain=$('#site-boot-loader');
+  if(!curtain&&document.body){
+    curtain=document.createElement('div');
+    curtain.id='site-boot-loader';
+    curtain.className='boot-curtain';
+    curtain.setAttribute('aria-hidden','true');
+    curtain.innerHTML=`
+      <div class="boot-blade boot-blade-top"></div>
+      <div class="boot-blade boot-blade-bot"></div>
+      <div class="boot-core">
+        <div class="boot-seal">
+          <svg viewBox="0 0 140 140" aria-hidden="true">
+            <circle class="boot-ring-outer" cx="70" cy="70" r="55"/>
+            <circle class="boot-ring-inner" cx="70" cy="70" r="42"/>
+          </svg>
+          <span class="boot-z">Z</span>
+        </div>
+        <span class="boot-kicker">DREAM ARCHIVE // HYDRATING FRAGMENTS</span>
+        <div class="boot-rail"><i id="boot-rail-bar"></i></div>
+        <div class="boot-meta"><span id="boot-frame">SEQ 00 / 24</span><span id="boot-pct">012%</span></div>
+        <button type="button" class="boot-skip" id="boot-skip">跳过开场 ↗</button>
+      </div>
+    `;
+    document.body.prepend(curtain);
+  }
+  if(!curtain)return;
+  clearTimeout(bootTimer);clearTimeout(bootSplitTimer);
+  root.dataset.boot='loading';
+  const bar=$('#boot-rail-bar',curtain),pctEl=$('#boot-pct',curtain),frameEl=$('#boot-frame',curtain);
+  const setBootProgress=(p)=>{
+    const clamped=Math.max(0.08,Math.min(1,p));
+    curtain.style.setProperty('--boot-p',clamped.toFixed(3));
+    if(bar)bar.style.transform=`scaleX(${clamped.toFixed(3)})`;
+    if(pctEl)pctEl.textContent=String(Math.round(clamped*100)).padStart(3,'0')+'%';
+    if(frameEl)frameEl.textContent=`SEQ ${String(Math.round(clamped*24)).padStart(2,'0')} / 24`;
+  };
+  let finished=false;
+  const finishBoot=()=>{
+    if(finished)return;finished=true;
+    clearTimeout(bootTimer);
+    setBootProgress(1);
+    root.dataset.boot='splitting';
+    bootSplitTimer=setTimeout(()=>{
+      if(root.dataset.boot==='splitting')root.dataset.boot='entered';
+    },680);
+  };
+  $('#boot-skip',curtain)?.addEventListener('click',finishBoot,{once:true});
+  setBootProgress(.18);
+  setTimeout(()=>{if(!finished)setBootProgress(.54)},160);
+  setTimeout(()=>{if(!finished)setBootProgress(.84)},460);
+  Promise.race([
+    Promise.all([document.fonts?.ready?.catch?.(()=>{}),new Promise(r=>setTimeout(r,780))]),
+    new Promise(r=>setTimeout(r,1080))
+  ]).then(finishBoot);
+  bootTimer=setTimeout(finishBoot,1150);
+}
+runSiteBoot(false);
+
+function ensureRouteSyncHud(label){
+  const wrap=$('.page-transition');
+  if(!wrap)return;
+  let hud=$('#route-sync-hud');
+  if(!hud){
+    hud=document.createElement('div');
+    hud.id='route-sync-hud';
+    hud.className='route-sync-hud';
+    hud.setAttribute('aria-hidden','true');
+    hud.innerHTML=`
+      <svg class="route-sync-reticle" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/></svg>
+      <div class="route-sync-copy"><small>SIGNAL TUNING // ROUTE SYNC</small><strong id="route-sync-target"></strong></div>
+    `;
+    document.body.appendChild(hud);
+  }
+  const target=$('#route-sync-target',hud);
+  if(target)target.textContent=label||'/';
+}
+
+let worldsLoadPromise=null;
+function mountWorldExperience(main){
+  if(!document.body?.classList.contains('world-view'))return;
+  if(window.LensWorlds){window.LensWorlds.mount(main);return}
+  if(!worldsLoadPromise){
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js').then(r=>{
+      if(!r.ok)throw new Error('worlds '+r.status);
+      return r.text();
+    }).then(code=>{
+      const s=document.createElement('script');
+      s.textContent=code;
+      document.head.appendChild(s);
+      if(!window.LensWorlds)try{(0,eval)(code)}catch(e){}
+    }).catch(()=>{worldsLoadPromise=null});
+  }
+  worldsLoadPromise.then(()=>window.LensWorlds?.mount(main)).catch(()=>{});
+}
 let commentsConfigPromise;
 async function mountComments(){
   const host=$('#giscus-thread');if(!host||host.dataset.giscusLoaded==='1')return;
@@ -437,7 +544,7 @@ async function navigate(url, push=true){
     navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving');
     location.href=dest.href;return;
   }
-  if(dest.pathname===currentPath){
+  if(dest.pathname===currentPath&&dest.search===location.search){
     navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving');
     closePalette();setMenu(false);setLanguageMenu(false);
     if(dest.hash){
@@ -448,6 +555,10 @@ async function navigate(url, push=true){
     }
     return;
   }
+  if(dest.pathname===currentPath&&dest.search==='?pv=1'&&window.LensWorlds){
+    window.LensWorlds.openPV();
+    return;
+  }
   if(push)scrollMemory.set(currentPath+location.search,window.scrollY);
   navController?.abort();
   const controller=typeof AbortController==='function'?new AbortController():null;
@@ -455,6 +566,7 @@ async function navigate(url, push=true){
   const seq=++navSeq;
   navigating=true;
   activePostSlug=null;postScrolled=false;
+  ensureRouteSyncHud(dest.pathname.replace(/^\/Zzz/,'')||'/');
   setRouteProgress('start',.24);
   const oldMain=$('#main');
   const useVT=!reduced&&typeof document.startViewTransition==='function';
@@ -779,6 +891,7 @@ function closeLightbox(){
 document.addEventListener('click',e=>{
   const img=e.target.closest('.story-image img, .world-bridge img');
   if(!img||img.closest('a'))return;
+  if(img.closest('.world-art-card')&&window.LensWorlds)return;
   e.preventDefault();
   openLightbox(img);
 });
@@ -967,7 +1080,7 @@ function mountPage(){
       activePostSlug=slug;
     }
   }
-  mountComments();mountContentWarning();mountContents();mountArtifactRoom(main);mount404Game(main);
+  mountComments();mountContentWarning();mountContents();mountArtifactRoom(main);mount404Game(main);mountWorldExperience(main);
   updateScrollMetrics();onScroll();
 }
 mountPage();
@@ -1186,9 +1299,11 @@ termTitle?.addEventListener('click',()=>{
 function pulseTitle(){termTitle.style.color='var(--danger)';setTimeout(()=>termTitle.style.color='',600)}
 const commands={
   help:()=>[
-    '// AVAILABLE: help, ls, ls posts, whoami, date, about, music, play, pause, next, theme, search, clear, dream, fish, zzz, compass, worlds, sudo',
+    '// AVAILABLE: help, ls, ls posts, whoami, date, about, music, play, pause, next, theme, search, clear, dream, fish, zzz, boot, pv, compass, worlds, sudo',
     '// TIP: 连点 SYSTEM.LOG 三次；页面里还有一些微小、可点击的东西。'
   ],
+  boot:()=>{runSiteBoot(true);return['// 正在重放进入序列……']},
+  pv:()=>{if(document.body?.classList.contains('world-view')&&window.LensWorlds){window.LensWorlds.openPV();return['// 正在放映《昼之下》开场 PV。']}navigate('/Zzz/worlds/?pv=1');return['// 正在前往设定集并放映开场 PV。']},
   ls:()=>['archive/   labels/   worlds/   compass/   about/   feed.xml   secret/   25-tracks/'],
   'ls posts':()=>D.posts.slice(0,10).map((p,i)=>String(i+1).padStart(2,'0')+'  '+p.date+'  '+p.title).concat(['// …共 '+D.posts.length+' 篇；输入 archive 查看全部']),
   whoami:()=>['guest —— 一名路过的造梦者。','// 你的星星：'+store.get('stars',[]).length+' 颗'],
