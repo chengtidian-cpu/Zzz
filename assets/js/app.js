@@ -129,7 +129,7 @@ function mountWorldExperience(main){
   if(!document.body?.classList.contains('world-view'))return;
   if(window.LensWorlds){window.LensWorlds.mount(main);return}
   if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202b').then(r=>{
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202c').then(r=>{
       if(!r.ok)throw new Error('worlds '+r.status);
       return r.text();
     }).then(code=>{
@@ -467,7 +467,7 @@ function onScroll(){
 addEventListener('scroll',()=>{if(activePostSlug&&!navigating)postScrolled=true;onScroll()},{passive:true});updateScrollMetrics();onScroll();
 
 function syncBodyLock(){
-  const locked=!!($('#content-warning.open')||$('#world-pv-overlay.open')||$('#world-specimen-modal.open')||drawer?.classList.contains('open')||lbState.open);
+  const locked=!!($('#content-warning.open')||$('#world-mg-overlay.open')||$('#world-specimen-modal.open')||drawer?.classList.contains('open')||lbState.open);
   document.body.style.overflow=locked?'hidden':'';
 }
 window.LensSyncBodyLock=syncBodyLock;
@@ -495,13 +495,13 @@ menuBtn?.addEventListener('click',()=>setMenu(!drawer.classList.contains('open')
 backdrop?.addEventListener('click',()=>setMenu(false));
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){
-    if($('#world-pv-overlay.open')||$('#world-specimen-modal.open'))return;
+    if($('#world-mg-overlay.open')||$('#world-specimen-modal.open'))return;
     if(closeLightbox())return;
     setMenu(false);closePalette();closeEgg();setLanguageMenu(false);
     return;
   }
   if(e.key==='Tab'){
-    if($('#world-pv-overlay.open'))trapFocusIn($('#world-pv-overlay'),e);
+    if($('#world-mg-overlay.open'))trapFocusIn($('#world-mg-overlay'),e);
     else if($('#world-specimen-modal.open'))trapFocusIn($('#world-specimen-modal'),e);
     else if($('#content-warning.open'))trapFocusIn($('#content-warning'),e);
     else if(lbState.open)trapFocusIn(lbEl,e);
@@ -549,7 +549,7 @@ function scrollToHash(hash){
 }
 async function navigate(url, push=true){
   clearTimeout(randomPostTimer);randomPostTimer=null;
-  window.LensWorlds?.closePV?.();
+  window.LensWorlds?.closeMG?.(true);
   window.LensWorlds?.closeSpecimen?.();
   closeLightbox();syncBodyLock();
   clearTimeout(routeTimer);document.body.classList.remove('arriving','route-fetching');
@@ -557,12 +557,6 @@ async function navigate(url, push=true){
   if(dest.origin!==location.origin||dest.pathname==='/Zzz/compass'||dest.pathname.startsWith('/Zzz/compass/')){
     navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching');
     location.href=dest.href;return;
-  }
-  if(dest.pathname===currentPath&&dest.search==='?pv=1'&&window.LensWorlds){
-    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching');
-    closePalette();setMenu(false);setLanguageMenu(false);
-    window.LensWorlds.openPV();
-    return;
   }
   if(dest.pathname===currentPath&&dest.search===location.search){
     navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching');
@@ -1324,11 +1318,11 @@ termTitle?.addEventListener('click',()=>{
 function pulseTitle(){termTitle.style.color='var(--danger)';setTimeout(()=>termTitle.style.color='',600)}
 const commands={
   help:()=>[
-    '// AVAILABLE: help, ls, ls posts, whoami, date, about, music, play, pause, next, theme, search, clear, dream, fish, zzz, boot, pv, compass, worlds, sudo',
+    '// AVAILABLE: help, ls, ls posts, whoami, date, about, music, play, pause, next, theme, search, clear, dream, fish, zzz, boot, mg, compass, worlds, sudo',
     '// TIP: 连点 SYSTEM.LOG 三次；页面里还有一些微小、可点击的东西。'
   ],
   boot:()=>{runSiteBoot(true);return['// 正在重放进入序列……']},
-  pv:()=>{if(document.body?.classList.contains('world-view')&&window.LensWorlds){window.LensWorlds.openPV();return['// 正在放映《昼之下》开场 PV。']}navigate('/Zzz/worlds/?pv=1');return['// 正在前往设定集并放映开场 PV。']},
+  mg:()=>{if(document.body?.classList.contains('world-view')&&window.LensWorlds){window.LensWorlds.openMG();return['// 正在重播《昼之下》开场 MG 动画。']}navigate('/Zzz/worlds/');return['// 正在进入《昼之下》设定档案。']},
   ls:()=>['archive/   labels/   worlds/   compass/   about/   feed.xml   secret/   25-tracks/'],
   'ls posts':()=>D.posts.slice(0,10).map((p,i)=>String(i+1).padStart(2,'0')+'  '+p.date+'  '+p.title).concat(['// …共 '+D.posts.length+' 篇；输入 archive 查看全部']),
   whoami:()=>['guest —— 一名路过的造梦者。','// 你的星星：'+store.get('stars',[]).length+' 颗'],
