@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IPFS介绍与使用 · Lens Zzz 的小屋</title>
+<meta name="description" content="IPFS 简介星际文件系统（InterPlanetary File System，缩写为 IPFS） 是一种旨在实现文件的分布式存储、共享和持久化的网络传输协议。它是一种内容可定址的对等超媒体分发协议。在 IPFS 网络中的节点构成了一个分布式文件系统。它是一个开源项目，自 2014 年开始由协议实验室（Protocol Labs）在开源社区的帮助下发展。其最初由 Juan Benet 设计。 历">
+<meta name="theme-color" content="#0b0b0a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="IPFS介绍与使用 · Lens Zzz 的小屋">
+<meta property="og:description" content="IPFS 简介星际文件系统（InterPlanetary File System，缩写为 IPFS） 是一种旨在实现文件的分布式存储、共享和持久化的网络传输协议。它是一种内容可定址的对等超媒体分发协议。在 IPFS 网络中的节点构成了一个分布式文件系统。它是一个开源项目，自 2014 年开始由协议实验室（Protocol Labs）在开源社区的帮助下发展。其最初由 Juan Benet 设计。 历">
+<meta property="og:image" content="/Zzz/assets/imported/5c3eal/images/IPFS_0.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/Zzz/assets/images/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Lens Zzz 的小屋 RSS" href="/Zzz/feed.xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>@import url('/Zzz/assets/fonts/fonts.css');</style>
+<link rel="stylesheet" href="/Zzz/assets/css/main.css">
+
+</head>
+<body class="post-view" data-path="/Zzz/posts/2024/09/30/ipfs-intro/">
+<a class="skip-link" href="#main">跳至主要内容</a>
+<div class="noise" aria-hidden="true"></div>
+<div class="cursor-glow" aria-hidden="true"></div>
+<canvas id="dream-dust" aria-hidden="true"></canvas>
+<div class="page-transition" aria-hidden="true"><span></span><span></span><span></span></div>
+<header class="site-header" id="site-header">
+  <a class="brand" href="/Zzz/" data-link aria-label="回到首页">
+    <span class="brand-mark">Z</span>
+    <span class="brand-text"><strong>LENS ZZZ</strong><small>梦的碎片，散落在尘世间</small></span>
+  </a>
+  <div class="header-actions">
+    <button class="icon-btn search-trigger" aria-label="搜索" title="搜索（Ctrl / Cmd + K）"><span>⌕</span><em>SEARCH</em></button>
+    <div class="language-wrap" id="language-wrap"><button class="icon-btn language-trigger" id="language-trigger" aria-label="翻译当前页面" aria-haspopup="menu" aria-expanded="false"><span>文A</span><em>LANG</em></button><div class="language-menu" id="language-menu" role="menu" hidden><div class="language-menu-head"><b>翻译当前页</b><small>GOOGLE TRANSLATE</small></div><div class="language-options"><button role="menuitem" data-translate-lang="en">English</button><button role="menuitem" data-translate-lang="ja">日本語</button><button role="menuitem" data-translate-lang="zh-TW">繁體中文</button><button role="menuitem" data-translate-lang="ko">한국어</button><button role="menuitem" data-translate-lang="es">Español</button><button role="menuitem" data-translate-lang="fr">Français</button><button role="menuitem" data-translate-lang="de">Deutsch</button><button role="menuitem" data-translate-lang="ru">Русский</button></div><small class="language-disclaimer">将在新标签页打开 Google 翻译。机器翻译仅供参考；服务方会接收页面网址与内容。</small></div></div>
+    <button class="icon-btn theme-toggle" aria-label="切换明暗" title="切换阅读光线"><span class="theme-icon">◐</span></button>
+    <button class="icon-btn menu-trigger" aria-label="菜单" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+<div class="reading-progress" aria-hidden="true"><i></i></div>
+<aside class="side-drawer" id="side-drawer" aria-hidden="true">
+  <div class="drawer-inner">
+    <div class="drawer-profile">
+      <img src="/Zzz/assets/images/zzz-7390670f.webp" alt="Lens Zzz 的头像" width="84" height="84">
+      <h2>Lens Zzz</h2>
+      <p>梦的碎片，散落在尘世间</p>
+      <span class="mono-note">SINCE 2021 · 40 FRAGMENTS</span>
+    </div>
+    <nav class="drawer-nav">
+      <a href="/Zzz/" data-link><i>01</i>首页 <span>HOME</span></a>
+      <a href="/Zzz/contents/" data-link><i>02</i>全文目录 <span>TABLE OF CONTENTS</span></a>
+      <a href="/Zzz/archive/" data-link><i>03</i>时间归档 <span>ARCHIVE</span></a>
+      <a href="/Zzz/labels/" data-link><i>04</i>标签索引 <span>LABELS</span></a>
+      <a href="/Zzz/about/" data-link><i>05</i>关于小屋 <span>ABOUT</span></a>
+      <a href="/Zzz/worlds/" data-link><i>06</i>《昼之下》设定集 <span>WORLD FILE</span></a>
+      <a href="/Zzz/compass/" data-link><i>07</i>秘径罗盘 <span>THE HIDDEN COMPASS</span></a>
+      <a href="/Zzz/feed.xml"><i>08</i>RSS 订阅 <span>↗ FEED</span></a>
+    </nav>
+    <div class="drawer-labels">
+      <h3>标签 / LABELS</h3>
+      <div><a href="/Zzz/labels/%E5%B0%8F%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>小份故事 <b>21</b></a><a href="/Zzz/labels/%E6%9D%82%E8%B0%88/" data-link>杂谈 <b>7</b></a><a href="/Zzz/labels/%E8%87%AA%E6%88%91%E8%A7%82%E5%AF%9F/" data-link>自我观察 <b>5</b></a><a href="/Zzz/labels/%E5%AE%9E%E9%AA%8C/" data-link>实验 <b>3</b></a><a href="/Zzz/labels/AIGC/" data-link>AIGC <b>1</b></a><a href="/Zzz/labels/%E4%B8%AD%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>中份故事 <b>3</b></a><a href="/Zzz/labels/%E6%88%BF%E9%97%B4%E9%87%8C%E7%9A%84%E5%AF%B9%E8%B0%88/" data-link>房间里的对谈 <b>1</b></a><a href="/Zzz/labels/%E6%94%BE%E6%98%A0%E5%AE%A4/" data-link>放映室 <b>1</b></a></div>
+    </div>
+    <div class="drawer-foot">
+      <p>© 2026 Lens Zzz</p>
+      <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客存档 ↗</a>
+    </div>
+  </div>
+</aside>
+<div class="drawer-backdrop"></div>
+<main id="main">
+<article class="post-page" data-slug="2024/09/30/ipfs-intro">
+  
+  <div class="post-hero"><div class="post-hero-img"><img src="/Zzz/assets/imported/5c3eal/images/IPFS_0.webp" alt=""></div><div class="post-hero-shade"></div></div>
+  <header class="post-header-new with-cover">
+    <div class="post-crumb"><a href="/Zzz/" data-link>首页</a><span>/</span><a href="/Zzz/archive/" data-link>归档</a><span>/</span><span>№ 01</span></div>
+    <div class="post-meta-big"><time datetime="2024-09-30T16:41:15+08:00">2024.09.30</time><span>3265 字</span><span>约 8 分钟</span></div>
+    <h1>IPFS介绍与使用</h1>
+    <div class="post-labels"><a href="/Zzz/labels/%E5%AE%9E%E9%AA%8C/" data-link>实验</a></div>
+    <div class="article-ai-note"><b>AI 参与说明</b><span>本站视觉与代码大量使用 AI 辅助；介意或忌讳 AI 内容者，请勿阅读。AI 生成内容可能有误，不构成事实依据或专业建议。</span></div>
+  </header>
+  <div class="post-layout">
+    <details class="toc" open><summary><h2>章节目录 / CONTENTS</h2><span class="toc-count">13</span></summary><ol><li><a href="#sec-0">IPFS 简介</a></li><li><a href="#sec-1">历史</a></li><li><a href="#sec-2">应用场景</a></li><li><a href="#sec-3">安装使用 IPFS</a></li><li><a href="#sec-4">安装包</a></li><li><a href="#sec-5">IPFS 浏览器扩展</a></li><li><a href="#sec-6">使用 ipfs-update 安装</a></li><li><a href="#sec-7">升级/降级 IPFS</a></li><li><a href="#sec-8">怎么上传下载文件？</a></li><li><a href="#sec-9">使用 IPFS 上传文件</a></li><li><a href="#sec-10">使用 IPFS 下载文件</a></li><li><a href="#sec-11">列出本地 IPFS 节点上的文件：</a></li><li><a href="#sec-12">资料相关：</a></li></ol></details>
+    <div class="post-main">
+      <div class="post-toolbar"><button id="font-decrease" title="减小字号">A−</button><button id="font-increase" title="增大字号">A＋</button><button id="focus-mode" title="专注阅读">专注</button><button id="copy-link" title="复制链接">复制链接</button></div>
+      <div class="post-body" id="post-body"><h2 id="sec-0">IPFS 简介</h2><p><strong>星际文件系统（InterPlanetary File System，缩写为 IPFS）</strong> 是一种旨在实现文件的分布式存储、共享和持久化的网络传输协议。它是一种内容可定址的对等超媒体分发协议。在 IPFS 网络中的节点构成了一个分布式文件系统。它是一个开源项目，自 2014 年开始由协议实验室（Protocol Labs）在开源社区的帮助下发展。其最初由 Juan Benet 设计。</p>
+<h3 id="sec-1">历史</h3><p>IPFS 的创始人 Juan Benet 在 2014 年首次提出了 IPFS 的概念。他的目标是开发一种新的互联网文件传输协议，旨在解决现有 HTTP 协议的局限性，如：</p>
+<ul>
+<li><strong>中心化问题：</strong> 传统的 HTTP 依赖中心化服务器存储文件，如果服务器宕机或受到攻击，文件将无法访问。</li>
+<li><strong>重复存储和带宽浪费：</strong> 同一个文件可能会被多次重复存储，导致存储浪费和带宽的浪费。</li>
+<li><strong>内容不可追溯：</strong> HTTP 协议下，文件的内容随时可以更改，且无法有效追溯文件的历史版本。</li>
+</ul>
+<p>IPFS 允许用户通过内容的哈希值（内容寻址）来访问文件，将文件存储分布在全球多个节点上。</p>
+<ul>
+<li><strong>2015 年：</strong> IPFS 作为一个开源协议正式发布。开始它被视为许多区块链项目的底层存储技术，但随着区块链技术的普及，IPFS 逐渐被当做 HTTP 的替代协议来对待。</li>
+<li><strong>2017 年 8 月：</strong> IPFS 在仅仅出售了 10% 的代币，就募集到 2.5 亿美金。</li>
+</ul>
+<h3 id="sec-2">应用场景</h3><ul>
+<li>去中心化应用</li>
+<li>数字资产存储</li>
+<li>内容分发网络（CDN）</li>
+</ul>
+<h3 id="sec-3">安装使用 IPFS</h3><h4 id="sec-4">安装包</h4><p>进入官方网站：<a href="https://docs.ipfs.tech/" rel="noopener" target="_blank">https://docs.ipfs.tech</a></p>
+<p><strong>Mac OS X 和 Linux</strong></p>
+<p>当你下载好安装包之后，解压并将 ipfs 的库文件拷贝到可执行的路径下，使用 install.sh 脚本进行安装：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/></pre></td><td class="code"><pre><span class="line">tar xvfz go-ipfs.tar.gz</span><br/><span class="line"><span class="built_in">cd</span> go-ipfs</span><br/><span class="line">./install.sh</span><br/></pre></td></tr></table></figure>
+<p>测试一下：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">ipfs <span class="built_in">help</span></span><br/></pre></td></tr></table></figure>
+<p><strong>Windows</strong></p>
+<p>在官网下载对应安装包, 点击安装包进行安装就可以了。</p>
+<h4 id="sec-5">IPFS 浏览器扩展</h4><p>IPFS Companion 是可用于 Chrome, Edge, Brave, Firefox 和 Opera 的网络浏览器插件。</p>
+<p>它可以让你在浏览器中与 IPFS 桌面和你安装的 IPFS 节点进行交互。它还为不支持 ipfs:// 的浏览器添加了支持。</p>
+<ul>
+<li>Firefox</li>
+<li>Chrome 插件页面</li>
+</ul>
+<h4 id="sec-6">使用 ipfs-update 安装</h4><p>你也可以通过通过 ipfs-update 安装进行安装 (ipfs-update 是一个命令行工具，用来安装与升级 ipfs 库文件)</p>
+<p>进入以下网址选择合适的版本下载: <a href="https://dist.ipfs.io/#ipfs-update" rel="noopener" target="_blank">https://dist.ipfs.io/#ipfs-update</a></p>
+<p>如果拥有 Go 环境（&gt;=1.8）, 可以通过命令来安装:</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">go get -u github.com/ipfs/ipfs-update</span><br/></pre></td></tr></table></figure>
+<p>安装完成 ipfs-update 后输入: <code>ipfs-update versions</code> 列出所有可以使用的可以下载的 ipfs 版本</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/></pre></td><td class="code"><pre><span class="line">$ ipfs-update versions</span><br/><span class="line">v0.3.2</span><br/><span class="line">v0.3.4</span><br/><span class="line">...</span><br/></pre></td></tr></table></figure>
+<p>输入：<code>ipfs-update install latest</code> 安装最新的可用版本：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/><span class="line">4</span><br/></pre></td><td class="code"><pre><span class="line">$ ipfs-update install latest</span><br/><span class="line">fetching go-ipfs version v0.4.7-rc1</span><br/><span class="line">...</span><br/><span class="line">Installation complete!</span><br/></pre></td></tr></table></figure>
+<h4 id="sec-7">升级/降级 IPFS</h4><p>可以通过使用 fs-repo-migrations 工具进行升级或者降级</p>
+<p><strong>使用 ipfs-update 升级</strong></p>
+<p>当你需要时安装最新、历史版本的时候，可以使用 <code>ipfs-update install</code> 这将会会下载并执行 fs-repo-migrations 升级版本</p>
+<p><strong>对于降级：</strong></p>
+<p><code>ipfs-update versions</code> 列出所有可用的 IPFS 版本</p>
+<p>选择你想降级到的版本，并运行以下命令：</p>
+<p><code>ipfs-update install 特定版本</code> 安装特定版本</p>
+<p>比如，如果你要降级到 v0.4.6 版本：</p>
+<p><code>ipfs-update install v0.4.6</code></p>
+<p><strong>如果 ipfs-update 不可用</strong></p>
+<p>如果无法使用 ipfs-update 工具，或者出现其他的问题，你可以手动下载并安装指定版本的 IPFS。</p>
+<p>你可以访问 IPFS 官方下载页面并找到你想要安装的 IPFS 版本：<br/><a href="https://dist.ipfs.tech/#go-ipfs" rel="noopener" target="_blank">https://dist.ipfs.tech/#go-ipfs</a></p>
+<p>下载好特定版本的安装包后，解压并将 ipfs 文件放到你的系统路径下，覆盖现有的 ipfs 文件就可以了。</p>
+<h3 id="sec-8">怎么上传下载文件？</h3><ol>
+<li><p>下载 IPFS 安装包 适用于你的操作系统安装，或者通过 ipfs-update 下载安装。</p>
+</li>
+<li><p>解压文件并安装 IPFS：</p>
+<ul>
+<li><strong>Mac OS/Linux:</strong><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/><span class="line">2</span><br/><span class="line">3</span><br/></pre></td><td class="code"><pre><span class="line">tar xvfz go-ipfs.tar.gz</span><br/><span class="line"><span class="built_in">cd</span> go-ipfs</span><br/><span class="line">./install.sh</span><br/></pre></td></tr></table></figure></li>
+<li><strong>Windows:</strong><br/>将 ipfs.exe 放到环境变量的路径中。</li>
+</ul>
+</li>
+<li><p>初始化 IPFS 节点：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">ipfs init</span><br/></pre></td></tr></table></figure>
+</li>
+<li><p>启动 IPFS 守护进程（daemon）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">ipfs daemon</span><br/></pre></td></tr></table></figure></li>
+</ol>
+<h4 id="sec-9">使用 IPFS 上传文件</h4><ol>
+<li><p><strong>上传文件：</strong></p>
+<p>可以使用以下命令将文件上传到 IPFS：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">ipfs add &lt;文件路径&gt;</span><br/></pre></td></tr></table></figure>
+<p>例如，上传名为 example.txt 的文件：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">ipfs add example.txt</span><br/></pre></td></tr></table></figure>
+</li>
+<li><p><strong>获取文件的 CID：</strong></p>
+<p>上传文件后，IPFS 会返回文件的 CID（内容标识符），例如：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">added QmTzQ1v3pDz… example.txt</span><br/></pre></td></tr></table></figure>
+<p>其中 QmTzQ1v3pDz… 就是文件的 CID，通过这个 CID，可以在 IPFS 网络中下载文件。</p>
+</li>
+<li><p><strong>通过 CID 访问文件：</strong> 你可以通过以下几种方式访问文件：</p>
+<ul>
+<li><p><strong>使用公共 IPFS 网关：</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">https://ipfs.io/ipfs/&lt; CID &gt;</span><br/></pre></td></tr></table></figure>
+<p>例如，文件 CID 为 QmTzQ1v3pDz…，就可以通过以下链接访问：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">https://ipfs.io/ipfs/QmTzQ1v3pDz…</span><br/></pre></td></tr></table></figure>
+</li>
+<li><p><strong>本地 IPFS 节点:</strong></p>
+<p>你也可以从本地 IPFS 节点获取文件。如果在本地运行了 IPFS 节点，你可以通过以下命令获取文件：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">ipfs <span class="built_in">cat</span> &lt; CID &gt;</span><br/></pre></td></tr></table></figure></li>
+</ul>
+</li>
+</ol>
+<h4 id="sec-10">使用 IPFS 下载文件</h4><p>要从 IPFS 下载文件，可以使用以下几种方法：</p>
+<ol>
+<li><p><strong>通过本地 IPFS 节点下载：</strong></p>
+<p>使用 IPFS 的 get 命令下载文件到本地目录：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">ipfs get &lt; CID &gt; -o &lt;保存的文件名&gt;</span><br/></pre></td></tr></table></figure>
+<p>例如，下载文件并保存为 downloaded_example.txt:</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">ipfs get QmTzQ1v3pDz… -o downloaded_example.txt</span><br/></pre></td></tr></table></figure>
+</li>
+<li><p><strong>通过 IPFS 网关下载：</strong></p>
+<p>如果没有运行本地 IPFS 节点，则可以使用公共 IPFS 网关来下载文件。通过访问像是这样的链接下载文件：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">https://ipfs.io/ipfs/&lt; CID &gt;</span><br/></pre></td></tr></table></figure>
+<p>你只需在浏览器中安装扩展，输入该链接，或者使用桌面程序，就可以下载文件啦。</p>
+</li>
+</ol>
+<h4 id="sec-11">列出本地 IPFS 节点上的文件：</h4><p>如果你想查看本地 IPFS 节点上存储的文件及其状态，可以使用以下命令：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br/></pre></td><td class="code"><pre><span class="line">ipfs files <span class="built_in">ls</span> </span><br/></pre></td></tr></table></figure>
+<p>更加具体的信息，可以在 IPFS 技术文档上查看</p>
+<h3 id="sec-12">资料相关：</h3><ul>
+<li>IPFS 官方论坛： <a href="https://discuss.ipfs.tech/" rel="noopener" target="_blank">https://discuss.ipfs.tech</a></li>
+<li>wiki 资料： <a href="https://www.wikiwand.com/zh-tw/articles/%E6%98%9F%E9%99%85%E6%96%87%E4%BB%B6%E7%B3%BB%E7%BB%9F" rel="noopener" target="_blank">https://www.wikiwand.com/zh-tw/articles/星际文件系统</a></li>
+<li>IPFS 中文技术文档: <a href="https://ipfs.netlify.app/" rel="noopener" target="_blank">https://ipfs.netlify.app/</a></li>
+<li>ips 官网： <a href="https://ipfs.tech/" rel="noopener" target="_blank">https://ipfs.tech/</a></li>
+</ul></div>
+      <div class="post-end"><span>· 完 ·</span><p>这一片梦的碎片，来自 2024 年。</p><div><button id="like-post">留一颗星 <b>☆</b></button><button id="share-post">分享这片梦</button></div></div>
+      
+      <section class="comments" id="comments"><div class="comments-heading"><div><span class="section-no">ARCHIVE / DISCUSSION</span><h2>回声与讨论</h2></div><span class="legacy-count">0 条迁移留言</span></div>
+      
+      <div class="comment-live"><div class="comment-live-head"><span>LEAVE A NEW TRACE</span><small>GITHUB DISCUSSIONS · GISCUS</small></div><div id="giscus-thread" class="giscus-thread" data-comment-path="/Zzz/posts/2024/09/30/ipfs-intro/"><div class="comments-setup"><span class="setup-signal">◉</span><div><b>新的讨论入口正在接入</b><p>历史留言已经归档。新评论会按文章分开保存，并在此公开显示。</p></div></div></div></div>
+    </section>
+      <nav class="post-pager">
+        <span></span>
+        <a href="/Zzz/posts/2024/12/29/blue-lotus/" data-link class="next"><small>更新的碎片 →</small><strong>蓝睡莲(Nymphaea nouchali var. caerulea)的使用体验</strong></a>
+      </nav>
+      <p class="original-link">本文迁移自 <a href="https://5c3eal.github.io/2024/09/30/IPFS%E4%BB%8B%E7%BB%8D%E4%B8%8E%E4%BD%BF%E7%94%A8/" target="_blank" rel="noopener">5c3eal.github.io 原文</a> · © 原作者</p>
+    </div>
+  </div>
+</article></main>
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <span class="footer-z">Z</span>
+      <div><p>梦的碎片，<br>散落在尘世间。</p><small class="footer-kaomoji">给路过的你留盏灯　( ˘͈ ᵕ ˘͈ )</small></div>
+    </div>
+    <div class="footer-terminal nb-terminal-widget">
+      <div class="nb-terminal-titlebar">
+        <span class="nb-dot nb-dot-red"></span><span class="nb-dot nb-dot-yellow"></span><span class="nb-dot nb-dot-green"></span>
+        <span class="nb-terminal-title" id="terminal-title">SYSTEM.LOG</span>
+        <span class="terminal-hint">三击有异响</span>
+      </div>
+      <div class="nb-terminal-body" id="terminal-body">
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 潮汐退去后留下的字迹，正在被重新拼写</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 有人在凌晨三点整理旧信，灯是暖的</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 一段未播完的录音，混着雨声继续着</p>
+        <div class="nb-terminal-input-line"><span class="nb-prompt">guest@blog:~$</span> <span class="nb-cursor-text">ls posts</span><span class="nb-cursor-blink">_</span></div>
+      </div>
+      <form class="terminal-form" id="terminal-form" autocomplete="off">
+        <label for="terminal-input">guest@blog:~$</label>
+        <input id="terminal-input" name="cmd" maxlength="80" placeholder="输入 help，试试看……" aria-label="终端命令">
+      </form>
+    </div>
+    <div class="footer-links">
+      <section class="footer-link-group">
+        <h3>站点 / ELSEWHERE</h3>
+        <a href="https://www.blogger.com/profile/18291312255693430676" target="_blank" rel="noopener">Blogger Profile ↗</a>
+        <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">Original Blogger ↗</a>
+        <a href="/Zzz/worlds/" data-link>《昼之下》设定档案 ↗</a>
+        <a href="/Zzz/compass/" data-link>The Hidden Compass ↗</a>
+        <a href="/Zzz/archive/" data-link>文章归档 →</a>
+      </section>
+      <section class="footer-link-group footer-friends">
+        <h3>友链 / FRIENDS</h3>
+        <a href="https://shouchen.blog/" target="_blank" rel="noopener">ShouChen ↗</a><a href="https://shiiruresena.blogspot.com/?m=1" target="_blank" rel="noopener">Resena ↗</a>
+      </section>
+    </div>
+  </div>
+  <div class="site-ai-note"><span>AI / TRANSPARENCY</span><p>本站视觉设计与代码大量使用 AI 辅助。若你介意或忌讳 AI 内容，请勿阅读。AI 生成内容可能有误，不构成事实依据或专业建议；文章原文的 AI 参与范围，以原文说明为准。</p><a href="/Zzz/about/" data-link>查看完整说明 ↗</a></div>
+  <div class="footer-bottom">
+    <span>© 2026 Lens Zzz · BUILT FROM DREAMS</span>
+    <span>静态档案 · <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客 ↗</a></span>
+    <button class="secret-trigger" aria-label="一粒微尘" title="一粒微尘">·</button>
+  </div>
+</footer>
+<div class="player" id="player" aria-label="背景音乐播放器">
+  <div class="player-panel" id="player-panel">
+    <div class="player-cover"><span>♫</span></div>
+    <div class="player-meta"><strong id="track-name">MINECRAFT · KEY</strong><small id="track-status">点击播放，让梦有声音</small></div>
+    <div class="player-timeline"><i id="track-progress"></i></div>
+    <div class="player-buttons">
+      <button id="btn-prev" aria-label="上一首">⏮</button>
+      <button id="btn-play" class="play-main" aria-label="播放或暂停">▶</button>
+      <button id="btn-next" aria-label="下一首">⏭</button>
+      <button id="btn-list" aria-label="曲目列表">☰</button>
+      <input id="volume" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="音量">
+    </div>
+    <ol class="track-list" id="track-list"></ol>
+  </div>
+  <button class="player-disc" id="player-disc" aria-label="展开播放器"><span>💿</span><b></b></button>
+</div>
+<div class="command-palette" id="command-palette" aria-hidden="true">
+  <div class="palette-backdrop"></div>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="palette-head"><span aria-hidden="true">⌕</span><input id="palette-input" type="search" aria-label="搜索文章标题、正文或标签" placeholder="搜索标题、正文、标签……" autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="palette-info" id="palette-info">输入关键词，穿越 40 片梦的碎片</div>
+    <div class="palette-results" id="palette-results"></div>
+    <div class="palette-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>/ 或 ⌘K 唤起</span></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="egg-overlay" id="egg-overlay" aria-hidden="true"><canvas id="egg-canvas"></canvas><div class="egg-message"><small>SIGNAL FROM ELSEWHERE</small><h2 id="egg-title">鱼儿不需要做梦</h2><p id="egg-text">你抬起了头。这一次，天空并不是空的。</p><button id="egg-close">回到房间</button></div></div>
+<script src="/Zzz/assets/js/data.js"></script>
+<script src="/Zzz/assets/js/app.js"></script>
+</body>
+</html>
