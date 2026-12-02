@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>永夜区档案 · Lens Zzz 的小屋</title>
+<meta name="description" content="永夜区、人造天球、天枢星门与红星一号拟态花的视觉设定。">
+<meta name="theme-color" content="#0b0b0a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="永夜区档案">
+<meta property="og:description" content="永夜区、人造天球、天枢星门与红星一号拟态花的视觉设定。">
+<meta property="og:image" content="assets/images/AVvXsEibQUEbUeKWao5iu2HnTxmKQmeLwniAZQC8-AunHyRN-K-cc0d65a3.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/Zzz/assets/images/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Lens Zzz 的小屋 RSS" href="/Zzz/feed.xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>@import url('/Zzz/assets/fonts/fonts.css');</style>
+<link rel="stylesheet" href="/Zzz/assets/css/main.css">
+
+</head>
+<body class="world-view" data-path="/Zzz/worlds/evernight/">
+<a class="skip-link" href="#main">跳至主要内容</a>
+<div class="noise" aria-hidden="true"></div>
+<div class="cursor-glow" aria-hidden="true"></div>
+<canvas id="dream-dust" aria-hidden="true"></canvas>
+<div class="page-transition" aria-hidden="true"><span></span><span></span><span></span></div>
+<header class="site-header" id="site-header">
+  <a class="brand" href="/Zzz/" data-link aria-label="回到首页">
+    <span class="brand-mark">Z</span>
+    <span class="brand-text"><strong>LENS ZZZ</strong><small>梦的碎片，散落在尘世间</small></span>
+  </a>
+  <div class="header-actions">
+    <button class="icon-btn search-trigger" aria-label="搜索" title="搜索（Ctrl / Cmd + K）"><span>⌕</span><em>SEARCH</em></button>
+    <div class="language-wrap" id="language-wrap"><button class="icon-btn language-trigger" id="language-trigger" aria-label="翻译当前页面" aria-haspopup="menu" aria-expanded="false"><span>文A</span><em>LANG</em></button><div class="language-menu" id="language-menu" role="menu" hidden><div class="language-menu-head"><b>翻译当前页</b><small>GOOGLE TRANSLATE</small></div><div class="language-options"><button role="menuitem" data-translate-lang="en">English</button><button role="menuitem" data-translate-lang="ja">日本語</button><button role="menuitem" data-translate-lang="zh-TW">繁體中文</button><button role="menuitem" data-translate-lang="ko">한국어</button><button role="menuitem" data-translate-lang="es">Español</button><button role="menuitem" data-translate-lang="fr">Français</button><button role="menuitem" data-translate-lang="de">Deutsch</button><button role="menuitem" data-translate-lang="ru">Русский</button></div><small class="language-disclaimer">将在新标签页打开 Google 翻译。机器翻译仅供参考；服务方会接收页面网址与内容。</small></div></div>
+    <button class="icon-btn theme-toggle" aria-label="切换明暗" title="切换阅读光线"><span class="theme-icon">◐</span></button>
+    <button class="icon-btn menu-trigger" aria-label="菜单" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+<div class="reading-progress" aria-hidden="true"><i></i></div>
+<aside class="side-drawer" id="side-drawer" aria-hidden="true">
+  <div class="drawer-inner">
+    <div class="drawer-profile">
+      <img src="/Zzz/assets/images/zzz-7390670f.webp" alt="Lens Zzz 的头像" width="84" height="84">
+      <h2>Lens Zzz</h2>
+      <p>梦的碎片，散落在尘世间</p>
+      <span class="mono-note">SINCE 2021 · 40 FRAGMENTS</span>
+    </div>
+    <nav class="drawer-nav">
+      <a href="/Zzz/" data-link><i>01</i>首页 <span>HOME</span></a>
+      <a href="/Zzz/contents/" data-link><i>02</i>全文目录 <span>TABLE OF CONTENTS</span></a>
+      <a href="/Zzz/archive/" data-link><i>03</i>时间归档 <span>ARCHIVE</span></a>
+      <a href="/Zzz/labels/" data-link><i>04</i>标签索引 <span>LABELS</span></a>
+      <a href="/Zzz/about/" data-link><i>05</i>关于小屋 <span>ABOUT</span></a>
+      <a href="/Zzz/worlds/" data-link><i>06</i>《昼之下》设定集 <span>WORLD FILE</span></a>
+      <a href="/Zzz/compass/" data-link><i>07</i>秘径罗盘 <span>THE HIDDEN COMPASS</span></a>
+      <a href="/Zzz/feed.xml"><i>08</i>RSS 订阅 <span>↗ FEED</span></a>
+    </nav>
+    <div class="drawer-labels">
+      <h3>标签 / LABELS</h3>
+      <div><a href="/Zzz/labels/%E5%B0%8F%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>小份故事 <b>21</b></a><a href="/Zzz/labels/%E6%9D%82%E8%B0%88/" data-link>杂谈 <b>7</b></a><a href="/Zzz/labels/%E8%87%AA%E6%88%91%E8%A7%82%E5%AF%9F/" data-link>自我观察 <b>5</b></a><a href="/Zzz/labels/%E5%AE%9E%E9%AA%8C/" data-link>实验 <b>3</b></a><a href="/Zzz/labels/AIGC/" data-link>AIGC <b>1</b></a><a href="/Zzz/labels/%E4%B8%AD%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>中份故事 <b>3</b></a><a href="/Zzz/labels/%E6%88%BF%E9%97%B4%E9%87%8C%E7%9A%84%E5%AF%B9%E8%B0%88/" data-link>房间里的对谈 <b>1</b></a><a href="/Zzz/labels/%E6%94%BE%E6%98%A0%E5%AE%A4/" data-link>放映室 <b>1</b></a></div>
+    </div>
+    <div class="drawer-foot">
+      <p>© 2026 Lens Zzz</p>
+      <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客存档 ↗</a>
+    </div>
+  </div>
+</aside>
+<div class="drawer-backdrop"></div>
+<main id="main"><section class="world-page-hero compact azure"><div class="world-hero-kicker">CASE FILE 02 · ETERNAL NIGHT / RECLAMATION ZONE 102</div><h1>永夜区 <em>✦</em></h1><p class="world-hero-deck">天空从不变暗。于是，人们把睡觉也变成了一门纪律。</p><div class="world-hero-meta"><a href="/Zzz/posts/2026/06/blog-post_21/" data-link>回到原文《永夜下的花》 ↗</a><a href="/Zzz/worlds/" data-link>总览：昼之下设定档案 ↗</a></div></section>
+<section class="world-essay-grid"><div><span class="section-no">GREENHOUSE / 12</span><h2>一朵花<br>不属于公司</h2></div><div><p>人造天球从恒星获取能量，把永夜区照成永不落下的白昼。第 102 复垦区的工人靠配给空气、蒸汽与工分活着；第三锅炉房与 12 号温室把这套秩序落在身体上。</p><p>红星一号拟态花在高能粒子脉冲抵达后开花。那阵信号来自遥远的 L-47，穿过天枢星门，最终在人工天空下显形。此处的设定索引仅整理原文明确写出的地点、机构与信号关联。</p></div></section>
+<div class="world-audio-call azure-audio"><div><span>FIELD AUDIO / 25</span><h3>让信号在永夜里循环</h3><p>点击启动深空环境声；音轨由全站播放器接管，可暂停、调音量或继续浏览。</p></div><button data-play-track="24">▶ 播放 Cyberhawk 声景</button><small>la luna e le stelle · <a href="https://archive.org/details/LiveCellarBarambientOmnispheres" target="_blank" rel="noopener">Internet Archive / CC0 1.0 ↗</a></small></div>
+<section class="world-art-section"><header><span class="section-no">01 / SKY &amp; SIGNAL</span><h2>天空、星门与巨翼</h2><p>《永夜下的花》把 L-47、天枢星门与人造天球写进同一条信号路径。</p></header><div class="world-art-grid"><article class="world-art-card" data-world-type="wonder">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/01_artificial_sky_sphere.webp" alt="人造天球" loading="lazy"><figcaption>ARCHIVE SCAN · WONDER</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">WONDER / CANONICAL</span><h3>人造天球</h3><p>永夜区悬于地平线之上的人工天空与集能设施。</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>返回原文《永夜下的花》 <b>↗</b></a></div>
+    </article><article class="world-art-card" data-world-type="wonder">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/02_tianshu_alpha_001_stargate.webp" alt="天枢 α-001 中继星门" loading="lazy"><figcaption>ARCHIVE SCAN · WONDER</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">WONDER / CANONICAL</span><h3>天枢 α-001 中继星门</h3><p>连接遥远星域与永夜区的信号中继节点。</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>返回原文《永夜下的花》 <b>↗</b></a></div>
+    </article><article class="world-art-card" data-world-type="wonder">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/03_l47_red_spot_umbilical.webp" alt="大红斑与 L-47 脐带光束" loading="lazy"><figcaption>ARCHIVE SCAN · WONDER</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">WONDER / CANONICAL</span><h3>大红斑与 L-47 脐带光束</h3><p>将 L-47 的波形与永夜区联系起来的视觉奇观。</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>返回原文《永夜下的花》 <b>↗</b></a></div>
+    </article><article class="world-art-card" data-world-type="wonder">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/04_k7_magma_chasm.webp" alt="K-7 地下岩浆海" loading="lazy"><figcaption>ARCHIVE SCAN · WONDER</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">WONDER / CANONICAL</span><h3>K-7 地下岩浆海</h3><p>K-7 工业倾倒区下方的高温地貌。</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>返回原文《永夜下的花》 <b>↗</b></a></div>
+    </article><article class="world-art-card" data-world-type="wonder">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/05_near_vacuum_azure_wings.webp" alt="近真空幽蓝巨翼" loading="lazy"><figcaption>ARCHIVE SCAN · WONDER</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">WONDER / CANONICAL</span><h3>近真空幽蓝巨翼</h3><p>红星一号在极高处展开的银白骨架与蓝色翼面。</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>返回原文《永夜下的花》 <b>↗</b></a></div>
+    </article></div></section>
+<section class="world-art-section"><header><span class="section-no">02 / BIOLOGY &amp; CONTROL</span><h2>被编号的生命</h2><p>研究所、资产优化搜寻队与红星一号：一个是被制度管理的植物档案，一个是无法被资产编号驯服的异常。</p></header><div class="world-art-grid"><article class="world-art-card" data-world-type="emblem">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/logos/01_tiangong_mining.webp" alt="天工矿业" loading="lazy"><figcaption>ARCHIVE SCAN · EMBLEM</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">EMBLEM / CANONICAL</span><h3>天工矿业</h3><p>永夜区的劳工机械、工分与供暖削减，都指向企业对生活资源的控制。</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>原文：永夜区 <b>↗</b></a></div>
+    </article><article class="world-art-card" data-world-type="emblem">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/logos/05_botanical_institute.webp" alt="第 12 号植物研究所" loading="lazy"><figcaption>ARCHIVE SCAN · EMBLEM</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">EMBLEM / CANONICAL</span><h3>第 12 号植物研究所</h3><p>林穗曾经任职的机构；故事中的植物异常与这段经历相连。</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>原文：永夜区 <b>↗</b></a></div>
+    </article><article class="world-art-card" data-world-type="emblem">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/logos/06_asset_optimization_unit.webp" alt="资产优化搜寻队" loading="lazy"><figcaption>ARCHIVE SCAN · EMBLEM</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">EMBLEM / CANONICAL</span><h3>资产优化搜寻队</h3><p>执行清理行动的组织标识；文章中以“资产优化临时法案”发出广播。</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>原文：永夜区 <b>↗</b></a></div>
+    </article><article class="world-art-card" data-world-type="poster">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/posters/05_botanical_institute.webp" alt="第 12 号植物研究所" loading="lazy"><figcaption>ARCHIVE SCAN · POSTER</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">POSTER / CANONICAL</span><h3>第 12 号植物研究所</h3><p>机构海报 · 植物档案</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>原文：永夜区 <b>↗</b></a></div>
+    </article><article class="world-art-card" data-world-type="poster">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/posters/06_asset_optimization_unit.webp" alt="资产优化搜寻队" loading="lazy"><figcaption>ARCHIVE SCAN · POSTER</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">POSTER / CANONICAL</span><h3>资产优化搜寻队</h3><p>机构海报 · 永夜区清理行动</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>原文：永夜区 <b>↗</b></a></div>
+    </article><article class="world-art-card" data-world-type="poster">
+      <figure class="story-image world-art-frame"><img src="/Zzz/assets/worlds/zhouzhixia/posters/09_red_star_mimetic_flower.webp" alt="红星一号拟态花" loading="lazy"><figcaption>ARCHIVE SCAN · POSTER</figcaption></figure>
+      <div class="world-art-info"><span class="world-art-index">POSTER / CANONICAL</span><h3>红星一号拟态花</h3><p>场景海报 · 永夜区的异常植物</p><a class="world-art-jump" href="/Zzz/posts/2026/06/blog-post_21/" data-link>原文：永夜区 <b>↗</b></a></div>
+    </article></div></section>
+<section class="world-next"><span>ORIGIN SIGNAL / L-47</span><p>那阵振翅声的源头，在另一篇故事里被称为前哨 L-47。</p><a href="/Zzz/worlds/k7-l47/" data-link>回到 K-7 / L-47 档案　→</a><a href="/Zzz/posts/2026/01/l-47/" data-link>阅读《L-47》</a></section></main>
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <span class="footer-z">Z</span>
+      <div><p>梦的碎片，<br>散落在尘世间。</p><small class="footer-kaomoji">给路过的你留盏灯　( ˘͈ ᵕ ˘͈ )</small></div>
+    </div>
+    <div class="footer-terminal nb-terminal-widget">
+      <div class="nb-terminal-titlebar">
+        <span class="nb-dot nb-dot-red"></span><span class="nb-dot nb-dot-yellow"></span><span class="nb-dot nb-dot-green"></span>
+        <span class="nb-terminal-title" id="terminal-title">SYSTEM.LOG</span>
+        <span class="terminal-hint">三击有异响</span>
+      </div>
+      <div class="nb-terminal-body" id="terminal-body">
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 潮汐退去后留下的字迹，正在被重新拼写</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 有人在凌晨三点整理旧信，灯是暖的</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 一段未播完的录音，混着雨声继续着</p>
+        <div class="nb-terminal-input-line"><span class="nb-prompt">guest@blog:~$</span> <span class="nb-cursor-text">ls posts</span><span class="nb-cursor-blink">_</span></div>
+      </div>
+      <form class="terminal-form" id="terminal-form" autocomplete="off">
+        <label for="terminal-input">guest@blog:~$</label>
+        <input id="terminal-input" name="cmd" maxlength="80" placeholder="输入 help，试试看……" aria-label="终端命令">
+      </form>
+    </div>
+    <div class="footer-links">
+      <section class="footer-link-group">
+        <h3>站点 / ELSEWHERE</h3>
+        <a href="https://www.blogger.com/profile/18291312255693430676" target="_blank" rel="noopener">Blogger Profile ↗</a>
+        <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">Original Blogger ↗</a>
+        <a href="/Zzz/worlds/" data-link>《昼之下》设定档案 ↗</a>
+        <a href="/Zzz/compass/" data-link>The Hidden Compass ↗</a>
+        <a href="/Zzz/archive/" data-link>文章归档 →</a>
+      </section>
+      <section class="footer-link-group footer-friends">
+        <h3>友链 / FRIENDS</h3>
+        <a href="https://shouchen.blog/" target="_blank" rel="noopener">ShouChen ↗</a><a href="https://shiiruresena.blogspot.com/?m=1" target="_blank" rel="noopener">Resena ↗</a>
+      </section>
+    </div>
+  </div>
+  <div class="site-ai-note"><span>AI / TRANSPARENCY</span><p>本站视觉设计与代码大量使用 AI 辅助。若你介意或忌讳 AI 内容，请勿阅读。AI 生成内容可能有误，不构成事实依据或专业建议；文章原文的 AI 参与范围，以原文说明为准。</p><a href="/Zzz/about/" data-link>查看完整说明 ↗</a></div>
+  <div class="footer-bottom">
+    <span>© 2026 Lens Zzz · BUILT FROM DREAMS</span>
+    <span>静态档案 · <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客 ↗</a></span>
+    <button class="secret-trigger" aria-label="一粒微尘" title="一粒微尘">·</button>
+  </div>
+</footer>
+<div class="player" id="player" aria-label="背景音乐播放器">
+  <div class="player-panel" id="player-panel">
+    <div class="player-cover"><span>♫</span></div>
+    <div class="player-meta"><strong id="track-name">MINECRAFT · KEY</strong><small id="track-status">点击播放，让梦有声音</small></div>
+    <div class="player-timeline"><i id="track-progress"></i></div>
+    <div class="player-buttons">
+      <button id="btn-prev" aria-label="上一首">⏮</button>
+      <button id="btn-play" class="play-main" aria-label="播放或暂停">▶</button>
+      <button id="btn-next" aria-label="下一首">⏭</button>
+      <button id="btn-list" aria-label="曲目列表">☰</button>
+      <input id="volume" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="音量">
+    </div>
+    <ol class="track-list" id="track-list"></ol>
+  </div>
+  <button class="player-disc" id="player-disc" aria-label="展开播放器"><span>💿</span><b></b></button>
+</div>
+<div class="command-palette" id="command-palette" aria-hidden="true">
+  <div class="palette-backdrop"></div>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="palette-head"><span aria-hidden="true">⌕</span><input id="palette-input" type="search" aria-label="搜索文章标题、正文或标签" placeholder="搜索标题、正文、标签……" autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="palette-info" id="palette-info">输入关键词，穿越 40 片梦的碎片</div>
+    <div class="palette-results" id="palette-results"></div>
+    <div class="palette-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>/ 或 ⌘K 唤起</span></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="egg-overlay" id="egg-overlay" aria-hidden="true"><canvas id="egg-canvas"></canvas><div class="egg-message"><small>SIGNAL FROM ELSEWHERE</small><h2 id="egg-title">鱼儿不需要做梦</h2><p id="egg-text">你抬起了头。这一次，天空并不是空的。</p><button id="egg-close">回到房间</button></div></div>
+<script src="/Zzz/assets/js/data.js"></script>
+<script src="/Zzz/assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>一起玩捉迷藏吧 · Lens Zzz 的小屋</title>
+<meta name="description" content="黑暗房间里，时钟不停转动着，转动的时候像是榨汁机底部的搅拌的刀片一样，在一片粘稠的绿色液体中搅拌着，那些绿色的液体一点一点的滴到地上。 房间里没有风，窗户被关了起来。 咯吱。咯吱。 闷闷的声音，时钟每走一圈，底下的绿水就翻上来一次。挂着细丝，扯得很长，最后绷不住断开。 吧嗒，滴在木地板上。 地板早泡发了，踩一脚，水就顺着鞋底的纹路往上爬。 水面一层一层往外漾…">
+<meta name="theme-color" content="#0b0b0a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="一起玩捉迷藏吧 · Lens Zzz 的小屋">
+<meta property="og:description" content="黑暗房间里，时钟不停转动着，转动的时候像是榨汁机底部的搅拌的刀片一样，在一片粘稠的绿色液体中搅拌着，那些绿色的液体一点一点的滴到地上。 房间里没有风，窗户被关了起来。 咯吱。咯吱。 闷闷的声音，时钟每走一圈，底下的绿水就翻上来一次。挂着细丝，扯得很长，最后绷不住断开。 吧嗒，滴在木地板上。 地板早泡发了，踩一脚，水就顺着鞋底的纹路往上爬。 水面一层一层往外漾…">
+<meta property="og:image" content="/Zzz/assets/images/AVvXsEhEyog1dLmVc-9ajvWhVO8UD76oO-1r-3H3bgZKHlRT5e-d7cc8186.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/Zzz/assets/images/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Lens Zzz 的小屋 RSS" href="/Zzz/feed.xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>@import url('/Zzz/assets/fonts/fonts.css');</style>
+<link rel="stylesheet" href="/Zzz/assets/css/main.css">
+
+</head>
+<body class="post-view" data-path="/Zzz/posts/2026/07/blog-post/">
+<a class="skip-link" href="#main">跳至主要内容</a>
+<div class="noise" aria-hidden="true"></div>
+<div class="cursor-glow" aria-hidden="true"></div>
+<canvas id="dream-dust" aria-hidden="true"></canvas>
+<div class="page-transition" aria-hidden="true"><span></span><span></span><span></span></div>
+<header class="site-header" id="site-header">
+  <a class="brand" href="/Zzz/" data-link aria-label="回到首页">
+    <span class="brand-mark">Z</span>
+    <span class="brand-text"><strong>LENS ZZZ</strong><small>梦的碎片，散落在尘世间</small></span>
+  </a>
+  <div class="header-actions">
+    <button class="icon-btn search-trigger" aria-label="搜索" title="搜索（Ctrl / Cmd + K）"><span>⌕</span><em>SEARCH</em></button>
+    <div class="language-wrap" id="language-wrap"><button class="icon-btn language-trigger" id="language-trigger" aria-label="翻译当前页面" aria-haspopup="menu" aria-expanded="false"><span>文A</span><em>LANG</em></button><div class="language-menu" id="language-menu" role="menu" hidden><div class="language-menu-head"><b>翻译当前页</b><small>GOOGLE TRANSLATE</small></div><div class="language-options"><button role="menuitem" data-translate-lang="en">English</button><button role="menuitem" data-translate-lang="ja">日本語</button><button role="menuitem" data-translate-lang="zh-TW">繁體中文</button><button role="menuitem" data-translate-lang="ko">한국어</button><button role="menuitem" data-translate-lang="es">Español</button><button role="menuitem" data-translate-lang="fr">Français</button><button role="menuitem" data-translate-lang="de">Deutsch</button><button role="menuitem" data-translate-lang="ru">Русский</button></div><small class="language-disclaimer">将在新标签页打开 Google 翻译。机器翻译仅供参考；服务方会接收页面网址与内容。</small></div></div>
+    <button class="icon-btn theme-toggle" aria-label="切换明暗" title="切换阅读光线"><span class="theme-icon">◐</span></button>
+    <button class="icon-btn menu-trigger" aria-label="菜单" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+<div class="reading-progress" aria-hidden="true"><i></i></div>
+<aside class="side-drawer" id="side-drawer" aria-hidden="true">
+  <div class="drawer-inner">
+    <div class="drawer-profile">
+      <img src="/Zzz/assets/images/zzz-7390670f.webp" alt="Lens Zzz 的头像" width="84" height="84">
+      <h2>Lens Zzz</h2>
+      <p>梦的碎片，散落在尘世间</p>
+      <span class="mono-note">SINCE 2021 · 40 FRAGMENTS</span>
+    </div>
+    <nav class="drawer-nav">
+      <a href="/Zzz/" data-link><i>01</i>首页 <span>HOME</span></a>
+      <a href="/Zzz/contents/" data-link><i>02</i>全文目录 <span>TABLE OF CONTENTS</span></a>
+      <a href="/Zzz/archive/" data-link><i>03</i>时间归档 <span>ARCHIVE</span></a>
+      <a href="/Zzz/labels/" data-link><i>04</i>标签索引 <span>LABELS</span></a>
+      <a href="/Zzz/about/" data-link><i>05</i>关于小屋 <span>ABOUT</span></a>
+      <a href="/Zzz/worlds/" data-link><i>06</i>《昼之下》设定集 <span>WORLD FILE</span></a>
+      <a href="/Zzz/compass/" data-link><i>07</i>秘径罗盘 <span>THE HIDDEN COMPASS</span></a>
+      <a href="/Zzz/feed.xml"><i>08</i>RSS 订阅 <span>↗ FEED</span></a>
+    </nav>
+    <div class="drawer-labels">
+      <h3>标签 / LABELS</h3>
+      <div><a href="/Zzz/labels/%E5%B0%8F%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>小份故事 <b>21</b></a><a href="/Zzz/labels/%E6%9D%82%E8%B0%88/" data-link>杂谈 <b>7</b></a><a href="/Zzz/labels/%E8%87%AA%E6%88%91%E8%A7%82%E5%AF%9F/" data-link>自我观察 <b>5</b></a><a href="/Zzz/labels/%E5%AE%9E%E9%AA%8C/" data-link>实验 <b>3</b></a><a href="/Zzz/labels/AIGC/" data-link>AIGC <b>1</b></a><a href="/Zzz/labels/%E4%B8%AD%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>中份故事 <b>3</b></a><a href="/Zzz/labels/%E6%88%BF%E9%97%B4%E9%87%8C%E7%9A%84%E5%AF%B9%E8%B0%88/" data-link>房间里的对谈 <b>1</b></a><a href="/Zzz/labels/%E6%94%BE%E6%98%A0%E5%AE%A4/" data-link>放映室 <b>1</b></a></div>
+    </div>
+    <div class="drawer-foot">
+      <p>© 2026 Lens Zzz</p>
+      <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客存档 ↗</a>
+    </div>
+  </div>
+</aside>
+<div class="drawer-backdrop"></div>
+<main id="main">
+<article class="post-page" data-slug="2026/07/blog-post">
+  <div class="content-warning" id="content-warning" role="dialog" aria-modal="true" aria-labelledby="warning-title" data-warning-key="2026/07/blog-post"><div class="warning-card"><span class="warning-code">CONTENT GATE / 敏感主题</span><h2 id="warning-title">血腥与身体恐怖提示</h2><p class="warning-copy">本文包含血腥、黏液与身体恐怖意象。</p><ul><li>血腥意象</li><li>身体恐怖</li></ul><label class="warning-consent"><input id="warning-consent" type="checkbox"><span>我已阅读提示，并自行决定是否继续。</span></label><div class="warning-actions"><button id="warning-continue" disabled>了解并继续 ↗</button><button id="warning-exit">先离开这篇文章</button></div><small>这只是内容提示，不是医疗建议。若阅读使你不适，请关闭页面并照顾好自己。</small></div></div>
+  <div class="post-hero"><div class="post-hero-img"><img src="/Zzz/assets/images/AVvXsEhEyog1dLmVc-9ajvWhVO8UD76oO-1r-3H3bgZKHlRT5e-d7cc8186.webp" alt=""></div><div class="post-hero-shade"></div></div>
+  <header class="post-header-new with-cover">
+    <div class="post-crumb"><a href="/Zzz/" data-link>首页</a><span>/</span><a href="/Zzz/archive/" data-link>归档</a><span>/</span><span>№ 32</span></div>
+    <div class="post-meta-big"><time datetime="2026-07-26T18:26:02.124+08:00">2026.07.26</time><span>4141 字</span><span>约 9 分钟</span><span class="post-warning-badge">⚠ 敏感主题</span></div>
+    <h1>一起玩捉迷藏吧</h1>
+    <div class="post-labels"><a href="/Zzz/labels/%E5%B0%8F%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>小份故事</a></div>
+    <div class="article-ai-note"><b>AI 参与说明</b><span>本站视觉与代码大量使用 AI 辅助；介意或忌讳 AI 内容者，请勿阅读。AI 生成内容可能有误，不构成事实依据或专业建议。</span></div>
+  </header>
+  <div class="post-layout">
+    <details class="toc" open><summary><h2>阅读目录 / CONTENTS</h2><span class="toc-count">03</span></summary><ol><li><a href="#reading-node-1">阅读节点 01</a></li><li><a href="#reading-node-2">阅读节点 02</a></li><li><a href="#reading-node-3">阅读节点 03</a></li></ol></details>
+    <div class="post-main">
+      <div class="post-toolbar"><button id="font-decrease" title="减小字号">A−</button><button id="font-increase" title="增大字号">A＋</button><button id="focus-mode" title="专注阅读">专注</button><button id="copy-link" title="复制链接">复制链接</button></div>
+      <div class="post-body" id="post-body"><figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEhEyog1dLmVc-9ajvWhVO8UD76oO-1r-3H3bgZKHlRT5e-d7cc8186.webp"/></figure>
+<p><span aria-hidden="true" class="toc-anchor" id="reading-node-1"></span>黑暗房间里，时钟不停转动着，转动的时候像是榨汁机底部的搅拌的刀片一样，在一片粘稠的绿色液体中搅拌着，那些绿色的液体一点一点的滴到地上。</p>
+<p>房间里没有风，窗户被关了起来。</p>
+<p>咯吱。咯吱。</p>
+<p>闷闷的声音，时钟每走一圈，底下的绿水就翻上来一次。挂着细丝，扯得很长，最后绷不住断开。</p>
+<p>吧嗒，滴在木地板上。</p>
+<p>地板早泡发了，踩一脚，水就顺着鞋底的纹路往上爬。</p>
+<p>水面一层一层往外漾。空气里一股薄荷味，还混着点发霉的牙膏味。</p>
+<p>真脏啊……不过绿色的液体也很清新，我拿了一个小小的杯子接了一些液体，或许是让时钟的液体有所盛放了，这些绿色的液体就停止了流动。</p>
+<p>杯子是个小瓷杯。我蹲在下边接水，水装了一半，绿水在杯底结了一层浅浅的薄膜。</p>
+<p>突然，时钟里发出一声沉闷的“嗒”。</p>
+<p>它不滴水了。</p>
+<p>它可能觉得杯子装满了，就不闹腾了。</p>
+<p>我站起来踮起自己的脚尖，想要把时钟往回拨动一些，这样子时间就可以倒流了，刚刚时间实在是过得太快了，在不知不觉中过去了很多很多的时间，而这些时间我都没有印象。</p>
+<p>不记得刚才干了什么。脑子里的时间少了一截。缺口的地方是锯齿状的。</p>
+<p>我很想把那根黑色的短指针抠住，往左边拽。然后一圈一圈倒回去。</p>
+<p>想把那些不见的时间掏出来。</p>
+<p>很可惜呢……我要把时钟往回拨动一些，可是时钟太高了，我够不到它，它实在太高，也太大了，我在它的面前小小的，实在是无法够到，没有办法把这么巨大的时钟上的时针往回拨动了。</p>
+<p>时钟挂在墙上，没有借力的地方。我伸直了手臂，手指尖在半空抓了两下。</p>
+<p>摸到的全是空气。隔壁搬木凳子都不管用。</p>
+<p>我最多只能够到巨大柜子第二个抽屉那么高。就算摔下来，也只会踩一脚黏糊糊的绿水。</p>
+<p>所以……我在不知不觉中已经完全错过了这些时间。</p>
+<p>找不回来了。</p>
+<p>算了吧。我把手臂放下。脚底下的绿水怎么也干不掉，只能用抹布擦干净。</p>
+<p>指针还在一分一秒的向前走着，我只能接受这个事实了。</p>
+<p>好在时间现在过的比刚刚慢了许多许多，不像是刚刚那样那么快了。我警惕的看着它，说实话很怕它忽然又变得很快很快，然后从上面又滴下来点液体把地板给弄脏。</p>
+<p>我拉过一把长短腿的矮木椅。坐下。眼睛死死盯着那个巨大的圆盘。只要我看着，它就不敢乱跑。</p>
+<p>搭搭搭……它走着，速度很慢，也没有什么变化，这让我松了一口气。</p>
+<p>敲击声很单调。搭。搭。搭。没有起伏。肩膀上的肉稍微松下来一点。</p>
+<p>太好了，要是又变得那么快可就太糟糕了。但我知道只是现在自己盯着它，所以它才走的这么这么的慢。</p>
+<p>它总是这样子，不知道是因为害羞还是因为什么，总之它可机灵着，只会在我不注意它的时候走的超级超级快，然后在哪里流下很多很多麻烦的液体。</p>
+<p>它背上长着眼睛。只要我把头转过去看一眼黑漆漆的窗户，或者低头弄一下衣服，它就会偷偷跑得飞快。等我回过头，地上肯定又是一滩绿水。必须盯着。</p>
+<p>余光扫到桌子边上的旧鱼缸。</p>
+<p>水面漂着两片发黑的干树叶，死活沉不下底。里面有两条鱼。</p>
+<p>一条红色的，头上没有眼睛，原本长眼睛的地方只有两个凹进去的小坑。</p>
+<p>一条白色的，从来不往前游，一直倒着游。尾巴在前面摆，身体直愣愣地往后退。</p>
+<p>我从小塑料瓶里捏出两个揉紧的报纸团。黑黑的。</p>
+<p>丢进水里。</p>
+<p>啪嗒。</p>
+<p>无眼红鱼游过来，一口吞掉，肚皮鼓了一下，又缩回去。</p>
+<p>白鱼倒着游到玻璃边，没牙的嘴巴贴着玻璃一闭一合。</p>
+<p>我伸出食指敲玻璃。叮。叮。</p>
+<p>靠着发凉的墙，我小声哼：</p>
+<p>“小鱼小鱼游呀游，<br/>头上长个小木头。<br/>木头底下落绿水，<br/>接了一杯喝下去，<br/>舌头变成小木头……”</p>
+<p>时钟很配合地“咯吱”响了一声。</p>
+<p>杯子里的液体很粘稠，我喝了一口……好苦，比正常泡的茶叶苦多了。</p>
+<p>那层膜被嘴唇弄破。液体包裹住舌头。舌头当场发麻。</p>
+<p>嘴里像是塞了一大块干透的硬树皮。</p>
+<p>水咽下去，喉咙立刻收紧。</p>
+<p>我随手把从杯子放在木桌子上，然后坐在了板凳上。</p>
+<p>瓷杯碰木头，声音发闷。</p>
+<p>面前有一本日记，和一只笔，按理说已经到了要写日记的时间了，可我并不想要写，为什么呢？为什么不想要写日记呢？明明写日记是一个很好的习惯，可以记录了今天发生什么。我打开它翻了几页，就把它合上了，说到底还是因为不知道要记录什么好……如果只是将今天发生了什么记下来，那日记每一页都会变得差不多的。</p>
+<p>纸发摸着很粗糙。天天写“天花板上有个黑点”、“时钟漏水了”。</p>
+<p>字迹挤在一起，都是死掉的虫子。</p>
+<p>写多了纸会发霉，边缘变硬，会把手划出血口子。</p>
+<p>我可不想要那样子。而且……也不想要自己的日记哪一天被住在这里的邻居给看见。这里可是有小偷的，万一看见了，让人感觉就很不舒服。</p>
+<p>隔壁的人走路没有声音。他穿软底布鞋。走过楼道，一点灰尘都踩不响。</p>
+<p>他要是半夜溜进来，把日记本撕成碎片当饼干吃掉。到时候他在楼道里走，肚子里就会一直念我写过的字。想起来脖子后边就发冷……那可太糟糕了。</p>
+<p>把日记本推到桌角。</p>
+<p>咚咚咚，有人敲门来了。</p>
+<p>这声音干净。肯定不是风吹的，风是没有指关节的。</p>
+<p>我知道那是谁来了，是我的朋友吧……我们一起走下了楼，我们要到一个乐园里。</p>
+<p>拉开门，楼道里黑着。她站在台阶上。她伸手拉我。</p>
+<p>我们一前一后往下走，楼梯长像是得走不完。</p>
+<p>台阶高低不平。</p>
+<p>墙上的灰色光斑一晃一晃，像是沉在水底似的。</p>
+<p>低下头，盯着脚尖，一步一步踩：</p>
+<p>“小老头，下楼梯，<br/>踩到一块烂面包。<br/>面包里，有只脚，<br/>拉住老头往下跑……”</p>
+<p>踩到靠下的地方，台阶突然软了。</p>
+<p><span aria-hidden="true" class="toc-anchor" id="reading-node-2"></span>脚陷下去一截，抬起脚，水泥又慢慢弹回原样。</p>
+<p>走出了楼门，街上没什么人。</p>
+<p>现在已经是黄昏，远处播放着舒缓的音乐，那是什么呢？听起来像是《雪之梦》。</p>
+<p>断断续续的，风一吹就散了。</p>
+<p>这样的音乐旋律，总让我想起来在街道上漫悠悠走着的时间，有卖水果的人，还有车不知道向着什么地方行驶。我踩着砖块，看着地面一点一点往前走，就像是现在这样子一点一点向前走，每一步都尽量踩到前面的砖块上，不要踩到缝隙上。</p>
+<p>地上全是方砖。每一步必须踩在砖块正中间。我看着脚下，小声哼哼：</p>
+<p>“踩砖块，踩砖块，<br/>踩到缝缝掉下来。<br/>缝缝里，黑乎乎，<br/>掉进天空回不来……”</p>
+<p>砖缝里塞满了黑泥和死树枝。</p>
+<p>要是踩进去，人就会顺着那条细缝掉进无底洞里。</p>
+<p>可能会一直往下落，最后落到白色的云彩上面。云彩呢？什么味道都没有，很难吃的吧。</p>
+<p>我们已经到了要来的地方，这里是个游乐园，但这里的设施早就不运转了。</p>
+<p>铁门开着半扇。</p>
+<p>摩天轮停在半空，爬满红锈，剩下个巨大的铁骨架。</p>
+<p>“我们今天一起玩些什么呢？”我对着她说。</p>
+<p>她站在墙边。脸上蒙着一层白雾。眼睛和嘴巴全糊在一起，很看不清。</p>
+<p>她露出了一个笑容，但看不清她的脸。</p>
+<p>“我们一起玩捉迷藏吧。”</p>
+<p>“可是捉迷藏……我们两个人太少了。”</p>
+<p>我用脚尖踢了一下地上的碎砖。</p>
+<p>上次就是，我藏起来，她一秒钟就找到了。</p>
+<p>这么快就找到，太没意思了。</p>
+<p>“还有别的，马上就要来了。”</p>
+<p>她突然把手伸进口袋，摸出一个圆滚滚、沾满湿泥的东西递给我。</p>
+<p>皮毛毛刺刺的，又硬又湿。</p>
+<p>“吃吧。”</p>
+<p>我接过来。用指甲盖去抠泥。泥巴死死挤进指甲缝，黑了一片。</p>
+<p>用力扯掉粗皮，里面的肉是深紫色的，拉着黏丝。</p>
+<p>咬了一小口。干粉粉的，像是生吃冷泥巴的味道，或者没煮熟的干淀粉。</p>
+<p>我把剥下来的皮扔在地上。它立刻缩成一团，变成了干树叶。</p>
+<p>“好吧……我们今天就一起玩捉迷藏吧。”</p>
+<p>我听她这样说就只好同意玩捉迷藏了。</p>
+<p>在附近的乒乓球台上坐下来，无聊的晃着自己的双腿，看着远处的夕阳。</p>
+<p>绿色的漆面掉了一大片。水泥底子露在外面。腿悬在半空，鞋底擦着水泥柱，沙沙响。天暗得很快，变成了灰黑色。</p>
+<p>等了好久好久，终于等来了和我们一起玩捉迷藏的人。</p>
+<p>树影底下突然蹦出来一个家伙。</p>
+<p>那是兔子先生，可爱的兔子先生。</p>
+<p>他穿着一件红马甲。衣服太小了，扣子根本扣不上，圆滚滚的肚皮直接鼓在外面。</p>
+<p>“怎么是兔子先生呢……”我问道。</p>
+<p>“他给我了糖，说要一起玩，就带他了。”</p>
+<p>她摸出一张彩色糖纸。上面挂着黏糊糊的透明水珠。</p>
+<p>那味道有点刺眼睛。</p>
+<p>“好吧……那我们要怎么决谁来当鬼？”</p>
+<p>“还是按之前一样吧……我们剪刀石头布来决定。”</p>
+<p>我们一起喊：“剪刀石头布！”</p>
+<p>结果是兔子先生当鬼，他要从100数到0，在这个过程中我和她要各找一个地方藏起来不能被兔子先生找到。</p>
+<p>他走到水泥墙边，把脸贴上去，毛茸茸的爪子死死捂住眼睛。</p>
+<p>“一百……九十九……九十八……”</p>
+<p>声音卡顿。带着沙沙的杂音。坏收音机的动静。</p>
+<p>我跑了起来，找了很多个地方，比如旋转木马的后面，还有叠起来的废弃轮胎，以及一个小房间的桌子底下，但感觉都不太合适，最后我躲在了一颗很大很大的树后。</p>
+<p>褪色的旋转木马肚子底下裂了个口子。干硬的黄色海绵散发着陈旧的霉味。玻璃眼珠斜斜盯着地面。不行。废轮胎里有臭水。不行。</p>
+<p>我跑到最里面。那是一棵干死的老树。树后面黑透了。我蹲下来，双臂抱住膝盖，背靠着干硬的树皮。</p>
+<p>树皮的纹路深深刻着，是一张张闭着嘴巴的脸。</p>
+<p>兔子先生已经开始找人了吧……</p>
+<p>四周一点声音也没有。从一百数到一，要很久很久。</p>
+<p>时间一点一点过去，天色慢慢黑了下来，可是没有听见一点动静。</p>
+<p>最后连风声都没了，只有我自己的呼吸声。腿慢慢发麻，皮肤底下像是一群虫子在乱爬，好痒，可我又觉得不可以抓挠。</p>
+<p>感觉时间有点晚了，就走了出来，附近一个人也没有。</p>
+<p>撑着树干站起来。揉揉膝盖。</p>
+<p>生锈的铁架子立在夜色里，死气沉沉。</p>
+<p>想了想，我就往回走了，走着走着看见前面的一颗树后好像有什么，靠近看，发现是兔子先生趴在树后面看着我，红红的眼睛像是红宝石一样。</p>
+<p>他大半个身子挂在树干后。直勾勾地盯着我。</p>
+<p>“抓到你了哦。”</p>
+<p>我心想这完蛋了，早知道应该再躲一会儿的。</p>
+<p>“这不算！”我这样对兔子先生说。</p>
+<p>“好孩子可不能赖皮哦。”</p>
+<p>“这次只是碰巧！下次我们再一起，绝对你抓不到我。”</p>
+<p>“对了，她人呢？”</p>
+<p>“你也抓到她了吗？”</p>
+<p>兔子先生摇了摇头表示不清楚，她可能是提前先走了吧。</p>
+<p>一点声音不发就回家了，真没劲。</p>
+<p>我于是只好和兔子先生一起走着，走到了我所在的那栋楼前的时候，兔子先生才走掉。</p>
+<p>路灯一闪一闪，滋滋响。</p>
+<p>他一蹦一跳地踩着地上的影子，走到楼下黑巷口，他挥挥爪子，蹦进去就不见了。</p>
+<p>我和兔子先生约定好下一次再一起玩。</p>
+<p>一个人爬楼梯。回到黑漆漆的房间。</p>
+<p>时钟还在走。白鱼倒着游，红鱼沉到了底。</p>
+<p>可是之后我再也没有见到过兔子先生，还有她……</p>
+<p>在一天的夜里，我看着时钟发着呆，然后忽然有人敲门，打开门后发现是兔子先生，他带着另外一个人来找我一起玩捉迷藏了。</p>
+<p>兔子先生咧着嘴笑。他身后的楼道黑影里，直挺挺地立着一个人。</p>
+<p>那个人很高。衣服上全都是湿漉漉的黑泥。</p>
+<p><span aria-hidden="true" class="toc-anchor" id="reading-node-3"></span>他头上套着一个皱巴巴的牛皮纸袋。纸袋上，用粗黑笔画着一个大大的笑脸。嘴角一直拉到了边缘。两侧光秃秃的，他没有耳朵。</p></div>
+      <div class="post-end"><span>· 完 ·</span><p>这一片梦的碎片，来自 2026 年。</p><div><button id="like-post">留一颗星 <b>☆</b></button><button id="share-post">分享这片梦</button></div></div>
+      
+      <section class="comments" id="comments"><div class="comments-heading"><div><span class="section-no">ARCHIVE / DISCUSSION</span><h2>回声与讨论</h2></div><span class="legacy-count">0 条迁移留言</span></div>
+      
+      <div class="comment-live"><div class="comment-live-head"><span>LEAVE A NEW TRACE</span><small>GITHUB DISCUSSIONS · GISCUS</small></div><div id="giscus-thread" class="giscus-thread" data-comment-path="/Zzz/posts/2026/07/blog-post/"><div class="comments-setup"><span class="setup-signal">◉</span><div><b>新的讨论入口正在接入</b><p>历史留言已经归档。新评论会按文章分开保存，并在此公开显示。</p></div></div></div></div>
+    </section>
+      <nav class="post-pager">
+        <a href="/Zzz/posts/2026/06/blog-post_24/" data-link class="prev"><small>← 更早的碎片</small><strong>伞、酒精与水果糖</strong></a>
+        <a href="/Zzz/posts/2026/08/blog-post/" data-link class="next"><small>更新的碎片 →</small><strong>果壳与活塞</strong></a>
+      </nav>
+      <p class="original-link">本文迁移自 <a href="https://wimzylens.blogspot.com/2026/07/blog-post.html" target="_blank" rel="noopener">Blogger 原文</a> · © Lens Zzz</p>
+    </div>
+  </div>
+</article></main>
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <span class="footer-z">Z</span>
+      <div><p>梦的碎片，<br>散落在尘世间。</p><small class="footer-kaomoji">给路过的你留盏灯　( ˘͈ ᵕ ˘͈ )</small></div>
+    </div>
+    <div class="footer-terminal nb-terminal-widget">
+      <div class="nb-terminal-titlebar">
+        <span class="nb-dot nb-dot-red"></span><span class="nb-dot nb-dot-yellow"></span><span class="nb-dot nb-dot-green"></span>
+        <span class="nb-terminal-title" id="terminal-title">SYSTEM.LOG</span>
+        <span class="terminal-hint">三击有异响</span>
+      </div>
+      <div class="nb-terminal-body" id="terminal-body">
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 潮汐退去后留下的字迹，正在被重新拼写</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 有人在凌晨三点整理旧信，灯是暖的</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 一段未播完的录音，混着雨声继续着</p>
+        <div class="nb-terminal-input-line"><span class="nb-prompt">guest@blog:~$</span> <span class="nb-cursor-text">ls posts</span><span class="nb-cursor-blink">_</span></div>
+      </div>
+      <form class="terminal-form" id="terminal-form" autocomplete="off">
+        <label for="terminal-input">guest@blog:~$</label>
+        <input id="terminal-input" name="cmd" maxlength="80" placeholder="输入 help，试试看……" aria-label="终端命令">
+      </form>
+    </div>
+    <div class="footer-links">
+      <section class="footer-link-group">
+        <h3>站点 / ELSEWHERE</h3>
+        <a href="https://www.blogger.com/profile/18291312255693430676" target="_blank" rel="noopener">Blogger Profile ↗</a>
+        <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">Original Blogger ↗</a>
+        <a href="/Zzz/worlds/" data-link>《昼之下》设定档案 ↗</a>
+        <a href="/Zzz/compass/" data-link>The Hidden Compass ↗</a>
+        <a href="/Zzz/archive/" data-link>文章归档 →</a>
+      </section>
+      <section class="footer-link-group footer-friends">
+        <h3>友链 / FRIENDS</h3>
+        <a href="https://shouchen.blog/" target="_blank" rel="noopener">ShouChen ↗</a><a href="https://shiiruresena.blogspot.com/?m=1" target="_blank" rel="noopener">Resena ↗</a>
+      </section>
+    </div>
+  </div>
+  <div class="site-ai-note"><span>AI / TRANSPARENCY</span><p>本站视觉设计与代码大量使用 AI 辅助。若你介意或忌讳 AI 内容，请勿阅读。AI 生成内容可能有误，不构成事实依据或专业建议；文章原文的 AI 参与范围，以原文说明为准。</p><a href="/Zzz/about/" data-link>查看完整说明 ↗</a></div>
+  <div class="footer-bottom">
+    <span>© 2026 Lens Zzz · BUILT FROM DREAMS</span>
+    <span>静态档案 · <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客 ↗</a></span>
+    <button class="secret-trigger" aria-label="一粒微尘" title="一粒微尘">·</button>
+  </div>
+</footer>
+<div class="player" id="player" aria-label="背景音乐播放器">
+  <div class="player-panel" id="player-panel">
+    <div class="player-cover"><span>♫</span></div>
+    <div class="player-meta"><strong id="track-name">MINECRAFT · KEY</strong><small id="track-status">点击播放，让梦有声音</small></div>
+    <div class="player-timeline"><i id="track-progress"></i></div>
+    <div class="player-buttons">
+      <button id="btn-prev" aria-label="上一首">⏮</button>
+      <button id="btn-play" class="play-main" aria-label="播放或暂停">▶</button>
+      <button id="btn-next" aria-label="下一首">⏭</button>
+      <button id="btn-list" aria-label="曲目列表">☰</button>
+      <input id="volume" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="音量">
+    </div>
+    <ol class="track-list" id="track-list"></ol>
+  </div>
+  <button class="player-disc" id="player-disc" aria-label="展开播放器"><span>💿</span><b></b></button>
+</div>
+<div class="command-palette" id="command-palette" aria-hidden="true">
+  <div class="palette-backdrop"></div>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="palette-head"><span aria-hidden="true">⌕</span><input id="palette-input" type="search" aria-label="搜索文章标题、正文或标签" placeholder="搜索标题、正文、标签……" autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="palette-info" id="palette-info">输入关键词，穿越 40 片梦的碎片</div>
+    <div class="palette-results" id="palette-results"></div>
+    <div class="palette-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>/ 或 ⌘K 唤起</span></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="egg-overlay" id="egg-overlay" aria-hidden="true"><canvas id="egg-canvas"></canvas><div class="egg-message"><small>SIGNAL FROM ELSEWHERE</small><h2 id="egg-title">鱼儿不需要做梦</h2><p id="egg-text">你抬起了头。这一次，天空并不是空的。</p><button id="egg-close">回到房间</button></div></div>
+<script src="/Zzz/assets/js/data.js"></script>
+<script src="/Zzz/assets/js/app.js"></script>
+</body>
+</html>

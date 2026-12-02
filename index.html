@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lens Zzz 的小屋 · 梦的碎片，散落在尘世间</title>
+<meta name="description" content="Lens Zzz 的个人博客：微小说、梦境、自我观察与 AIGC 实验。">
+<meta name="theme-color" content="#0b0b0a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lens Zzz 的小屋 · 梦的碎片，散落在尘世间">
+<meta property="og:description" content="Lens Zzz 的个人博客：微小说、梦境、自我观察与 AIGC 实验。">
+<meta property="og:image" content="assets/images/AVvXsEibQUEbUeKWao5iu2HnTxmKQmeLwniAZQC8-AunHyRN-K-cc0d65a3.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/Zzz/assets/images/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Lens Zzz 的小屋 RSS" href="/Zzz/feed.xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>@import url('/Zzz/assets/fonts/fonts.css');</style>
+<link rel="stylesheet" href="/Zzz/assets/css/main.css">
+
+</head>
+<body class="home-view" data-path="/">
+<a class="skip-link" href="#main">跳至主要内容</a>
+<div class="noise" aria-hidden="true"></div>
+<div class="cursor-glow" aria-hidden="true"></div>
+<canvas id="dream-dust" aria-hidden="true"></canvas>
+<div class="page-transition" aria-hidden="true"><span></span><span></span><span></span></div>
+<header class="site-header" id="site-header">
+  <a class="brand" href="/Zzz/" data-link aria-label="回到首页">
+    <span class="brand-mark">Z</span>
+    <span class="brand-text"><strong>LENS ZZZ</strong><small>梦的碎片，散落在尘世间</small></span>
+  </a>
+  <div class="header-actions">
+    <button class="icon-btn search-trigger" aria-label="搜索" title="搜索（Ctrl / Cmd + K）"><span>⌕</span><em>SEARCH</em></button>
+    <div class="language-wrap" id="language-wrap"><button class="icon-btn language-trigger" id="language-trigger" aria-label="翻译当前页面" aria-haspopup="menu" aria-expanded="false"><span>文A</span><em>LANG</em></button><div class="language-menu" id="language-menu" role="menu" hidden><div class="language-menu-head"><b>翻译当前页</b><small>GOOGLE TRANSLATE</small></div><div class="language-options"><button role="menuitem" data-translate-lang="en">English</button><button role="menuitem" data-translate-lang="ja">日本語</button><button role="menuitem" data-translate-lang="zh-TW">繁體中文</button><button role="menuitem" data-translate-lang="ko">한국어</button><button role="menuitem" data-translate-lang="es">Español</button><button role="menuitem" data-translate-lang="fr">Français</button><button role="menuitem" data-translate-lang="de">Deutsch</button><button role="menuitem" data-translate-lang="ru">Русский</button></div><small class="language-disclaimer">将在新标签页打开 Google 翻译。机器翻译仅供参考；服务方会接收页面网址与内容。</small></div></div>
+    <button class="icon-btn theme-toggle" aria-label="切换明暗" title="切换阅读光线"><span class="theme-icon">◐</span></button>
+    <button class="icon-btn menu-trigger" aria-label="菜单" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+<div class="reading-progress" aria-hidden="true"><i></i></div>
+<aside class="side-drawer" id="side-drawer" aria-hidden="true">
+  <div class="drawer-inner">
+    <div class="drawer-profile">
+      <img src="/Zzz/assets/images/zzz-7390670f.webp" alt="Lens Zzz 的头像" width="84" height="84">
+      <h2>Lens Zzz</h2>
+      <p>梦的碎片，散落在尘世间</p>
+      <span class="mono-note">SINCE 2021 · 40 FRAGMENTS</span>
+    </div>
+    <nav class="drawer-nav">
+      <a href="/Zzz/" data-link><i>01</i>首页 <span>HOME</span></a>
+      <a href="/Zzz/contents/" data-link><i>02</i>全文目录 <span>TABLE OF CONTENTS</span></a>
+      <a href="/Zzz/archive/" data-link><i>03</i>时间归档 <span>ARCHIVE</span></a>
+      <a href="/Zzz/labels/" data-link><i>04</i>标签索引 <span>LABELS</span></a>
+      <a href="/Zzz/about/" data-link><i>05</i>关于小屋 <span>ABOUT</span></a>
+      <a href="/Zzz/worlds/" data-link><i>06</i>《昼之下》设定集 <span>WORLD FILE</span></a>
+      <a href="/Zzz/compass/" data-link><i>07</i>秘径罗盘 <span>THE HIDDEN COMPASS</span></a>
+      <a href="/Zzz/feed.xml"><i>08</i>RSS 订阅 <span>↗ FEED</span></a>
+    </nav>
+    <div class="drawer-labels">
+      <h3>标签 / LABELS</h3>
+      <div><a href="/Zzz/labels/%E5%B0%8F%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>小份故事 <b>21</b></a><a href="/Zzz/labels/%E6%9D%82%E8%B0%88/" data-link>杂谈 <b>7</b></a><a href="/Zzz/labels/%E8%87%AA%E6%88%91%E8%A7%82%E5%AF%9F/" data-link>自我观察 <b>5</b></a><a href="/Zzz/labels/%E5%AE%9E%E9%AA%8C/" data-link>实验 <b>3</b></a><a href="/Zzz/labels/AIGC/" data-link>AIGC <b>1</b></a><a href="/Zzz/labels/%E4%B8%AD%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>中份故事 <b>3</b></a><a href="/Zzz/labels/%E6%88%BF%E9%97%B4%E9%87%8C%E7%9A%84%E5%AF%B9%E8%B0%88/" data-link>房间里的对谈 <b>1</b></a><a href="/Zzz/labels/%E6%94%BE%E6%98%A0%E5%AE%A4/" data-link>放映室 <b>1</b></a></div>
+    </div>
+    <div class="drawer-foot">
+      <p>© 2026 Lens Zzz</p>
+      <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客存档 ↗</a>
+    </div>
+  </div>
+</aside>
+<div class="drawer-backdrop"></div>
+<main id="main">
+<section class="hero">
+  <div class="hero-bg"><img src="/Zzz/assets/images/AVvXsEibQUEbUeKWao5iu2HnTxmKQmeLwniAZQC8-AunHyRN-K-cc0d65a3.webp" alt="" fetchpriority="high"></div>
+  <div class="hero-shade"></div>
+  <div class="hero-content">
+    <p class="eyebrow reveal-text">AN INDEPENDENT DREAM ARCHIVE · EST. 2021</p>
+    <h1 class="hero-title"><span>梦的</span><span>碎片，</span><span class="accent">散落</span><span>在尘世间。</span></h1>
+    <p class="hero-sub reveal-text">收留那些无处安放的想象。</p>
+    <div class="hero-actions reveal-text">
+      <a class="btn-primary magnetic" href="/Zzz/posts/2026/11/blog-post_18/" data-link>翻开最新碎片 <span>↗</span></a>
+      <button class="btn-ghost magnetic" id="random-post">随便走走 <span>⤨</span></button>
+      <a class="btn-ghost magnetic" href="/Zzz/contents/" data-link>全文目录 <span>☷</span></a>
+    </div>
+    <div class="hero-stats reveal-text">
+      <div><strong>40</strong><span>篇故事 / 文章</span></div>
+      <div><strong>8</strong><span>个分类标签</span></div>
+      <div><strong>25</strong><span>首背景音乐</span></div>
+      <div><strong>∞</strong><span>个未命名梦境</span></div>
+    </div>
+  </div>
+  <div class="hero-side"><span>SCROLL TO WANDER</span><i></i></div>
+  <div class="hero-stamp">LENS<br>ZZZ<br>档案室</div>
+</section>
+<section class="home-section index-section">
+  <header class="section-head"><div><span class="section-no">01 / INDEX</span><h2>最近的碎片</h2></div><a href="/Zzz/archive/" data-link class="section-link">全部归档 →</a></header>
+  <div class="featured-grid">
+    <article class="post-card featured-card" data-labels="小份故事" style="--i:0">
+  <a href="/Zzz/posts/2026/11/blog-post_18/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEibQUEbUeKWao5iu2HnTxmKQmeLwniAZQC8-AunHyRN-K-cc0d65a3.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.11.18</time><span>№ 40</span><span>12 MIN</span></div>
+      <h3>头发</h3>
+      <p>我的头发一天比一天少了。 不知是什么原因，也许是工作压力太大，也许是睡眠质量差……我做网店售后，白天要盯后台，晚上十一点了还有买家发消息，问退货的钱怎么还没到账。大多数消息其实放到第二天回也行，可我睡前总忍不住点开看一眼。有回半夜有个人拍了张照片发过来，说水壶的壶盖裂了，我放大看了好半天，跟他说您拍的是壶嘴，壶盖压根没拍进去。他隔了十来分钟又发一张过来，壶盖…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article>
+    <div class="side-list"><article class="post-card" data-labels="自我观察" style="--i:1">
+  <a href="/Zzz/posts/2026/11/blog-post/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.11.11</time><span>№ 39</span><span>3 MIN</span></div>
+      <h3>对“不满足”的观察</h3>
+      <p>人会有一种持续的不满足感，人总会想要去做点什么。这种感觉就像是心中有种痒痒的感觉，或者微微的躁动感，而人会觉得这种感觉不舒服，想去消除这样的感觉。有点像是一台玩具车被上了发条，或者发动机被发动后开始运转前进，但驱动人的是这种躁动的感觉。什么时候没有这样的感觉呢？就是非常非常疲惫的时候，像是去跑了步跑到了力竭的程度，人就只想要待在原地不动了。 当这种躁动感升起…</p>
+      <div class="card-foot"><div class="card-labels"><span>自我观察</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:2">
+  <a href="/Zzz/posts/2026/09/4/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEg3tOofAOPWDQhV6OxQHKYV_7RZ3HyMbxMGD7qyBHh2Lq-d9d9291e.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.09.26</time><span>№ 38</span><span>24 MIN</span></div>
+      <h3>第4频道</h3>
+      <p>1. 电视开着，房间里没有人。第4频道。屏幕上是一段监控录像。我坐在椅子上。房间里只有这一把椅子，我就坐在这儿。我不记得自己是什么时候坐下的，也不记得坐了多久。脚底下踩着个东西，硬的。我弯下去摸，是遥控器。它本来就在地上。我坐下的时候没有踩到，站起来的时候也没有。现在踩到了。我按音量键，加减都是满的。我张嘴喊。声音在房间里弹了几下，没了。墙没有回话。画面上是…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="自我观察" style="--i:3">
+  <a href="/Zzz/posts/2026/09/blog-post_18/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_18.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.09.18</time><span>№ 37</span><span>4 MIN</span></div>
+      <h3>房间、声响、空白</h3>
+      <p>一、被给予的当下 最开始在房间里，不知道做什么，产生了迷茫、孤独的感觉。也可能更接近无聊。 房间外有声音，室内很安静。听着、看着，内心有些空空的感觉，还有点孤独。 空空的感觉可能就像房间里原本的空间，我在里面活动。我与这个空间、与这个“空”之间有什么关系？我会不会想要填补这个空间？ 当下我感觉到自己的身体。也许就是感觉到外界的冷热、外界的触感。这些都是外界的…</p>
+      <div class="card-foot"><div class="card-labels"><span>自我观察</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article></div>
+  </div>
+</section>
+<section class="home-section stream-section">
+  <header class="section-head"><div><span class="section-no">02 / STREAM</span><h2>时间流</h2></div>
+    <div class="filter-bar"><button class="active" data-filter="all">全部</button><button data-filter="小份故事">小份故事</button><button data-filter="杂谈">杂谈</button><button data-filter="自我观察">自我观察</button><button data-filter="实验">实验</button><button data-filter="AIGC">AIGC</button><button data-filter="中份故事">中份故事</button><button data-filter="房间里的对谈">房间里的对谈</button><button data-filter="放映室">放映室</button></div>
+  </header>
+  <div class="post-grid" id="post-grid">
+    <article class="post-card" data-labels="AIGC" style="--i:0">
+  <a href="/Zzz/posts/2026/09/ai/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEi_Qt6_YFf66SKB_IVT8iy7je7it0oCkp9HDrKwXdkOat-f07e08e4.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.09.17</time><span>№ 36</span><span>3 MIN</span></div>
+      <h3>秘径罗盘：一个 AI 制作的娱乐小测试</h3>
+      <p>这是一个使用 AI 制的的小测试：秘径罗盘（The Hidden Compass）。 介绍 关于&quot;你的神秘学天赋和适合走哪条路&quot;的测评，做完可以获取到一份报告、一张卡牌，外加雷达图。 本身这是由 AI 生成的娱乐化测试，切莫当真，切莫封建迷信，一切仅供娱乐，仅供参考~(¯▽¯~) 测试入口：【https://dynamic-crumble-33c94b.ne…</p>
+      <div class="card-foot"><div class="card-labels"><span>AIGC</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事,杂谈" style="--i:1">
+  <a href="/Zzz/posts/2026/08/blog-post_29/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_29.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.08.29</time><span>№ 35</span><span>4 MIN</span></div>
+      <h3>治病</h3>
+      <p>一篇偶然翻出来的小故事 房间里没有窗户，只有一盏巨大的、散发着冷白色光芒的无影灯，将所有的阴影都驱逐得干干净净。空气中弥漫着浓烈的消毒水味，那种味道像是要把人的灵魂也一起漂白。 我坐在冰冷的金属椅上，双手不安地在膝盖上揉搓。对面坐着一名医生，他穿着一件毫无褶皱的白大褂，面部表情像是一张被熨平的纸，没有任何波动。 “先喝点水，放松一点，别那么紧张。” 医生将一…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span><span>杂谈</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="实验,小份故事" style="--i:2">
+  <a href="/Zzz/posts/2026/08/blog-post_28/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEgQ2NWImPUxuhjX8XdnbwB1cZemdqyR2pafqnqS9F6dwf-239292ea.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.08.28</time><span>№ 34</span><span>19 MIN</span></div>
+      <h3>黏稠的黄昏和那茧</h3>
+      <p>■ ■ ■ ■ ■ ■ 这里是阅读警告： 阅读与内容警告内容元素：本文包含大量肉体恐怖、血腥暴力、人体解剖、生化恐怖、极端肉体改造与畸变描写，并伴有性暗示、生理反应描写及强烈的虚无主义、存在主义想法描写。创作说明：本文由人类原案构思，经 AI 协助润色成文；文中所涉及的插图概念及 AI 绘画提示词均由 AI 生成。免责声明：本作品为纯属虚构的科幻哲学小说。故…</p>
+      <div class="card-foot"><div class="card-labels"><span>实验</span><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="实验" style="--i:3">
+  <a href="/Zzz/posts/2026/08/blog-post/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEjipSWA9LOvWFv02CiS98eMlaQxjszX5lx9bhi9Sr0mwE-576e8c61.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.08.17</time><span>№ 33</span><span>2 MIN</span></div>
+      <h3>果壳与活塞</h3>
+      <p>圆盘中的白色，流动着​脚上有刺，于是抬起脚穿上拖鞋​远处和近处都有声音一些是个人制造出来的，一些是环境自带的……他们总是变来变去，像是人的心情一样​上下上下活动的机械活塞，让无数机器不停重复着……​神仿制自己的样子造了人而人仿制自己的样子造了机器机器越来越像是人，而人也越来越像是一台机器或许本来也就和机器差不多呢？那也是有可能的吧……​我的胃里有黏稠的污垢，…</p>
+      <div class="card-foot"><div class="card-labels"><span>实验</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:4">
+  <a href="/Zzz/posts/2026/07/blog-post/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEhEyog1dLmVc-9ajvWhVO8UD76oO-1r-3H3bgZKHlRT5e-d7cc8186.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.07.26</time><span>№ 32</span><span>9 MIN</span></div>
+      <h3>一起玩捉迷藏吧</h3>
+      <p>黑暗房间里，时钟不停转动着，转动的时候像是榨汁机底部的搅拌的刀片一样，在一片粘稠的绿色液体中搅拌着，那些绿色的液体一点一点的滴到地上。 房间里没有风，窗户被关了起来。 咯吱。咯吱。 闷闷的声音，时钟每走一圈，底下的绿水就翻上来一次。挂着细丝，扯得很长，最后绷不住断开。 吧嗒，滴在木地板上。 地板早泡发了，踩一脚，水就顺着鞋底的纹路往上爬。 水面一层一层往外漾…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:5">
+  <a href="/Zzz/posts/2026/06/blog-post_24/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_24.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.06.24</time><span>№ 31</span><span>30 MIN</span></div>
+      <h3>伞、酒精与水果糖</h3>
+      <p>一 在清晨的阳光照进室内的时候，闹钟响起，现在是七点五十分，天清也刚刚好按下了第十五次喷头。 酒精顺着喷头被喷出，像是雨水落在大地一样落在黑色手机屏幕上，它们是一滴滴一滴的，密密麻麻的分散在上面，又缓缓汇聚成细流。 她盯着看了大概两三秒钟，然后才用棉片去擦拭手机屏幕。 这个天气下，又或许并不是天气所导致的，天清的手指很干，指节处起了皮，她的手在沾到酒精的时候…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:6">
+  <a href="/Zzz/posts/2026/06/blog-post_395/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_395.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.06.22</time><span>№ 30</span><span>19 MIN</span></div>
+      <h3>裂痕</h3>
+      <p>一： “叮铃铃……” 闹钟响了，他伸手按掉。还想再睡会儿。 每天早上都不想起床。被子太舒服了，像个茧，把人裹得严严实实。外面那世界，懒得面对。 但还是得起来。上课。 他从床上爬起来。冬天，屋里冷得要命。 雾城这地方，冬天见不到太阳。太阳早就是记忆里的东西了，跟他爸的脸一样，模糊。 天灰得像块生锈的铁板，压在六根烟囱上。新辉制药厂的烟囱。每天六点半准时冒白烟，…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:7">
+  <a href="/Zzz/posts/2026/06/blog-post_21/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_21.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.06.21</time><span>№ 29</span><span>13 MIN</span></div>
+      <h3>永夜下的花</h3>
+      <p>一、永夜与极远星域的振翅 傍晚的月色总是那般温柔。巨大的月亮悬挂在天空，看着那么遥远，又仿佛触手可及。她伸出手想要碰触，却发现它离得那么远。 这里是永夜的国度，月亮总是一成不变地挂在空中。或者说……那本是太阳，可现在的光芒却冷得像月亮。 人们建造了巨大的人造天球，从恒星身上源源不断地获取能量。这里是永夜区，就如名字一样，天空的月亮永远不会落下。 李墨用一块粗…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="中份故事" style="--i:8">
+  <a href="/Zzz/posts/2026/06/blog-post/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.06.06</time><span>№ 28</span><span>27 MIN</span></div>
+      <h3>在那光影的边界（更新中）</h3>
+      <p>序 那所期望的世界 我是个国王，我的城堡是特意拿纯白的纸做成，它们那么洁白、神圣。城墙高高的，尖塔可以戳到天空。我的国土是用棉花做的。这里永远都在下着雪，永远不停的雪，总是很安静。 子民们个个都是不会说话的毛绒娃娃，它们软绵绵的，看着很温暖，又有些冰凉。子民有很多很多，一个个坐在棉花雪地的各个地方。她们穿着漂亮好看的裙子，看起来和它们自己一样，软乎乎，轻飘飘…</p>
+      <div class="card-foot"><div class="card-labels"><span>中份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:9">
+  <a href="/Zzz/posts/2026/05/blog-post_22/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_22.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.05.22</time><span>№ 27</span><span>12 MIN</span></div>
+      <h3>仙人掌🌵</h3>
+      <p>一个空白的广场，很大，白茫茫一片，连个落脚的影子都没有。好像在下雨。下着大雨。不知怎么，我就站在了那片空白的广场上。我手里居然打着一把伞。是一把红色的伞。仔细看的话，那种红很深，像是一把红色的油纸伞，也可能是别的什么材质做的，反正讲不清楚，反正它就是红色的。雨水不停地落下来，砸在伞面上。啪嗒。啪嗒。啪嗒。满耳朵都是这种碎碎的声音。我踩在石板路上，脚底下全都是…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="杂谈" style="--i:10">
+  <a href="/Zzz/posts/2026/05/blog-post/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.05.10</time><span>№ 26</span><span>3 MIN</span></div>
+      <h3>死亡之欲</h3>
+      <p>经常会有一种对于死亡的倾向，对于死亡的渴望。我所向往的死亡，指的是彻底地终止一种绝对的寂静虚无的状态。在其中不存在任何的欲望，不存在任何的悲伤与快乐，是一种永恒的宁静，永恒的寂静。 ​这种死亡欲望本身，是由于对于这种寂静状态的渴望而产生的。实际上是在欲望着这种寂静的状态，那种状态具有某种吸引力。死亡本身可能接近于这种状态，就像是睡眠一样。 对死的渴望，根植于…</p>
+      <div class="card-foot"><div class="card-labels"><span>杂谈</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="杂谈" style="--i:11">
+  <a href="/Zzz/posts/2026/04/blog-post_30/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_30.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.04.30</time><span>№ 25</span><span>4 MIN</span></div>
+      <h3>虚无之中的美与爱</h3>
+      <p>假设如果世界上从来没有出现过人类这样的生物，那么美也不复存在。尽管事物依然会存在着，但美本身是人类所赋予的。在自然中，原本并不存在美丑之分，也就会不存在好与坏、善与恶。如果美是自然本身就自带的，那么美就成了一种自然中存在的属性，就像是行星的引力那样，是物理上恒定的；但事实并非如此，人所赞叹的美，本身可能并非自然本身，而是人对自然投射出的某种东西，也许是一种情…</p>
+      <div class="card-foot"><div class="card-labels"><span>杂谈</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="杂谈" style="--i:12">
+  <a href="/Zzz/posts/2026/04/blog-post_29/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_29.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.04.29</time><span>№ 24</span><span>6 MIN</span></div>
+      <h3>年龄、时间与幻象</h3>
+      <p>为什么似乎下意识地会去思考年龄，或者说时间？似乎会因为年龄增长而产生一种焦虑感。也许这种焦虑感很多时候是因为回避成长而感到焦虑，因为回避成长而感到难受。这种“成长”在社会的语境下，往往被异化成了“进度”。 似乎是因为看见别人，那些年龄比自己小的人或者同龄人似乎做的更多，做到的更多，这时就会产生一种焦虑的感觉，产生一些不好的感觉。 这种对年龄的重视并不来自于内…</p>
+      <div class="card-foot"><div class="card-labels"><span>杂谈</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="杂谈" style="--i:13">
+  <a href="/Zzz/posts/2026/04/blog-post_34/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_34.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.04.28</time><span>№ 23</span><span>3 MIN</span></div>
+      <h3>浪花或许注定要破碎</h3>
+      <p>Z 为什么要活着呢？或者说为什么 Z 要生活呢？更加具体一点来说，Z 是为了什么而继续生活呢……Z 是为了谁？为了什么体验？为了完成什么？期待什么？而继续生活？ 真的，内心总有一种焦虑不安的感觉，脑海里伴随着混乱的思维感受，静不下来。无论阅读书籍还是玩游戏，或者是观看电影，都伴随着微微的这样的感受，很难专注下来欣赏。 Z 觉得自己像个笨拙的木偶一样，总在辜负…</p>
+      <div class="card-foot"><div class="card-labels"><span>杂谈</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="杂谈" style="--i:14">
+  <a href="/Zzz/posts/2026/04/blog-post_28/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_28.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.04.28</time><span>№ 22</span><span>3 MIN</span></div>
+      <h3>“我”能够思考出什么吗？</h3>
+      <p>有时一个疑问会出现：一个人真的能思考出什么吗？要如何才能产生真正属于自我的想法？那些念头不应是重复他人的回响，而应像泉水一样从生命深处涌现。这真的可能吗？ 念头的归属感来自于真实的经历与感受。就像亲手摸过冬天的冰块，那种寒冷的感觉属于自身的，真实的体验在这里发生着。不是文字上关于“冰是冷的”、“火是热的”这样的描述。如果思考必须借用公用的文字，那么这些念头也…</p>
+      <div class="card-foot"><div class="card-labels"><span>杂谈</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:15">
+  <a href="/Zzz/posts/2026/04/blog-post_27/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_27.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.04.27</time><span>№ 21</span><span>18 MIN</span></div>
+      <h3>哒。</h3>
+      <p>（本篇由AI辅助创作）眼睛处一片黑色。那是什么？ 是被人用布蒙住了吗？是被遮住了吗？ 被用一片血肉，自己的血肉遮掩住。 想要睁开眼睛，却又无法睁开，或者……只是不想要睁开眼睛罢了。又是一个雨夜。漫无目的的雨从天空中飘落，落在大地上，落在这座城市里。简陋的小屋，简陋的结构，挡住了雨水，却挡不住声音。挡不住那种无时无刻不在的潮湿感，那种阴冷的感觉。滴答。滴答。那…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:16">
+  <a href="/Zzz/posts/2026/04/blog-post/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.04.15</time><span>№ 20</span><span>6 MIN</span></div>
+      <h3>硬币</h3>
+      <p>很久很久以前，有一个创造世界的神。他活了太久太久，久到觉得活着像是一场没完没了的游戏。他实在太累了，特别想闭上眼大睡一场，再也不要醒过来。 可是神身体里的能量实在太强了，就像一团怎么吹都吹不灭的大火。如果非要熄灭，那就得先把这团火熄灭。于是，他用尽最后的力气，变出了一枚圆滚滚的硬币，然后像个赌徒一样，把硬币用力往天上一扔。 “砰！” 神消失了。他的神力顺着硬…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:17">
+  <a href="/Zzz/posts/2026/01/l-47/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/l-47.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.01.05</time><span>№ 19</span><span>25 MIN</span></div>
+      <h3>L-47</h3>
+      <p>一个机会 K-7 区的空气永远都是呛人的，空气中弥漫着刺鼻浓稠的烟尘，那是垃圾废物还有不远处的岩浆混合产生的。 公司分发的劣质防护服是在这里工作的人们唯一的依靠，任何一点点皮肤暴露在外界，都会在数小时内出现病变，体内器官也会出现衰竭。 来到这里如果不穿着防护装备，基本上就等于自杀。 隔着厚有着三层保护的呼吸面罩，还是有呛人的气味透过面罩扎进苏宵的鼻腔里。 推…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:18">
+  <a href="/Zzz/posts/2026/01/g-b4-44/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/g-b4-44.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2026.01.05</time><span>№ 18</span><span>16 MIN</span></div>
+      <h3>G-B4-44</h3>
+      <p>夜色早就笼罩了这座城市，但灯光把表面的黑暗都驱散了。暖黄色的灯光，经由天花板中间的那盏巨大水晶吊灯折射后，照亮了室内。地面上米白色大理石在灯光的照耀下，泛着淡淡的光泽。这片大理石地面，像是被反复打磨过一样。光滑的像是一面镜子，清晰的映出顶部吊灯的轮廓。开阔的大厅中，安静到能够听到中央空调发出轻微的声音。王峰穿着一尘不染的布洛克皮鞋，颜色是经典的赤褐色，鞋头是…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:19">
+  <a href="/Zzz/posts/2025/12/blog-post_29/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEh3NHrHIZlV46XrrlyHod4vEJQmKey6vaSyNJEYB7rfom-ec01e754.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.12.29</time><span>№ 17</span><span>7 MIN</span></div>
+      <h3>冬日的萤火虫</h3>
+      <p>（图片由nano-banana-pro生成） 世界被寒冷的冰雪所笼罩着，刺骨的寒风不停刮过，在室外待着的时候，呼吸一口空气，都让人的肺部感觉十分难受。 这里是在地图上难以找到的角落，如果不注意寻找，是很难找到的，这里就像是被神所遗忘的小镇。 在这样的天气里，寒风没日没夜地敲着每家每户的窗户，周围一片雪白，像是整个世界都被染成了灰白色。镇子上的人们每天就是做着…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:20">
+  <a href="/Zzz/posts/2025/12/blog-post/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEj8ks6xFT-cPlVj3OcSzFWd-VqQqoXUBvDJzeX2-773YH-697b70ff.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.12.18</time><span>№ 16</span><span>10 MIN</span></div>
+      <h3>不要在雪地里种天线</h3>
+      <p>（图片由nano-banana-pro生成） 一步，又一步。 ​脚印，在雪地上踩出一个个黑色的洞，瞬间又被新的白色填满。我从未存在过，仿佛这只是错觉。 ​这片荒原没有尽头，只有沉默的死寂。 这雪原……它像是从旧时混沌的状态就已经存在。我想不起来自己为何在此，记忆像是模糊的毛玻璃碎片，大片大片空白，拼凑不出完整的形状。 我要去哪里？我又来自哪里？ 只有风声，只…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="房间里的对谈" style="--i:21">
+  <a href="/Zzz/posts/2025/12/01/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/01.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.12.13</time><span>№ 15</span><span>14 MIN</span></div>
+      <h3>房间里的对谈（01）</h3>
+      <p>A也许可以探讨一下爱到底是什么，反正现在也没有什么事情，还是蛮无聊的 B好呀 B那你觉得爱是什么呢？ A爱的话……应该要去关注别人，要去关心对方，要帮助别人 A如果不关心别人，丝毫不在意 A那看起来就不是什么爱 A所以爱是关心别人，帮助别人，关注别人 B也就是 B爱是帮助、关心、关注、在意嘛 A嗯嗯 A就像是我爱你，我肯定会在意你，会关注你，关心你 A如果有…</p>
+      <div class="card-foot"><div class="card-labels"><span>房间里的对谈</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:22">
+  <a href="/Zzz/posts/2025/11/blog-post_30/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post_30.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.11.30</time><span>№ 14</span><span>25 MIN</span></div>
+      <h3>非卖品</h3>
+      <p>⚠️ 声明： 本文为纯属虚构的文学作品，一切情节、人物、地点均为杜撰，不代表作者的任何观点或立场。故事内容涉及极端气候、夸张的公众行为、暴力和血腥描写等成人主题，请读者保持批判性阅读。文中所描述的任何违法或危险行为，切勿在现实生活中模仿或尝试。 正文： 知了的叫声吵得人脑壳疼。视野里的柏油路面蒸腾着热气，远处的景物都因为高温变得扭曲模糊。让人怀疑这根本不是什…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="放映室" style="--i:23">
+  <a href="/Zzz/posts/2025/11/blog-post_28/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEimHi_NTO5dsFHmPDpNUDP-HAwE0oPNJvcupoPulU885e-e8ac4e95.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.11.28</time><span>№ 13</span><span>6 MIN</span></div>
+      <h3>《心灵想要大声呼喊》：关于“找回声音”的自我治愈之旅</h3>
+      <p>（以下内容涉及剧透） 当看着这部影片中的成濑顺，捂着自己的肚子，痛苦的模样，那想要说出什么却什么也说不出来的样子，让人想起了过去对着别人几乎说不出什么话，非常害怕外界，害怕表达的自己。现在自己有时因为害怕，因为畏惧，也会放弃自己的表达，说不出来什么。内心有想要表达的东西，有很多很多想要表达出来的东西，到了开口时，却总有些说不出来…… 《心灵想要大声呼喊》大概…</p>
+      <div class="card-foot"><div class="card-labels"><span>放映室</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:24">
+  <a href="/Zzz/posts/2025/11/blog-post_23/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/images/AVvXsEg8CG1OCsN_vm1sqi0UeJCg3A0H5ZAgx37rvlSirx4mjm-6956e618.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.11.23</time><span>№ 12</span><span>9 MIN</span></div>
+      <h3>鱼儿不需要做梦</h3>
+      <p>（图片为AI生成） 那天的晚霞格外昏黄，在橘色的地平线上，无数只鱼儿和水母漂浮在空中。 我相信我所说的这一切会让人感觉很荒诞，但这确实是真实发生的事情。那一天，我确确实实看到了无数只鱼儿在天空中飞翔、漫游。天空就像是它们的海洋，也是它们的家乡。这些鱼儿和水母，就这样在头顶不停地游荡、盘旋。 那天傍晚，当我目睹这一切时，连我自己都觉得难以置信。我甚至怀疑这究竟…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:25">
+  <a href="/Zzz/posts/2025/11/blog-post/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/covers/post.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.11.22</time><span>№ 11</span><span>6 MIN</span></div>
+      <h3>请杀掉我，或者被我吃掉（更新中）</h3>
+      <p>序 你不许死哦 “你为什么想要死呢？” “因为痛苦，所以想要死。” “你可以不要死嘛……” “尽量……” “咱可不想要让你死。” “……” “答应咱好嘛……你可是为数不多的朋友。” “好……” “那就这样说定了嗷，你可不许去死。” “你不能死哦。” …… 对不起了，要违背承诺了。我忍受不了这样的世界，忍受不了这样的人生。我的人生毫无价值与意义。说到底，承诺是…</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="自我观察" style="--i:26">
+  <a href="/Zzz/posts/2025/07/24/writing-about-writing/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/ge0.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.07.24</time><span>№ 10</span><span>4 MIN</span></div>
+      <h3>书写的书写</h3>
+      <p>如果人生是一本书，命运，或者神操纵着我，谱写了我的人生，祂又想要让我做些什么呢？祂又为什么让我想到这些呢？无法想象，就像是如果我笔下的角色，他们也逃不出我所写下的文字…… 但那一瞬，他们是我写出的“角色”吗？或许仍然是，毕竟他们活在文字里。但如果他们能意识到自己正在被写呢？ 或者仅仅是借由我意识到被写……那么，他们的意识，他们的表现，从哪里来的呢？是我赋予的吗？还是他们“借用了”我的意识表达出来？</p>
+      <div class="card-foot"><div class="card-labels"><span>自我观察</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:27">
+  <a href="/Zzz/posts/2025/06/17/tears-of-the-moon/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/Tears of the Moon.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.06.17</time><span>№ 09</span><span>6 MIN</span></div>
+      <h3>月之泪</h3>
+      <p>我所居住的地方，是世界的中心，那是一片广袤无垠的平原。这里永远都是黑夜，月光总是柔和的照在地上，风轻轻吹过大地，地上的泛着光的荧光小草，就像是潮水一样起起伏伏。 我总是挂着那只用盖子密封住的木桶。桶里的水，是从附近的水井中打来的，并加入了一些草药，制作成药水。 我来到那根从天穹上垂下的绳子前，深吸了一口气，就开始了我日复一日的攀登。 这项工作从很久前我就开始做了，这项工作，也就只有我这样的人才能做</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:28">
+  <a href="/Zzz/posts/2025/04/28/cat-and-bird-song/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/The Song of the Cat and the Bird.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.04.28</time><span>№ 08</span><span>9 MIN</span></div>
+      <h3>猫与鸟之歌</h3>
+      <p>在寒冷的冬天，雪花大片大片地从天上落下，就像是想要把整个世界都冻住一样……远处的城镇里，那个大家到现在还点着灯光，到现在还亮闪闪的城镇里，传来欢乐的声音，因为今夜是值得庆祝的节日，这个国家每一年都会在这个时候庆祝，大家都在温暖的房子里，围坐在一起谈论着什么…… 在这样欢乐的日子里，在那远处高高的石塔里，一个瘦弱的小女孩，只能穿着破旧的衣服，一个人缩在角落里。 她有着一对跟别人不一样的耳朵，那对耳朵</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="中份故事" style="--i:29">
+  <a href="/Zzz/posts/2025/04/26/secretly-observe/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/observe secretly.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.04.26</time><span>№ 07</span><span>54 MIN</span></div>
+      <h3>暗中观察</h3>
+      <p>一：只是错觉1.夜幕已经降临，窗外的夜空是一片漆黑。 看着窗外车水马龙的都市夜景，再瞥一眼电脑右下角的时间——九点零几分。终于，又熬到了下班点。可怜的我，拖着灌了铅似的身体，从冰冷的工位上站起来。 怎么说呢？最近的日子简直是一地鸡毛！都怪那个可恶的上司，仗着我是刚来的新人，看我做事麻利、能力还行，就一股脑儿把各种杂七杂八的任务全丢了过来。 说实话，我感觉超级的不爽！谁想整天跟个陀螺似的转，一直加班</p>
+      <div class="card-foot"><div class="card-labels"><span>中份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="中份故事" style="--i:30">
+  <a href="/Zzz/posts/2025/04/04/letter-to-kara/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/To Kara A Love Letter.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.04.04</time><span>№ 06</span><span>36 MIN</span></div>
+      <h3>至卡拉的情书</h3>
+      <p>零 那破碎的钥匙外面下着大雪，就像是想要把一切都覆盖一样，大片大片的雪花落下，将万物都覆盖住。 呼出的气瞬间变成了白雾，今天的天气真的冷到骨子里了，我紧了紧脖子上的那条围巾，打了一个寒颤。 踩着楼梯，在寂静的楼道里发出回响。 每一步都那么沉重，不仅仅是因为天气比较冷的缘故，还因为心头那份说不清道不明的感觉。来到那扇看起来很熟悉的门前，我停顿了一下，还是敲了敲门。 门被打开，我走进了房间里。 那位年</p>
+      <div class="card-foot"><div class="card-labels"><span>中份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="小份故事" style="--i:31">
+  <a href="/Zzz/posts/2025/03/31/light-and-shadow/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/Between Light and Shadow.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.03.31</time><span>№ 05</span><span>7 MIN</span></div>
+      <h3>光与影之间</h3>
+      <p>世界的尽头，有那么一片黑漆漆的森林，像块厚重的帘子，静静垂落。 茂密的树木像是盖子，把这里整个盖了起来，阳光难以透进来。空气中弥漫着湿润的泥土的气味，冰冰凉凉的，很宁静…… 曦微就在这片黑暗的森林里，她的名字听起来很明亮，就像是早晨刚刚睡醒的太阳，可是她现在却待在这样黑暗的地方。 在这里待了多久了呢……歪着脑袋想了想，可是就是想不起来。好像自从她走进这片森林，就再也找不到回家的路了……在这里时间就</p>
+      <div class="card-foot"><div class="card-labels"><span>小份故事</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="自我观察" style="--i:32">
+  <a href="/Zzz/posts/2025/03/28/nssi-self-help/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/NSSI.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.03.28</time><span>№ 04</span><span>13 MIN</span></div>
+      <h3>一些关于自伤的自助策略</h3>
+      <p>引言当日子特别难熬，被强烈的不好的负面情绪（比如难过、生气、焦虑、空虚，或者一种说不出的难受）困扰时，有些人可能会伤害自己来寻求缓解……这种行为被称为非自杀性自伤（NSSI），简单来说指一个人故意伤害自己，但并不是想结束生命…… 自伤的行为，NSSI 在青少年与成年人群中比可能比想象的要更加普遍。 研究表明，我国中学生NSSI行为检出率为22.37%，2019年一项研究显示约9.5%的中学生有过</p>
+      <div class="card-foot"><div class="card-labels"><span>自我观察</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="自我观察" style="--i:33">
+  <a href="/Zzz/posts/2025/03/26/death-thoughts/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/Scattered thoughts and reflections on death_0.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2025.03.26</time><span>№ 03</span><span>6 MIN</span></div>
+      <h3>对死亡的杂乱想法与思考</h3>
+      <p>这里用于记录一些自己对于“死亡”这个主题的一些乱七八糟的想法和思考。 我应该死吗？日期：2025/3/26 我应该死吗？更具体的来说……我感受到的痛苦，是我无法承受，是永久性，无法减轻的吗？死亡是唯一的解决方法？不，这并不是……思想、观念，行为，环境等方面的改变，都可能会解决一些问题，都可能会减少我的痛苦……所以死亡并不是唯一的解决方法……那既然死亡不是唯一解，那么这个问题就转</p>
+      <div class="card-foot"><div class="card-labels"><span>自我观察</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="杂谈" style="--i:34">
+  <a href="/Zzz/posts/2024/12/29/blue-lotus/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/Nymphaea_nouchali_var_caerulea_0.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2024.12.29</time><span>№ 02</span><span>11 MIN</span></div>
+      <h3>蓝睡莲(Nymphaea nouchali var. caerulea)的使用体验</h3>
+      <p>简述本文主要简略介绍蓝睡莲这种植物，并分享亲身实践两种主要使用使用方式，分享泡水及泡酒的体验。 ps：请勿模仿，不要像我一样乱喝东西(～￣▽￣)～ 介绍在庄严肃穆的古埃及宗教仪式中，祭司手持散发着幽微香气的蓝色睡莲，吟唱着古老的颂歌，这种场景充分体现了蓝睡莲在古埃及文明中的重要地位。蓝睡莲，亦被誉为“神圣的蓝色百合”，是宗教仪式中不可或缺的元素，其意象频繁出现于壁画和雕塑之中，蕴含着生命与永恒的深</p>
+      <div class="card-foot"><div class="card-labels"><span>杂谈</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article><article class="post-card" data-labels="实验" style="--i:35">
+  <a href="/Zzz/posts/2024/09/30/ipfs-intro/" data-link class="card-link">
+    <div class="card-cover"><img src="/Zzz/assets/imported/5c3eal/images/IPFS_0.webp" alt="" loading="lazy"></div>
+    <div class="card-body">
+      <div class="card-meta"><time>2024.09.30</time><span>№ 01</span><span>8 MIN</span></div>
+      <h3>IPFS介绍与使用</h3>
+      <p>IPFS 简介星际文件系统（InterPlanetary File System，缩写为 IPFS） 是一种旨在实现文件的分布式存储、共享和持久化的网络传输协议。它是一种内容可定址的对等超媒体分发协议。在 IPFS 网络中的节点构成了一个分布式文件系统。它是一个开源项目，自 2014 年开始由协议实验室（Protocol Labs）在开源社区的帮助下发展。其最初由 Juan Benet 设计。 历</p>
+      <div class="card-foot"><div class="card-labels"><span>实验</span></div><span class="read-more">阅读碎片 <i>→</i></span></div>
+    </div>
+  </a>
+</article>
+  </div>
+  <div class="stream-end"><span>已经抵达目前已知梦境的边缘</span><button id="random-post-2">再随机一片 ↻</button></div>
+</section>
+<section class="home-section compass-section">
+  <div class="compass-card">
+    <div class="compass-visual"><div class="orbit"><i></i><i></i><i></i><b>✦</b></div></div>
+    <div class="compass-copy"><span class="section-no">03 / AIGC EXPERIMENT</span><h2>秘径罗盘</h2><p>一个 AI 制作的娱乐小测试。完整测评包含多种路径与报告、卡牌、雷达图。所有作答只在你的设备上。</p><p class="small">切莫当真，切莫封建迷信，一切仅供娱乐。内容为 AI 生成 · © Lens Zzz。</p><a class="btn-primary" href="/Zzz/compass/" data-link>进入罗盘 <span>↗</span></a></div>
+  </div>
+</section>
+<section class="home-section artifact-room-section">
+  <header class="section-head"><div><span class="section-no">04 / OBJECTS THAT SHOULD NOT SPIN</span><h2>一件不安分的馆藏</h2></div><span class="artifact-room-kicker">DRAG TO ROTATE · CLICK TO WAKE</span></header>
+  <div class="artifact-room-grid">
+    <div class="artifact-console">
+      <div class="artifact-stage" aria-label="可拖动旋转的 CSS 三维档案匣">
+        <div class="artifact-ground"></div><i class="relic-orbit relic-orbit-a"></i><i class="relic-orbit relic-orbit-b"></i><i class="relic-orbit relic-orbit-c"></i>
+        <button class="reliquary-object" id="reliquary-object" type="button" aria-label="旋转并唤醒三维档案匣" aria-pressed="false">
+          <span class="reliquary-cube">
+            <span class="cube-face cube-front"><b>Z</b><small>ARCHIVE · 40</small></span><span class="cube-face cube-back"><b>梦</b><small>KEEP WHAT DRIFTS</small></span>
+            <span class="cube-face cube-right"><b>✦</b><small>NO SIGNAL</small></span><span class="cube-face cube-left"><b>∞</b><small>LOCAL MEMORY</small></span>
+            <span class="cube-face cube-top"><b>◌</b></span><span class="cube-face cube-bottom"><b>↓</b></span>
+          </span><span class="reliquary-core"><i></i><b>?</b></span>
+        </button>
+        <span class="artifact-axis axis-x">X / MEMORY</span><span class="artifact-axis axis-y">Y / DREAM</span>
+      </div>
+      <div class="artifact-console-foot"><span><i class="signal-led"></i> LOCAL OBJECT / INTERACTIVE</span><span id="reliquary-status" aria-live="polite">等待触碰</span></div>
+    </div>
+    <div class="artifact-side">
+      <div class="artifact-clock-card"><span class="section-no">LOCAL SIGNAL / DEVICE TIME</span><time id="archive-clock">--:--:--</time><div><span>ARCHIVE STATUS</span><b><i class="signal-led"></i> ONLINE</b></div><small>仅在你的浏览器本地更新</small></div>
+      <div class="illusion-card"><div class="illusion-copy"><span class="section-no">OPTICAL TEST / 01</span><h3>交点里有灰点吗？</h3><p id="illusion-caption">盯住一个交点。视线边缘也许会浮出暗色的点。</p></div><div class="hermann-frame"><div class="hermann-grid" id="hermann-grid" role="img" aria-label="黑白网格视错觉"></div></div><button class="illusion-toggle" id="illusion-reveal" type="button">揭示答案 <span>↗</span></button></div>
+    </div>
+  </div>
+</section>
+<section class="home-section world-intro-home">
+  <div class="world-teaser">
+    <div class="world-teaser-art"><img src="/Zzz/assets/worlds/zhouzhixia/wonders/05_near_vacuum_azure_wings.webp" alt="永夜深空中的幽蓝巨翼" loading="lazy"></div>
+    <div class="world-teaser-copy"><span class="section-no">05 / CANONICAL VISUAL ARCHIVE</span><h2>《昼之下》<br>设定档案</h2><p>从 K-7 的岩浆湖，到永夜区没有落下过的太阳。20 件统一视觉馆藏，连起《L-47》与《永夜下的花》里的公司、设施、星门与那株不属于公司的花。</p><div class="world-teaser-actions"><a class="btn-primary" href="/Zzz/worlds/" data-link>进入档案室 <span>↗</span></a><a href="/Zzz/worlds/k7-l47/" data-link>K-7 / L-47 →</a><a href="/Zzz/worlds/evernight/" data-link>永夜区 →</a></div></div>
+  </div>
+</section></main>
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <span class="footer-z">Z</span>
+      <div><p>梦的碎片，<br>散落在尘世间。</p><small class="footer-kaomoji">给路过的你留盏灯　( ˘͈ ᵕ ˘͈ )</small></div>
+    </div>
+    <div class="footer-terminal nb-terminal-widget">
+      <div class="nb-terminal-titlebar">
+        <span class="nb-dot nb-dot-red"></span><span class="nb-dot nb-dot-yellow"></span><span class="nb-dot nb-dot-green"></span>
+        <span class="nb-terminal-title" id="terminal-title">SYSTEM.LOG</span>
+        <span class="terminal-hint">三击有异响</span>
+      </div>
+      <div class="nb-terminal-body" id="terminal-body">
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 潮汐退去后留下的字迹，正在被重新拼写</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 有人在凌晨三点整理旧信，灯是暖的</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 一段未播完的录音，混着雨声继续着</p>
+        <div class="nb-terminal-input-line"><span class="nb-prompt">guest@blog:~$</span> <span class="nb-cursor-text">ls posts</span><span class="nb-cursor-blink">_</span></div>
+      </div>
+      <form class="terminal-form" id="terminal-form" autocomplete="off">
+        <label for="terminal-input">guest@blog:~$</label>
+        <input id="terminal-input" name="cmd" maxlength="80" placeholder="输入 help，试试看……" aria-label="终端命令">
+      </form>
+    </div>
+    <div class="footer-links">
+      <section class="footer-link-group">
+        <h3>站点 / ELSEWHERE</h3>
+        <a href="https://www.blogger.com/profile/18291312255693430676" target="_blank" rel="noopener">Blogger Profile ↗</a>
+        <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">Original Blogger ↗</a>
+        <a href="/Zzz/worlds/" data-link>《昼之下》设定档案 ↗</a>
+        <a href="/Zzz/compass/" data-link>The Hidden Compass ↗</a>
+        <a href="/Zzz/archive/" data-link>文章归档 →</a>
+      </section>
+      <section class="footer-link-group footer-friends">
+        <h3>友链 / FRIENDS</h3>
+        <a href="https://shouchen.blog/" target="_blank" rel="noopener">ShouChen ↗</a><a href="https://shiiruresena.blogspot.com/?m=1" target="_blank" rel="noopener">Resena ↗</a>
+      </section>
+    </div>
+  </div>
+  <div class="site-ai-note"><span>AI / TRANSPARENCY</span><p>本站视觉设计与代码大量使用 AI 辅助。若你介意或忌讳 AI 内容，请勿阅读。AI 生成内容可能有误，不构成事实依据或专业建议；文章原文的 AI 参与范围，以原文说明为准。</p><a href="/Zzz/about/" data-link>查看完整说明 ↗</a></div>
+  <div class="footer-bottom">
+    <span>© 2026 Lens Zzz · BUILT FROM DREAMS</span>
+    <span>静态档案 · <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客 ↗</a></span>
+    <button class="secret-trigger" aria-label="一粒微尘" title="一粒微尘">·</button>
+  </div>
+</footer>
+<div class="player" id="player" aria-label="背景音乐播放器">
+  <div class="player-panel" id="player-panel">
+    <div class="player-cover"><span>♫</span></div>
+    <div class="player-meta"><strong id="track-name">MINECRAFT · KEY</strong><small id="track-status">点击播放，让梦有声音</small></div>
+    <div class="player-timeline"><i id="track-progress"></i></div>
+    <div class="player-buttons">
+      <button id="btn-prev" aria-label="上一首">⏮</button>
+      <button id="btn-play" class="play-main" aria-label="播放或暂停">▶</button>
+      <button id="btn-next" aria-label="下一首">⏭</button>
+      <button id="btn-list" aria-label="曲目列表">☰</button>
+      <input id="volume" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="音量">
+    </div>
+    <ol class="track-list" id="track-list"></ol>
+  </div>
+  <button class="player-disc" id="player-disc" aria-label="展开播放器"><span>💿</span><b></b></button>
+</div>
+<div class="command-palette" id="command-palette" aria-hidden="true">
+  <div class="palette-backdrop"></div>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="palette-head"><span aria-hidden="true">⌕</span><input id="palette-input" type="search" aria-label="搜索文章标题、正文或标签" placeholder="搜索标题、正文、标签……" autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="palette-info" id="palette-info">输入关键词，穿越 40 片梦的碎片</div>
+    <div class="palette-results" id="palette-results"></div>
+    <div class="palette-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>/ 或 ⌘K 唤起</span></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="egg-overlay" id="egg-overlay" aria-hidden="true"><canvas id="egg-canvas"></canvas><div class="egg-message"><small>SIGNAL FROM ELSEWHERE</small><h2 id="egg-title">鱼儿不需要做梦</h2><p id="egg-text">你抬起了头。这一次，天空并不是空的。</p><button id="egg-close">回到房间</button></div></div>
+<script src="/Zzz/assets/js/data.js"></script>
+<script src="/Zzz/assets/js/app.js"></script>
+</body>
+</html>
