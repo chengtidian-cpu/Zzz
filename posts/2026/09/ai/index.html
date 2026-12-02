@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>秘径罗盘：一个 AI 制作的娱乐小测试 · Lens Zzz 的小屋</title>
+<meta name="description" content="这是一个使用 AI 制的的小测试：秘径罗盘（The Hidden Compass）。 介绍 关于&quot;你的神秘学天赋和适合走哪条路&quot;的测评，做完可以获取到一份报告、一张卡牌，外加雷达图。 本身这是由 AI 生成的娱乐化测试，切莫当真，切莫封建迷信，一切仅供娱乐，仅供参考~(¯▽¯~) 测试入口：【https://dynamic-crumble-33c94b.ne…">
+<meta name="theme-color" content="#0b0b0a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="秘径罗盘：一个 AI 制作的娱乐小测试 · Lens Zzz 的小屋">
+<meta property="og:description" content="这是一个使用 AI 制的的小测试：秘径罗盘（The Hidden Compass）。 介绍 关于&quot;你的神秘学天赋和适合走哪条路&quot;的测评，做完可以获取到一份报告、一张卡牌，外加雷达图。 本身这是由 AI 生成的娱乐化测试，切莫当真，切莫封建迷信，一切仅供娱乐，仅供参考~(¯▽¯~) 测试入口：【https://dynamic-crumble-33c94b.ne…">
+<meta property="og:image" content="/Zzz/assets/images/AVvXsEi_Qt6_YFf66SKB_IVT8iy7je7it0oCkp9HDrKwXdkOat-f07e08e4.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/Zzz/assets/images/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="Lens Zzz 的小屋 RSS" href="/Zzz/feed.xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>@import url('/Zzz/assets/fonts/fonts.css');</style>
+<link rel="stylesheet" href="/Zzz/assets/css/main.css">
+
+</head>
+<body class="post-view" data-path="/Zzz/posts/2026/09/ai/">
+<a class="skip-link" href="#main">跳至主要内容</a>
+<div class="noise" aria-hidden="true"></div>
+<div class="cursor-glow" aria-hidden="true"></div>
+<canvas id="dream-dust" aria-hidden="true"></canvas>
+<div class="page-transition" aria-hidden="true"><span></span><span></span><span></span></div>
+<header class="site-header" id="site-header">
+  <a class="brand" href="/Zzz/" data-link aria-label="回到首页">
+    <span class="brand-mark">Z</span>
+    <span class="brand-text"><strong>LENS ZZZ</strong><small>梦的碎片，散落在尘世间</small></span>
+  </a>
+  <div class="header-actions">
+    <button class="icon-btn search-trigger" aria-label="搜索" title="搜索（Ctrl / Cmd + K）"><span>⌕</span><em>SEARCH</em></button>
+    <div class="language-wrap" id="language-wrap"><button class="icon-btn language-trigger" id="language-trigger" aria-label="翻译当前页面" aria-haspopup="menu" aria-expanded="false"><span>文A</span><em>LANG</em></button><div class="language-menu" id="language-menu" role="menu" hidden><div class="language-menu-head"><b>翻译当前页</b><small>GOOGLE TRANSLATE</small></div><div class="language-options"><button role="menuitem" data-translate-lang="en">English</button><button role="menuitem" data-translate-lang="ja">日本語</button><button role="menuitem" data-translate-lang="zh-TW">繁體中文</button><button role="menuitem" data-translate-lang="ko">한국어</button><button role="menuitem" data-translate-lang="es">Español</button><button role="menuitem" data-translate-lang="fr">Français</button><button role="menuitem" data-translate-lang="de">Deutsch</button><button role="menuitem" data-translate-lang="ru">Русский</button></div><small class="language-disclaimer">将在新标签页打开 Google 翻译。机器翻译仅供参考；服务方会接收页面网址与内容。</small></div></div>
+    <button class="icon-btn theme-toggle" aria-label="切换明暗" title="切换阅读光线"><span class="theme-icon">◐</span></button>
+    <button class="icon-btn menu-trigger" aria-label="菜单" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+<div class="reading-progress" aria-hidden="true"><i></i></div>
+<aside class="side-drawer" id="side-drawer" aria-hidden="true">
+  <div class="drawer-inner">
+    <div class="drawer-profile">
+      <img src="/Zzz/assets/images/zzz-7390670f.webp" alt="Lens Zzz 的头像" width="84" height="84">
+      <h2>Lens Zzz</h2>
+      <p>梦的碎片，散落在尘世间</p>
+      <span class="mono-note">SINCE 2021 · 40 FRAGMENTS</span>
+    </div>
+    <nav class="drawer-nav">
+      <a href="/Zzz/" data-link><i>01</i>首页 <span>HOME</span></a>
+      <a href="/Zzz/contents/" data-link><i>02</i>全文目录 <span>TABLE OF CONTENTS</span></a>
+      <a href="/Zzz/archive/" data-link><i>03</i>时间归档 <span>ARCHIVE</span></a>
+      <a href="/Zzz/labels/" data-link><i>04</i>标签索引 <span>LABELS</span></a>
+      <a href="/Zzz/about/" data-link><i>05</i>关于小屋 <span>ABOUT</span></a>
+      <a href="/Zzz/worlds/" data-link><i>06</i>《昼之下》设定集 <span>WORLD FILE</span></a>
+      <a href="/Zzz/compass/" data-link><i>07</i>秘径罗盘 <span>THE HIDDEN COMPASS</span></a>
+      <a href="/Zzz/feed.xml"><i>08</i>RSS 订阅 <span>↗ FEED</span></a>
+    </nav>
+    <div class="drawer-labels">
+      <h3>标签 / LABELS</h3>
+      <div><a href="/Zzz/labels/%E5%B0%8F%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>小份故事 <b>21</b></a><a href="/Zzz/labels/%E6%9D%82%E8%B0%88/" data-link>杂谈 <b>7</b></a><a href="/Zzz/labels/%E8%87%AA%E6%88%91%E8%A7%82%E5%AF%9F/" data-link>自我观察 <b>5</b></a><a href="/Zzz/labels/%E5%AE%9E%E9%AA%8C/" data-link>实验 <b>3</b></a><a href="/Zzz/labels/AIGC/" data-link>AIGC <b>1</b></a><a href="/Zzz/labels/%E4%B8%AD%E4%BB%BD%E6%95%85%E4%BA%8B/" data-link>中份故事 <b>3</b></a><a href="/Zzz/labels/%E6%88%BF%E9%97%B4%E9%87%8C%E7%9A%84%E5%AF%B9%E8%B0%88/" data-link>房间里的对谈 <b>1</b></a><a href="/Zzz/labels/%E6%94%BE%E6%98%A0%E5%AE%A4/" data-link>放映室 <b>1</b></a></div>
+    </div>
+    <div class="drawer-foot">
+      <p>© 2026 Lens Zzz</p>
+      <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客存档 ↗</a>
+    </div>
+  </div>
+</aside>
+<div class="drawer-backdrop"></div>
+<main id="main">
+<article class="post-page" data-slug="2026/09/ai">
+  
+  <div class="post-hero"><div class="post-hero-img"><img src="/Zzz/assets/images/AVvXsEi_Qt6_YFf66SKB_IVT8iy7je7it0oCkp9HDrKwXdkOat-f07e08e4.webp" alt=""></div><div class="post-hero-shade"></div></div>
+  <header class="post-header-new with-cover">
+    <div class="post-crumb"><a href="/Zzz/" data-link>首页</a><span>/</span><a href="/Zzz/archive/" data-link>归档</a><span>/</span><span>№ 36</span></div>
+    <div class="post-meta-big"><time datetime="2026-09-17T12:43:52.000+08:00">2026.09.17</time><span>1191 字</span><span>约 3 分钟</span></div>
+    <h1>秘径罗盘：一个 AI 制作的娱乐小测试</h1>
+    <div class="post-labels"><a href="/Zzz/labels/AIGC/" data-link>AIGC</a></div>
+    <div class="article-ai-note"><b>AI 参与说明</b><span>本站视觉与代码大量使用 AI 辅助；介意或忌讳 AI 内容者，请勿阅读。AI 生成内容可能有误，不构成事实依据或专业建议。</span></div>
+  </header>
+  <div class="post-layout">
+    <details class="toc" open><summary><h2>章节目录 / CONTENTS</h2><span class="toc-count">06</span></summary><ol><li><a href="#sec-0">介绍</a></li><li><a href="#sec-1">是什么</a></li><li><a href="#sec-2">隐私</a></li><li><a href="#sec-3">这是个娱乐测试</a></li><li><a href="#sec-4">链接</a></li><li><a href="#sec-5">里面所有的卡牌</a></li></ol></details>
+    <div class="post-main">
+      <div class="post-toolbar"><button id="font-decrease" title="减小字号">A−</button><button id="font-increase" title="增大字号">A＋</button><button id="focus-mode" title="专注阅读">专注</button><button id="copy-link" title="复制链接">复制链接</button></div>
+      <div class="post-body" id="post-body"><figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEi_Qt6_YFf66SKB_IVT8iy7je7it0oCkp9HDrKwXdkOat-f07e08e4.webp"/></figure>
+<p>这是一个使用 AI 制的的小测试：秘径罗盘（The Hidden Compass）。</p>
+<h3 class="chapter-title anchored" id="sec-0">介绍<a class="anchor" href="#sec-0">#</a></h3>
+<p>关于"你的神秘学天赋和适合走哪条路"的测评，做完可以获取到一份报告、一张卡牌，外加雷达图。</p>
+<p>本身这是由 AI 生成的娱乐化测试，切莫当真，切莫封建迷信，一切仅供娱乐，仅供参考<br/>~(¯▽¯~)</p>
+<p>测试入口：【<a href="https://dynamic-crumble-33c94b.netlify.app/" rel="noopener" target="_blank">https://dynamic-crumble-33c94b.netlify.app/</a>】</p>
+<h3 class="chapter-title anchored" id="sec-1">是什么<a class="anchor" href="#sec-1">#</a></h3>
+<p>里边有什么：</p>
+<ul class="story-list">
+<li><strong>3个版本</strong>：完整版 403 题（很长很长很长，需要慢慢做的版本），自适应版 60~100 题，还有一个精简版 36 道题。</li>
+<li><strong>八轴画像</strong>：超感知觉、符号推理、具身共振、阈限渗透、仪轨执行、意志显化、神圣融合、治学格致。每轴 0–100 分，配雷达图。</li>
+<li><strong>原型与路径</strong>：报告会给你一个原型判定，和最匹配你的三条修行路径，每条都说清楚"为什么是你"和"下一步练什么"。</li>
+<li><strong>效度系统</strong>：会对是否真实、是否有说谎做检查。最后会给报告标个效度等级。如果不真实填的话，就很不准确。</li>
+<li><strong>人类图模块</strong>：输出生日时间，就可以得到你的人类图！（类型、权威、轮廓等）</li>
+<li><strong>个人卡牌</strong>：报告末尾有一张按你结果生成的专属卡牌、可以下载。</li>
+<li><strong>十种语言</strong>：中、英、日、韩、西、法、德、俄、葡、世界语。</li>
+<li><strong>一些彩蛋</strong>：嘿嘿～感兴趣的可以自己找，也可会偶然发现。</li>
+<h3 class="chapter-title anchored" id="sec-2">隐私<a class="anchor" href="#sec-2">#</a></h3>
+<li><strong>所有作答和计算都发生在你自己的设备上</strong>。没有账号系统，没有服务器。关掉网页，数据存在浏览器的本地存档里。</li>
+<li>报告页有一个<strong>完全自愿的</strong>"发送给作者"按钮：如果你愿意帮作者改进，可以发一份<strong>匿名聚合结果</strong>（八轴分数、原型、路径、效度等级、用时这些统计量）。它<strong>不含任何原始作答，不含任何身份信息</strong>，发送前你可以点开看到逐字节的完整内容——看到什么才发什么。不愿意发，点"复制"自己留着，或者无视它，都行。</li>
+<h3 class="chapter-title anchored" id="sec-3">这是个娱乐测试<a class="anchor" href="#sec-3">#</a></h3>
+<blockquote>免责声明</blockquote>
+<blockquote></blockquote>
+<blockquote>1. 本测验为娱乐性质的产品，由 AI 参与生成，题目、体系与解读均不保证科学性或准确性，可能与任何正规心理学测评无关。</blockquote>
+<blockquote>2. 它不是心理诊断、医疗建议、职业规划或任何形式的人生指导。如果你有这类需求，请去找有资质的专业人士。</blockquote>
+<blockquote>3. 这类"描述很像你"的体验，很大程度来自巴纳姆效应——人们倾向于认为模糊而普遍的人格描述精准地符合自己。这是心理学里被反复验证过的现象，享受它，但别被它骗到。</blockquote>
+<blockquote>4. 数据说明同上：全程本地计算；唯一的外发情形是你主动选择分享匿名聚合结果。</blockquote>
+<blockquote>5. 内容为 AI 生成 · © Lens Zzz。转载请保留本声明。</blockquote>
+<h3 class="chapter-title anchored" id="sec-4">链接<a class="anchor" href="#sec-4">#</a></h3>
+<li>测试入口：【<a href="https://dynamic-crumble-33c94b.netlify.app/" rel="noopener" target="_blank">https://dynamic-crumble-33c94b.netlify.app/</a>】</li>
+<li>我的 X（Twitter）：[@wimzylens0](<a href="https://x.com/wimzylens0" rel="noopener" target="_blank">https://x.com/wimzylens0</a>)</li>
+<li>博客：[wimzylens.blogspot.com](<a href="https://wimzylens.blogspot.com/" rel="noopener" target="_blank">https://wimzylens.blogspot.com/</a>)</li>
+</ul>
+<p>那个"发送匿名数据"你要是愿意点一下，下一版就更准一点<br/>大概……吧<br/>它只是个玩具</p>
+<h3 class="chapter-title anchored" id="sec-5">里面所有的卡牌<a class="anchor" href="#sec-5">#</a></h3>
+<figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEh_g6PSASApXxtHD3-4hXWVtQ0OV2RgKo5BCd6r6Hc7ay-02bcbc78.webp"/></figure>
+<figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEhDOkdEZKEwZ4ZQKy5hPH3h2-wUwhOLM4rKwRZiCKr70q-6baf1aca.webp"/></figure>
+<figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEgfDj_cHj7mloWfAtySGQVNBlcg02qbyEKAkKBeYdi7eW-e87ca7c9.webp"/></figure>
+<figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEjo2utSYc4A15ZvUT9BrPz7Oy3u7OuUtjS0QHG0V2jkdn-bc2d4675.webp"/></figure>
+<figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEh0ogqsfHBngfryHWtLTDg197ZlRBL8kpyBMtOXfsty6w-29899b9f.webp"/></figure>
+<figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEhMFpFeUli6DHd_pf_jZ3229RRniqkNnVVT9dvxJ9RQ8X-f802707b.webp"/></figure>
+<figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEiGZFYGrTncDwO8ClBi9ERCJ0kBg8bCDX8YG93eOkEa7P-a0927216.webp"/></figure>
+<figure class="story-image reveal"><img alt="" decoding="async" loading="lazy" src="/Zzz/assets/images/AVvXsEjpfbH4ekZ55MS2HFpq8RL0ZowvFoJPl7OHiBRhxH8vo6-4adc4fe8.webp"/></figure></div>
+      <div class="post-end"><span>· 完 ·</span><p>这一片梦的碎片，来自 2026 年。</p><div><button id="like-post">留一颗星 <b>☆</b></button><button id="share-post">分享这片梦</button></div></div>
+      
+      <section class="comments" id="comments"><div class="comments-heading"><div><span class="section-no">ARCHIVE / DISCUSSION</span><h2>回声与讨论</h2></div><span class="legacy-count">0 条迁移留言</span></div>
+      
+      <div class="comment-live"><div class="comment-live-head"><span>LEAVE A NEW TRACE</span><small>GITHUB DISCUSSIONS · GISCUS</small></div><div id="giscus-thread" class="giscus-thread" data-comment-path="/Zzz/posts/2026/09/ai/"><div class="comments-setup"><span class="setup-signal">◉</span><div><b>新的讨论入口正在接入</b><p>历史留言已经归档。新评论会按文章分开保存，并在此公开显示。</p></div></div></div></div>
+    </section>
+      <nav class="post-pager">
+        <a href="/Zzz/posts/2026/08/blog-post_29/" data-link class="prev"><small>← 更早的碎片</small><strong>治病</strong></a>
+        <a href="/Zzz/posts/2026/09/blog-post_18/" data-link class="next"><small>更新的碎片 →</small><strong>房间、声响、空白</strong></a>
+      </nav>
+      <p class="original-link">本文迁移自 <a href="https://wimzylens.blogspot.com/2026/09/ai.html" target="_blank" rel="noopener">Blogger 原文</a> · © Lens Zzz</p>
+    </div>
+  </div>
+</article></main>
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <span class="footer-z">Z</span>
+      <div><p>梦的碎片，<br>散落在尘世间。</p><small class="footer-kaomoji">给路过的你留盏灯　( ˘͈ ᵕ ˘͈ )</small></div>
+    </div>
+    <div class="footer-terminal nb-terminal-widget">
+      <div class="nb-terminal-titlebar">
+        <span class="nb-dot nb-dot-red"></span><span class="nb-dot nb-dot-yellow"></span><span class="nb-dot nb-dot-green"></span>
+        <span class="nb-terminal-title" id="terminal-title">SYSTEM.LOG</span>
+        <span class="terminal-hint">三击有异响</span>
+      </div>
+      <div class="nb-terminal-body" id="terminal-body">
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 潮汐退去后留下的字迹，正在被重新拼写</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 有人在凌晨三点整理旧信，灯是暖的</p>
+        <p class="nb-log-line"><span class="nb-log-tag">// LOG:</span> 一段未播完的录音，混着雨声继续着</p>
+        <div class="nb-terminal-input-line"><span class="nb-prompt">guest@blog:~$</span> <span class="nb-cursor-text">ls posts</span><span class="nb-cursor-blink">_</span></div>
+      </div>
+      <form class="terminal-form" id="terminal-form" autocomplete="off">
+        <label for="terminal-input">guest@blog:~$</label>
+        <input id="terminal-input" name="cmd" maxlength="80" placeholder="输入 help，试试看……" aria-label="终端命令">
+      </form>
+    </div>
+    <div class="footer-links">
+      <section class="footer-link-group">
+        <h3>站点 / ELSEWHERE</h3>
+        <a href="https://www.blogger.com/profile/18291312255693430676" target="_blank" rel="noopener">Blogger Profile ↗</a>
+        <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">Original Blogger ↗</a>
+        <a href="/Zzz/worlds/" data-link>《昼之下》设定档案 ↗</a>
+        <a href="/Zzz/compass/" data-link>The Hidden Compass ↗</a>
+        <a href="/Zzz/archive/" data-link>文章归档 →</a>
+      </section>
+      <section class="footer-link-group footer-friends">
+        <h3>友链 / FRIENDS</h3>
+        <a href="https://shouchen.blog/" target="_blank" rel="noopener">ShouChen ↗</a><a href="https://shiiruresena.blogspot.com/?m=1" target="_blank" rel="noopener">Resena ↗</a>
+      </section>
+    </div>
+  </div>
+  <div class="site-ai-note"><span>AI / TRANSPARENCY</span><p>本站视觉设计与代码大量使用 AI 辅助。若你介意或忌讳 AI 内容，请勿阅读。AI 生成内容可能有误，不构成事实依据或专业建议；文章原文的 AI 参与范围，以原文说明为准。</p><a href="/Zzz/about/" data-link>查看完整说明 ↗</a></div>
+  <div class="footer-bottom">
+    <span>© 2026 Lens Zzz · BUILT FROM DREAMS</span>
+    <span>静态档案 · <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">原博客 ↗</a></span>
+    <button class="secret-trigger" aria-label="一粒微尘" title="一粒微尘">·</button>
+  </div>
+</footer>
+<div class="player" id="player" aria-label="背景音乐播放器">
+  <div class="player-panel" id="player-panel">
+    <div class="player-cover"><span>♫</span></div>
+    <div class="player-meta"><strong id="track-name">MINECRAFT · KEY</strong><small id="track-status">点击播放，让梦有声音</small></div>
+    <div class="player-timeline"><i id="track-progress"></i></div>
+    <div class="player-buttons">
+      <button id="btn-prev" aria-label="上一首">⏮</button>
+      <button id="btn-play" class="play-main" aria-label="播放或暂停">▶</button>
+      <button id="btn-next" aria-label="下一首">⏭</button>
+      <button id="btn-list" aria-label="曲目列表">☰</button>
+      <input id="volume" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="音量">
+    </div>
+    <ol class="track-list" id="track-list"></ol>
+  </div>
+  <button class="player-disc" id="player-disc" aria-label="展开播放器"><span>💿</span><b></b></button>
+</div>
+<div class="command-palette" id="command-palette" aria-hidden="true">
+  <div class="palette-backdrop"></div>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <div class="palette-head"><span aria-hidden="true">⌕</span><input id="palette-input" type="search" aria-label="搜索文章标题、正文或标签" placeholder="搜索标题、正文、标签……" autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="palette-info" id="palette-info">输入关键词，穿越 40 片梦的碎片</div>
+    <div class="palette-results" id="palette-results"></div>
+    <div class="palette-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>/ 或 ⌘K 唤起</span></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="egg-overlay" id="egg-overlay" aria-hidden="true"><canvas id="egg-canvas"></canvas><div class="egg-message"><small>SIGNAL FROM ELSEWHERE</small><h2 id="egg-title">鱼儿不需要做梦</h2><p id="egg-text">你抬起了头。这一次，天空并不是空的。</p><button id="egg-close">回到房间</button></div></div>
+<script src="/Zzz/assets/js/data.js"></script>
+<script src="/Zzz/assets/js/app.js"></script>
+</body>
+</html>
