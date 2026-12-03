@@ -390,9 +390,11 @@ const Sensors = (() => {
     if(baseBeta === null) baseBeta = beta;
     if(baseGamma === null) baseGamma = gamma;
 
-    // Wrap gamma discontinuity around +-90 when tilted steep, keep difference smooth
+    // Wrap beta & gamma discontinuities around +-180, keep differences smooth
     let dBeta = beta - baseBeta;
     let dGamma = gamma - baseGamma;
+    if(dBeta > 180) dBeta -= 360;
+    else if(dBeta < -180) dBeta += 360;
     if(dGamma > 180) dGamma -= 360;
     else if(dGamma < -180) dGamma += 360;
 
@@ -407,7 +409,9 @@ const Sensors = (() => {
     const prevX = tx, prevY = ty;
     tx += (nx - tx) * 0.24;
     ty += (ny - ty) * 0.24;
-    if(Math.abs(tx - prevX) > 0.0015 || Math.abs(ty - prevY) > 0.0015 || Math.abs(tx) > 0.005 || Math.abs(ty) > 0.005){
+    if(Math.abs(tx) < 0.002 && nx === 0) tx = 0;
+    if(Math.abs(ty) < 0.002 && ny === 0) ty = 0;
+    if(Math.abs(tx - prevX) > 0.0015 || Math.abs(ty - prevY) > 0.0015){
       scheduleNotify();
     }
   }
@@ -2614,6 +2618,7 @@ function mountArtifactRoom(root=document){
     const tick=(now)=>{
       if(!document.contains(model)){raf=0;return}
       const t=now*.001;
+      let gyroSettling=false;
       if(inViewport&&!document.hidden){
         if(resetTarget){
           rx+=(resetTarget.rx-rx)*.14;
@@ -2633,9 +2638,9 @@ function mountArtifactRoom(root=document){
           }
         }
         const tilt=gyroBound?Sensors.getTilt():null;
+        const targetGx=tilt?.live&&!drag?-tilt.y*22:0;
+        const targetGy=tilt?.live&&!drag?tilt.x*28:0;
         if(tilt?.live&&!drag){
-          const targetGx=-tilt.y*22;
-          const targetGy=tilt.x*28;
           gxOff+=(targetGx-gxOff)*.22;
           gyOff+=(targetGy-gyOff)*.22;
         }else{
@@ -2643,8 +2648,9 @@ function mountArtifactRoom(root=document){
           gyOff*=.86;
         }
         syncTelemetry(t);
+        gyroSettling=Math.abs(targetGx-gxOff)>.08||Math.abs(targetGy-gyOff)>.08;
       }
-      const hasGyroMotion=gyroBound&&Sensors.isLive()&&(Math.abs(gxOff)>.08||Math.abs(gyOff)>.08||Sensors.isEnabled());
+      const hasGyroMotion=gyroBound&&Sensors.isLive()&&(gyroSettling||Math.abs(gxOff)>.08||Math.abs(gyOff)>.08);
       if(!reduced&&(orbitOn||drag||resetTarget||Math.abs(vx)>.05||Math.abs(vy)>.05||model.classList.contains('reliquary-awake')||hasGyroMotion)){
         raf=requestAnimationFrame(tick);
       }else{
