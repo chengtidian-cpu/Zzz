@@ -982,7 +982,7 @@ html[data-theme="light"] .boot-status-note{color:rgba(33,30,24,.68)}
 .boot-skip{margin-top:2px;background:transparent;color:inherit;border:1px solid rgba(201,151,79,.42);padding:7px 15px;font:10.5px/1 var(--font-mono);letter-spacing:.12em;cursor:pointer;opacity:.88;transition:opacity .2s,border-color .2s,background .2s}
 .boot-skip:hover{opacity:1;border-color:var(--accent-bright);background:rgba(201,151,79,.16)}
 @media(prefers-reduced-motion:reduce){
-  .boot-curtain .boot-ring-outer,.boot-curtain .boot-ring-inner,.boot-curtain .boot-ticks line,.boot-curtain .boot-z,.boot-curtain .boot-kicker,.boot-curtain .boot-motto span,.boot-curtain .boot-motto em{opacity:1;stroke-dashoffset:0}
+  .boot-curtain .boot-ring-outer,.boot-curtain .boot-ring-inner,.boot-curtain .boot-ticks line,.boot-curtain .boot-z,.boot-curtain .boot-kicker,.boot-curtain .boot-motto span,.boot-curtain .boot-motto em{opacity:1;transform:none;stroke-dashoffset:0;animation:none}
 }
 
 /* Homepage Hero Entrance Choreography (runs right on aperture split reveal AND SPA navigation to home) */
@@ -1213,7 +1213,7 @@ html[data-theme="light"] .world-infinite-stage{background:#181713}
 
 @media print{
   .reveal{opacity:1!important;transform:none!important}
-  .site-header,.player,.side-drawer,.drawer-backdrop,.command-palette,.image-lightbox,.content-warning,.post-toolbar,.reading-hud,.reading-dock,.scroll-orbital-meter,.ae-hero-rig,.toast,.egg-overlay,#dream-dust,.cursor-glow,.cursor-core,.cursor-ring,.noise,.page-transition,.boot-curtain,.world-mg-overlay,.world-studio-bar,.world-infinite-stage,.world-orbital-stage,.world-specimen-modal{display:none!important}
+  .site-header,.player,.side-drawer,.drawer-backdrop,.command-palette,.image-lightbox,.content-warning,.post-toolbar,.reading-hud,.reading-dock,.scroll-orbital-meter,.ae-hero-rig,.toast,.egg-overlay,#dream-dust,.cursor-glow,.cursor-core,.cursor-ring,.noise,.page-transition,.boot-curtain,.route-sync-hud,.world-mg-overlay,.world-studio-bar,.world-infinite-stage,.world-orbital-stage,.world-specimen-modal{display:none!important}
   .world-gallery-all .world-art-grid{display:grid!important}
   .post-layout{display:block;padding:0}
   .toc{display:none}

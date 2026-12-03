@@ -781,7 +781,7 @@ let worldsLoadPromise=null;
 function ensureWorldsLoaded(){
   if(window.LensWorlds)return Promise.resolve(window.LensWorlds);
   if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261203a').then(r=>{
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261203b').then(r=>{
       if(!r.ok)throw new Error('worlds '+r.status);
       return r.text();
     }).then(code=>{
@@ -1229,8 +1229,7 @@ function mountHomeEntrance(root=document,fromBoot=false){
 runSiteBoot(false);
 
 function ensureRouteSyncHud(label){
-  const wrap=$('.page-transition');
-  if(!wrap)return null;
+  if(!document.body)return null;
   let hud=$('#route-sync-hud');
   if(!hud){
     hud=document.createElement('div');
@@ -3539,6 +3538,7 @@ async function navigate(url, push=true){
   clearTimeout(randomPostTimer);randomPostTimer=null;
   cleanupComments();stopArtifactLoop?.();stopArtifactLoop=null;stopHeroCarousel();
   window.LensWorlds?.unmount?.();
+  if(document.documentElement.dataset.boot==='loading')dismissBootCurtain();
   closeLightbox(true);syncBodyLock();
   clearTimeout(routeTimer);document.body.classList.remove('arriving','route-fetching','route-preloading');
   const dest=new URL(url,location.href);
@@ -4207,7 +4207,7 @@ function mountPage(){
     }
   }
   mountComments();mountContentWarning();mountContents();mountArchiveExplorer(main);mountArtifactRoom(main);bindFooterKaomojis(document);mount404Game(main);mountWorldExperience(main);
-  if(document.body?.classList.contains('home-view')&&document.documentElement.dataset.boot!=='loading'&&document.documentElement.dataset.boot!=='splitting'){
+  if(document.body?.classList.contains('home-view')&&document.documentElement.dataset.boot!=='loading'){
     mountHomeEntrance(main,false);
   }
   updateScrollMetrics();onScroll();
