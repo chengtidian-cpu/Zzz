@@ -194,7 +194,7 @@ html[data-theme="dark"] #app {
   #app .lang-pop, #app .export-pop, #app .mc-box {
     background: var(--card);
   }
-  #app .lang-btn, #app .theme-btn, #app .sound-btn {
+  #app .lang-btn, #app .theme-btn, #app .sound-btn, #app .gyro-btn {
     background: linear-gradient(180deg, var(--card), var(--paper));
   }
 }
@@ -239,6 +239,8 @@ html[data-theme="dark"] #app {
 #app .gyro {
   position: absolute; top: -26px; right: -38px; width: min(320px, 74vw); height: min(320px, 74vw);
   pointer-events: none; perspective: 760px; z-index: -1;
+  transform: translate3d(var(--gyro-px, 0px), var(--gyro-py, 0px), 0);
+  will-change: transform;
 }
 #app .gyro i {
   position: absolute; border-radius: 50%; border: 1.5px dashed var(--ring);
@@ -452,7 +454,7 @@ html[data-theme="dark"] #app {
 #app .btn.primary:active { box-shadow: 0 0 0 var(--shadow-ink), inset 0 3px 8px rgba(0, 0, 0, .3); }
 #app .btn .btn-icon { display: inline-flex; vertical-align: -2px; margin-left: 2px; }
 #app .btn .btn-icon svg { display: block; width: 13px; height: 13px; }
-#app .btn:focus-visible, #app .opt:focus-visible, #app .lang-btn:focus-visible, #app .theme-btn:focus-visible, #app .sound-btn:focus-visible, #app .why-btn:focus-visible,
+#app .btn:focus-visible, #app .opt:focus-visible, #app .lang-btn:focus-visible, #app .theme-btn:focus-visible, #app .sound-btn:focus-visible, #app .gyro-btn:focus-visible, #app .why-btn:focus-visible,
 #app .seal:focus-visible, #app .commit input:focus-visible, #app input[type="range"]:focus-visible, #app .rk-btns button:focus-visible,
 #app .mode-card:focus-visible .mc-box, #app .lang-pop .lm-item:focus-visible, #app .pcard3d:focus-visible, #app .pub-line .pub-link:focus-visible {
   outline: 3px solid var(--hot); outline-offset: 2px;
@@ -461,17 +463,19 @@ html[data-theme="dark"] #app {
 /* —— 角落控件（语言/主题） —— */
 #app .corner { position: absolute; top: 18px; right: clamp(14px, 4vw, 26px); display: flex; gap: 8px; z-index: 5; }
 #app .qctl { display: flex; justify-content: flex-end; gap: 8px; margin: -6px 0 14px; }
-#app .lang-btn, #app .theme-btn, #app .sound-btn {
+#app .lang-btn, #app .theme-btn, #app .sound-btn, #app .gyro-btn {
   appearance: none; -webkit-appearance: none; cursor: pointer; border-radius: var(--r-sm);
   font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700;
   padding: 6px 10px; border: 1.5px solid var(--line-strong); color: var(--ink);
   background: var(--glass);
   backdrop-filter: blur(12px) saturate(1.15); -webkit-backdrop-filter: blur(12px) saturate(1.15);
   box-shadow: 2px 2px 0 var(--shadow-ink), inset 0 1px 0 var(--hi);
-  transition: box-shadow .14s var(--ease), border-color .14s var(--ease), background .14s var(--ease);
+  transition: box-shadow .14s var(--ease), border-color .14s var(--ease), background .14s var(--ease), color .14s var(--ease);
 }
-#app .lang-btn:hover, #app .theme-btn:hover, #app .sound-btn:hover { border-color: var(--acc); box-shadow: 3px 3px 0 var(--shadow-ink), inset 0 1px 0 var(--hi); }
-#app .lang-btn:active, #app .theme-btn:active, #app .sound-btn:active { box-shadow: 0 0 0 var(--shadow-ink), inset 0 2px 5px rgba(0,0,0,.2); }
+#app .lang-btn:hover, #app .theme-btn:hover, #app .sound-btn:hover, #app .gyro-btn:hover { border-color: var(--acc); box-shadow: 3px 3px 0 var(--shadow-ink), inset 0 1px 0 var(--hi); }
+#app .lang-btn:active, #app .theme-btn:active, #app .sound-btn:active, #app .gyro-btn:active { box-shadow: 0 0 0 var(--shadow-ink), inset 0 2px 5px rgba(0,0,0,.2); }
+#app .gyro-btn.is-on { border-color: var(--acc); color: var(--acc); }
+@media (prefers-reduced-motion: reduce) { #app .gyro { transform: none !important; } }
 
 /* —— 章节页 —— */
 #app .mod-intro { position: relative; padding: 44px 8px 20px; }
@@ -1793,6 +1797,7 @@ function toggleTheme() {
   const now = Date.now();
   if (now - themeTapT < 450) { themeTapT = 0; resetThemeAuto(); return; }
   themeTapT = now;
+  sfx("tick");
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem("hc_theme", next); } catch (e) {}
@@ -1801,11 +1806,18 @@ function toggleTheme() {
 }
 const ICON_SND_ON = '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8H3Z" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M12.5 7.5a3.2 3.2 0 0 1 0 5"/><path d="M14.6 5.8a6 6 0 0 1 0 8.4"/></g></svg>';
 const ICON_SND_OFF = '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8H3Z" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="12.2" y1="8.2" x2="16.8" y2="12.8"/><line x1="16.8" y1="8.2" x2="12.2" y2="12.8"/></g></svg>';
+const ICON_GYRO = '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="1.8" fill="currentColor"/><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 function soundBtn() {
   const on = soundEnabled();
   return `<button type="button" class="sound-btn" title="${on ? tr("sound_on") : tr("sound_off")}" aria-label="${on ? tr("sound_on") : tr("sound_off")}" onclick="toggleSound()">${on ? ICON_SND_ON : ICON_SND_OFF}</button>`;
 }
-function corner() { return `<div class="corner">${themeBtn()}${soundBtn()}${langBtn()}</div>`; }
+function gyroBtn() {
+  if (typeof GYRO === "undefined" || !GYRO.canShow()) return "";
+  const on = GYRO.isEnabled() && (GYRO.live || !GYRO.needsPerm || GYRO.perm === "granted");
+  const title = pick(on ? "陀螺仪体感已开启（点击校准或切换）" : "启用或校准手机陀螺仪视差", on ? "Gyro parallax on (tap to calibrate/toggle)" : "Enable gyroscope parallax");
+  return `<button type="button" class="gyro-btn${on ? " is-on" : ""}" id="hc-gyro-btn" title="${title}" aria-label="${title}" aria-pressed="${on ? "true" : "false"}" onclick="toggleGyro()">${ICON_GYRO}</button>`;
+}
+function corner() { return `<div class="corner">${themeBtn()}${soundBtn()}${gyroBtn()}${langBtn()}</div>`; }
 
 /* ---------- 进度持久化 ---------- */
 const stateKey = mode => "hidden_compass_v2_" + totalOf(mode);
@@ -2160,7 +2172,7 @@ function sealTap() {
     if (now - sealT > 2500) sealTaps = 0;
     sealT = now;
     sealTaps++;
-    if (sealTaps < 5) return;
+    if (sealTaps < 5) { sfx("tick"); return; }
     sealTaps = 0;
     sealSpin();
   } catch (e) {}
@@ -2172,6 +2184,7 @@ function sealSpin() {
     s.classList.add("spin");
     showToast(tr("egg_seal"));
     sfx("flip");
+    hapticTap("seal");
     setTimeout(() => { try { s.classList.remove("spin"); } catch (e) {} }, 1000);
   } catch (e) {}
 }
@@ -2528,6 +2541,7 @@ function showCover() {
 }
 
 function setCommitAccepted(checked) {
+  sfx("tick");
   commitAccepted = !!checked;
   const btn = document.getElementById("btn-start");
   if (btn) {
@@ -2537,6 +2551,7 @@ function setCommitAccepted(checked) {
 }
 function switchMode(mode) {
   if (mode === MODE.cur) return;
+  sfx("tick");
   captureCoverDraft();
   setMode(mode);
   showCover();
@@ -2546,6 +2561,7 @@ function startRun(fromUser) {
     const cb = document.getElementById("commit-box");
     const ok = cb ? !!cb.checked : commitAccepted;
     if (!ok) {
+      hapticTap("tick");
       showToast(pick("请先勾选上方的承诺框再开始", "Please check the honesty commitment box above first"));
       try {
         const lbl = document.querySelector("#app .commit");
@@ -2557,6 +2573,7 @@ function startRun(fromUser) {
       } catch (e) {}
       return;
     }
+    sfx("step");
   }
   closeAllPops();
   clearState();
@@ -4329,11 +4346,143 @@ function radarSVG(T, prakti) {
 
   return `<svg viewBox="0 0 480 340" class="radar">${rings}${hexagram}${axes}${praktiSvg}<polygon class="rpoly" points="${poly}" fill="${acc}22" stroke="${acc}" stroke-width="1.7"/><g class="rshape">${dots}</g>${labels}${inner}</svg>${legend}`;
 }
-/* ---------- 音效与氛围乐（Web Audio 全合成，零音频资产） ----------
-   手势后惰性启动；hc_sound=0 记忆静音；桩环境/旧浏览器全守卫静默降级 */
+/* ---------- 音效、触觉震动与陀螺仪体感（Web Audio + Vibration + DeviceOrientation） ----------
+   手势后惰性启动；hc_sound=0 记忆静音；hc_gyro=0 关闭体感；全守卫静默降级 */
 const SOUND = { ctx: null, master: null, music: null, nodes: null };
+let compassGesture = false;
+function markCompassGesture() { compassGesture = true; }
+function hapticSupported() { return typeof navigator !== "undefined" && typeof navigator.vibrate === "function"; }
+function hapticEnabled() { try { return localStorage.getItem("hc_haptics") !== "0"; } catch (e) { return true; } }
+let lastHapticAt = 0;
+function hapticTap(name) {
+  if (!compassGesture || !hapticSupported() || !hapticEnabled()) return;
+  if (typeof document !== "undefined" && document.hidden) return;
+  const pats = { tick: 8, step: 14, flip: [10, 20, 14], chime: [14, 35, 18, 40, 26], seal: [12, 22, 16, 26, 20], lock: [10, 18, 12] };
+  const pat = pats[name];
+  if (!pat) return;
+  const now = Date.now();
+  if (now - lastHapticAt < 55) return;
+  lastHapticAt = now;
+  try { navigator.vibrate(pat); } catch (e) {}
+}
+
+const GYRO = {
+  supported: typeof window !== "undefined" && "DeviceOrientationEvent" in window,
+  needsPerm: typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function",
+  touchLike: typeof window !== "undefined" && ((window.matchMedia && matchMedia("(pointer:coarse)").matches) || (typeof navigator !== "undefined" && (navigator.maxTouchPoints || 0) > 0)),
+  perm: (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") ? "prompt" : "granted",
+  live: false,
+  x: 0,
+  y: 0,
+  baseB: null,
+  baseG: null,
+  pointerOverCard: false,
+  raf: 0,
+  bound: false,
+  isEnabled() { try { return localStorage.getItem("hc_gyro") !== "0"; } catch (e) { return true; } },
+  canShow() { return !!(this.supported && (this.touchLike || this.needsPerm || this.live)); },
+  calibrate() { this.baseB = null; this.baseG = null; },
+  applyVisual() {
+    this.raf = 0;
+    const reduce = typeof window !== "undefined" && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const appEl = typeof document !== "undefined" ? document.getElementById("app") : null;
+    if (appEl && appEl.style) {
+      appEl.style.setProperty("--gyro-px", reduce || !this.live ? "0px" : (this.x * 16).toFixed(1) + "px");
+      appEl.style.setProperty("--gyro-py", reduce || !this.live ? "0px" : (this.y * 12).toFixed(1) + "px");
+    }
+    const card = typeof document !== "undefined" ? document.getElementById("pcard3d") : null;
+    if (card && card.style && !this.pointerOverCard && !reduce && this.live) {
+      card.style.transform = "rotateX(" + (-this.y * 9).toFixed(2) + "deg) rotateY(" + (this.x * 11).toFixed(2) + "deg)";
+      card.style.setProperty("--gx", ((this.x * 0.45 + 0.5) * 100).toFixed(1) + "%");
+      card.style.setProperty("--gy", ((this.y * 0.45 + 0.5) * 100).toFixed(1) + "%");
+    }
+  },
+  schedule() {
+    if (this.raf || typeof requestAnimationFrame !== "function") return;
+    this.raf = requestAnimationFrame(() => this.applyVisual());
+  },
+  onOrient(e) {
+    if (!e || e.beta == null || e.gamma == null || !this.isEnabled()) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    const angle = (typeof screen !== "undefined" && screen.orientation && typeof screen.orientation.angle === "number") ? screen.orientation.angle : (typeof window.orientation === "number" ? window.orientation : 0);
+    let b = e.beta, g = e.gamma;
+    if (angle === 90) { const tb = b; b = -g; g = tb; }
+    else if (angle === -90 || angle === 270) { const tb = b; b = g; g = -tb; }
+    else if (angle === 180) { b = -b; g = -g; }
+    if (this.baseB == null || this.baseG == null) { this.baseB = b; this.baseG = g; }
+    let nx = Math.max(-1, Math.min(1, (g - this.baseG) / 28));
+    let ny = Math.max(-1, Math.min(1, (b - this.baseB) / 28));
+    if (Math.abs(nx) < 0.028) nx = 0;
+    if (Math.abs(ny) < 0.028) ny = 0;
+    const first = !this.live;
+    this.live = true;
+    this.x += (nx - this.x) * 0.24;
+    this.y += (ny - this.y) * 0.24;
+    this.schedule();
+    if (first) {
+      const btn = typeof document !== "undefined" ? document.getElementById("hc-gyro-btn") : null;
+      if (btn && btn.classList) { btn.classList.add("is-on"); btn.setAttribute("aria-pressed", "true"); }
+    }
+  },
+  bind() {
+    if (this.bound || !this.supported || typeof window.addEventListener !== "function") return;
+    this.bound = true;
+    this._onOrient = e => this.onOrient(e);
+    window.addEventListener("deviceorientation", this._onOrient, { passive: true });
+  },
+  unbind() {
+    if (!this.bound || typeof window.removeEventListener !== "function") return;
+    this.bound = false;
+    window.removeEventListener("deviceorientation", this._onOrient);
+    this.live = false; this.x = 0; this.y = 0; this.baseB = null; this.baseG = null;
+    this.applyVisual();
+  },
+  init() {
+    if (!this.supported || !this.isEnabled() || this.needsPerm || !this.touchLike) return;
+    this.bind();
+  }
+};
+function toggleGyro() {
+  markCompassGesture();
+  if (!GYRO.supported) return;
+  if (GYRO.needsPerm && GYRO.perm !== "granted") {
+    Promise.resolve(DeviceOrientationEvent.requestPermission()).then(res => {
+      GYRO.perm = res === "granted" ? "granted" : "denied";
+      if (res === "granted") {
+        try { localStorage.setItem("hc_gyro", "1"); } catch (e) {}
+        GYRO.calibrate();
+        GYRO.bind();
+        sfx("step");
+        hapticTap("lock");
+        showToast(pick("陀螺仪视差已开启 · 倾斜手机试一试", "Gyro parallax active · tilt device"));
+      } else {
+        showToast(pick("未授予传感器权限，请在系统设置中允许访问", "Sensor permission denied"));
+      }
+      rerenderCurrent();
+    }).catch(() => showToast(pick("未能启用陀螺仪权限", "Could not request gyro permission")));
+    return;
+  }
+  const next = !GYRO.isEnabled();
+  try { localStorage.setItem("hc_gyro", next ? "1" : "0"); } catch (e) {}
+  if (next) {
+    GYRO.calibrate();
+    GYRO.bind();
+    sfx("tick");
+    hapticTap("lock");
+    showToast(pick("陀螺仪视差已开启并校准", "Gyro parallax enabled & calibrated"));
+  } else {
+    GYRO.unbind();
+    sfx("tick");
+    const card = document.getElementById("pcard3d");
+    if (card && card.style && !GYRO.pointerOverCard) card.style.transform = "";
+    showToast(pick("陀螺仪视差已关闭", "Gyro parallax disabled"));
+  }
+  rerenderCurrent();
+}
+
 function soundEnabled() { try { return localStorage.getItem("hc_sound") !== "0"; } catch (e) { return true; } }
 function audioInit() {
+  markCompassGesture();
   if (SOUND.ctx || !soundEnabled()) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -4357,6 +4506,7 @@ function tone(freq, t0, dur, vol, type) {
   } catch (e) {}
 }
 function sfx(name) {
+  if (name !== "bell") hapticTap(name);
   if (!SOUND.ctx || !soundEnabled()) return;
   try {
     if (SOUND.ctx.state === "suspended") SOUND.ctx.resume();
@@ -4397,6 +4547,7 @@ function startMusic() {
   } catch (e) {}
 }
 function toggleSound() {
+  markCompassGesture();
   const on = !soundEnabled();
   try { localStorage.setItem("hc_sound", on ? "1" : "0"); } catch (e) {}
   if (on && !SOUND.ctx) audioInit();
@@ -4405,17 +4556,25 @@ function toggleSound() {
     else { try { clearTimeout(SOUND.music); } catch (e) {} SOUND.music = null; }
     if (SOUND.master) { try { SOUND.master.gain.setTargetAtTime(on ? 0.9 : 0, SOUND.ctx.currentTime, 0.05); } catch (e) {} }
   }
+  if (on) sfx("tick");
   rerenderCurrent();
 }
-/* 首个手势惰性启动 + 页面隐藏时挂起省电 */
+/* 首个手势惰性启动 + 陀螺仪初始化 + 页面隐藏时挂起省电 */
 (function () {
   if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
-  try { document.addEventListener("pointerdown", audioInit, { once: true, passive: true }); } catch (e) {}
+  try {
+    const armOnce = () => { markCompassGesture(); audioInit(); };
+    document.addEventListener("pointerdown", armOnce, { once: true, passive: true });
+    document.addEventListener("keydown", markCompassGesture, { once: true, passive: true });
+  } catch (e) {}
+  try { GYRO.init(); } catch (e) {}
   try {
     document.addEventListener("visibilitychange", () => {
-      if (!SOUND.ctx) return;
-      if (document.hidden) { try { clearTimeout(SOUND.music); } catch (e) {} SOUND.music = null; try { SOUND.ctx.suspend(); } catch (e) {} }
-      else { try { SOUND.ctx.resume(); } catch (e) {} if (soundEnabled()) startMusic(); }
+      if (SOUND.ctx) {
+        if (document.hidden) { try { clearTimeout(SOUND.music); } catch (e) {} SOUND.music = null; try { SOUND.ctx.suspend(); } catch (e) {} }
+        else { try { SOUND.ctx.resume(); } catch (e) {} if (soundEnabled()) startMusic(); }
+      }
+      if (document.hidden) { GYRO.calibrate(); }
     }, { passive: true });
   } catch (e) {}
 })();
@@ -4480,13 +4639,14 @@ function flipCard() {
         const btn = document.getElementById("pcard3d");
         if (btn) {
           const over = tgt && tgt.closest && tgt.closest("#pcard3d");
+          GYRO.pointerOverCard = !!over;
           if (over && !reduce && btn.style) {
             const r = btn.getBoundingClientRect();
             const nx = (px - r.left) / r.width - 0.5, ny = (py - r.top) / r.height - 0.5;
             btn.style.transform = "rotateX(" + (-ny * 10).toFixed(2) + "deg) rotateY(" + (nx * 12).toFixed(2) + "deg)";
             btn.style.setProperty("--gx", ((nx + 0.5) * 100).toFixed(1) + "%");
             btn.style.setProperty("--gy", ((ny + 0.5) * 100).toFixed(1) + "%");
-          } else if (btn.style && btn.style.transform) {
+          } else if (btn.style && btn.style.transform && !GYRO.live) {
             btn.style.transform = "";
           }
         }
@@ -4505,8 +4665,9 @@ function flipCard() {
     });
   }, { passive: true });
   document.addEventListener("pointerleave", () => {
+    GYRO.pointerOverCard = false;
     const btn = document.getElementById("pcard3d");
-    if (btn && btn.style) btn.style.transform = "";
+    if (btn && btn.style && !GYRO.live) btn.style.transform = "";
     popCur = null;
   }, { passive: true });
 })();

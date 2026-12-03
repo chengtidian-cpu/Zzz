@@ -46,7 +46,60 @@ const store = {
   set(k,v){try{localStorage.setItem('lenszzz:'+k,JSON.stringify(v))}catch(e){}}
 };
 
-/* ---------- Tactile Web Audio SFX engine (35mm shutter, paper rustle, star shimmer, terminal & constellation tones) ---------- */
+/* ---------- Gesture tracking + Mobile Haptics engine ---------- */
+let hasUserGesture = false;
+const Haptics = (() => {
+  let enabled = store.get('haptics', true) !== false;
+  const canVibrate = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  const PATTERNS = {
+    tick: 8,
+    shutter: [9, 16, 6],
+    page: 11,
+    star: [12, 24, 20],
+    unstar: 10,
+    chime: [10, 20, 14, 22, 18],
+    constellation: [9, 18, 12],
+    awake: [14, 22, 22, 28, 30],
+    sleep: [14, 22, 10],
+    lock: [14, 14],
+    zoom: 9,
+    copy: [8, 16, 8],
+    theme: [11, 18],
+    close: 8,
+    shake: [16, 28, 18, 28, 22],
+    key: 5,
+    glitch: [22, 18, 26, 18, 18]
+  };
+  const lastAt = Object.create(null);
+
+  function tap(kind = 'tick'){
+    if(!enabled || !hasUserGesture || !canVibrate() || document.hidden) return false;
+    const now = Date.now();
+    if(lastAt[kind] && now - lastAt[kind] < 55) return false;
+    lastAt[kind] = now;
+    try{
+      return !!navigator.vibrate(PATTERNS[kind] ?? 8);
+    }catch(e){return false;}
+  }
+
+  function setEnabled(next){
+    enabled = !!next;
+    store.set('haptics', enabled);
+    if(enabled) tap('lock');
+    return enabled;
+  }
+
+  return {
+    tap,
+    isSupported: canVibrate,
+    isEnabled: () => enabled,
+    setEnabled,
+    toggle: () => setEnabled(!enabled)
+  };
+})();
+window.LensHaptics = Haptics;
+
+/* ---------- Tactile Web Audio SFX engine (35mm shutter, paper rustle, star shimmer, optical & harmonic tones) ---------- */
 const SFX = (() => {
   let enabled = store.get('sfx', true) !== false;
   let ctx = null, master = null, noiseBuf = null;
@@ -134,7 +187,8 @@ const SFX = (() => {
     src.stop(t0 + dur + 0.02);
   }
 
-  function play(kind){
+  function play(kind, opts){
+    if(!opts?.noHaptic) Haptics.tap(kind);
     if(!enabled) return;
     const now = Date.now();
     if(lastAt[kind] && now - lastAt[kind] < 42) return;
@@ -170,6 +224,40 @@ const SFX = (() => {
         case 'constellation':
           tone(880, 1174.66, 0.15, 'sine', 0.032, 0);
           break;
+        case 'awake':
+          tone(220, 329.63, 0.34, 'sine', 0.038, 0);
+          tone(440, 659.25, 0.42, 'sine', 0.026, 0.045);
+          tone(880, 880, 0.32, 'triangle', 0.014, 0.1);
+          break;
+        case 'sleep':
+          tone(440, 246.94, 0.28, 'sine', 0.032, 0);
+          tone(293.66, 196, 0.3, 'sine', 0.022, 0.04);
+          break;
+        case 'lock':
+          noise(1900, 1200, 0.018, 3.0, 0.03, 0);
+          tone(480, 740, 0.055, 'triangle', 0.034, 0);
+          break;
+        case 'zoom':
+          noise(1300, 2200, 0.045, 2.2, 0.022, 0);
+          tone(520, 790, 0.075, 'sine', 0.026, 0);
+          break;
+        case 'copy':
+          tone(880, 880, 0.075, 'sine', 0.028, 0);
+          tone(1318.51, 1318.51, 0.12, 'sine', 0.026, 0.055);
+          break;
+        case 'theme':
+          noise(1100, 520, 0.04, 1.8, 0.026, 0);
+          tone(340, 560, 0.07, 'triangle', 0.03, 0);
+          break;
+        case 'close':
+          noise(860, 320, 0.075, 1.2, 0.022, 0);
+          tone(440, 260, 0.08, 'sine', 0.02, 0);
+          break;
+        case 'shake':
+          tone(659.25, 783.99, 0.18, 'sine', 0.032, 0);
+          tone(987.77, 1174.66, 0.22, 'sine', 0.028, 0.05);
+          tone(1318.51, 1567.98, 0.26, 'sine', 0.024, 0.105);
+          break;
         case 'key':
           tone(760, 1040, 0.03, 'square', 0.016, 0);
           break;
@@ -184,6 +272,7 @@ const SFX = (() => {
   }
 
   function unlock(){
+    hasUserGesture = true;
     const c = ensureCtx(true);
     if(c && master && c.state === 'running'){
       master.gain.setTargetAtTime(enabled ? 0.55 : 0, c.currentTime, 0.02);
@@ -197,7 +286,7 @@ const SFX = (() => {
     if(ctx && master){
       try{master.gain.setTargetAtTime(enabled ? 0.55 : 0, ctx.currentTime, 0.02);}catch(e){}
     }
-    if(enabled) play('tick');
+    if(enabled) play('tick', { noHaptic: true });
     return enabled;
   }
 
@@ -210,6 +299,324 @@ const SFX = (() => {
   };
 })();
 window.LensSFX = SFX;
+
+(() => {
+  const armGesture = () => {
+    hasUserGesture = true;
+    if(SFX.isEnabled()) SFX.unlock();
+  };
+  try{
+    addEventListener('pointerdown', armGesture, { capture: true, once: true, passive: true });
+    addEventListener('keydown', armGesture, { capture: true, once: true, passive: true });
+  }catch(e){}
+})();
+
+/* ---------- Mobile Gyroscope & Accelerometer Sensor Engine (iOS 13+ permission-safe, landscape-aware, battery-light) ---------- */
+const Sensors = (() => {
+  const hasOrientation = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window;
+  const hasMotion = typeof window !== 'undefined' && 'DeviceMotionEvent' in window;
+  const needsPermission = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+  const motionNeedsPermission = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+  const isTouchLike = matchMedia('(pointer: coarse)').matches || (typeof navigator !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
+  const supported = hasOrientation || hasMotion;
+
+  let enabled = store.get('gyro', true) !== false;
+  let active = false;
+  let live = false;
+  let permissionState = needsPermission ? 'prompt' : 'auto';
+  let rawBeta = null, rawGamma = null;
+  let baseBeta = null, baseGamma = null;
+  let tx = 0, ty = 0, raf = 0;
+  let lastShakeAt = 0, shakePeaks = 0, lastPeakAt = 0;
+  const subs = new Set();
+  const uiSyncers = new Set();
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const deadzone = (v, dz = 0.028) => Math.abs(v) < dz ? 0 : (v - Math.sign(v) * dz) / (1 - dz);
+
+  function getScreenAngle(){
+    try{
+      const a = screen?.orientation?.angle ?? (typeof window.orientation === 'number' ? window.orientation : 0);
+      return ((a % 360) + 360) % 360;
+    }catch(e){return 0;}
+  }
+
+  function writeCssVars(vx, vy){
+    const root = document.documentElement;
+    if(!root?.style) return;
+    if(!live || !active || !enabled || reduced){
+      root.style.setProperty('--gyro-x', '0');
+      root.style.setProperty('--gyro-y', '0');
+      root.style.setProperty('--gyro-px', '0px');
+      root.style.setProperty('--gyro-py', '0px');
+      root.style.setProperty('--gyro-deg-x', '0deg');
+      root.style.setProperty('--gyro-deg-y', '0deg');
+      return;
+    }
+    root.style.setProperty('--gyro-x', vx.toFixed(4));
+    root.style.setProperty('--gyro-y', vy.toFixed(4));
+    root.style.setProperty('--gyro-px', (vx * 16).toFixed(1) + 'px');
+    root.style.setProperty('--gyro-py', (vy * 12).toFixed(1) + 'px');
+    root.style.setProperty('--gyro-deg-x', (-vy * 9.5).toFixed(2) + 'deg');
+    root.style.setProperty('--gyro-deg-y', (vx * 9.5).toFixed(2) + 'deg');
+  }
+
+  function notify(){
+    raf = 0;
+    writeCssVars(tx, ty);
+    const snap = { x: tx, y: ty, live: live && active && enabled };
+    subs.forEach(fn => {
+      try{ fn(snap); }catch(e){}
+    });
+  }
+
+  function scheduleNotify(){
+    if(!raf && !document.hidden) raf = requestAnimationFrame(notify);
+  }
+
+  function onOrientation(e){
+    if(!enabled || reduced || document.hidden) return;
+    const beta = e?.beta, gamma = e?.gamma;
+    if(typeof beta !== 'number' || typeof gamma !== 'number' || !Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+    rawBeta = beta;
+    rawGamma = gamma;
+    if(!live){
+      live = true;
+      baseBeta = beta;
+      baseGamma = gamma;
+      document.documentElement.dataset.gyro = 'live';
+      syncAllUI();
+    }
+    if(baseBeta === null) baseBeta = beta;
+    if(baseGamma === null) baseGamma = gamma;
+
+    // Wrap gamma discontinuity around +-90 when tilted steep, keep difference smooth
+    let dBeta = beta - baseBeta;
+    let dGamma = gamma - baseGamma;
+    if(dGamma > 180) dGamma -= 360;
+    else if(dGamma < -180) dGamma += 360;
+
+    const ang = getScreenAngle();
+    let rx = dGamma, ry = dBeta;
+    if(ang === 90){ rx = dBeta; ry = -dGamma; }
+    else if(ang === 270){ rx = -dBeta; ry = dGamma; }
+    else if(ang === 180){ rx = -dGamma; ry = -dBeta; }
+
+    const nx = deadzone(clamp(rx / 28, -1, 1));
+    const ny = deadzone(clamp(ry / 28, -1, 1));
+    const prevX = tx, prevY = ty;
+    tx += (nx - tx) * 0.24;
+    ty += (ny - ty) * 0.24;
+    if(Math.abs(tx - prevX) > 0.0015 || Math.abs(ty - prevY) > 0.0015 || Math.abs(tx) > 0.005 || Math.abs(ty) > 0.005){
+      scheduleNotify();
+    }
+  }
+
+  function triggerShakeAction(){
+    if(reduced || document.hidden) return;
+    const blocking = !!($('#content-warning.open') || $('#world-mg-overlay.open') || $('#command-palette.open') || $('#side-drawer.open') || $('.image-lightbox.open') || $('#egg-overlay.open'));
+    if(blocking) return;
+    const activeTag = document.activeElement?.tagName;
+    if(activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+
+    if(($('#world-specimen-modal.open') || $('.world-gallery-all')) && window.LensWorlds?.randomSpecimen){
+      SFX.play('shake');
+      window.LensWorlds.randomSpecimen();
+      toast('晃动了标本匣 · 随机抽取一件馆藏 ✦', 2000);
+      return;
+    }
+
+    const starfield = $('#archive-starfield');
+    if(starfield && !starfield.hidden && typeof window.LensStarJumpRandom === 'function'){
+      SFX.play('shake');
+      window.LensStarJumpRandom();
+      return;
+    }
+
+    if($('.post-page')){
+      SFX.play('shake');
+      window.burst?.(innerWidth / 2, innerHeight * 0.42);
+      toast('摇落了一捧夜色星尘 ✦（正在阅读，不会打断页面）', 2200);
+      return;
+    }
+
+    if($('#lost-signal-canvas')){
+      SFX.play('shake');
+      window.burst?.(innerWidth / 2, innerHeight * 0.42);
+      toast('晃动信号源 · 星尘已重新校准 ✦', 2000);
+      return;
+    }
+
+    SFX.play('shake');
+    window.burst?.(innerWidth / 2, innerHeight * 0.42);
+    toast('晃了晃记忆瓶 · 随机拾取一片梦 ✦', 2000);
+    if(typeof window.LensRandomPost === 'function'){
+      setTimeout(() => window.LensRandomPost(), 260);
+    }
+  }
+
+  function onMotion(e){
+    if(!enabled || reduced || document.hidden) return;
+    const acc = e?.acceleration;
+    let mag = 0;
+    if(acc && Number.isFinite(acc.x) && Number.isFinite(acc.y) && Number.isFinite(acc.z)){
+      mag = Math.hypot(acc.x, acc.y, acc.z);
+      if(mag < 17.5) return;
+    }else{
+      const ag = e?.accelerationIncludingGravity;
+      if(!ag || !Number.isFinite(ag.x) || !Number.isFinite(ag.y) || !Number.isFinite(ag.z)) return;
+      mag = Math.abs(Math.hypot(ag.x, ag.y, ag.z) - 9.81);
+      if(mag < 15.5) return;
+    }
+    const now = Date.now();
+    if(now - lastShakeAt < 2600) return;
+    if(now - lastPeakAt > 480) shakePeaks = 1;
+    else if(now - lastPeakAt >= 90) shakePeaks++;
+    lastPeakAt = now;
+    if(shakePeaks >= 2){
+      shakePeaks = 0;
+      lastShakeAt = now;
+      triggerShakeAction();
+    }
+  }
+
+  function attachListeners(){
+    if(active || !supported || reduced) return;
+    active = true;
+    try{
+      if(hasOrientation) addEventListener('deviceorientation', onOrientation, { passive: true });
+      if(hasMotion) addEventListener('devicemotion', onMotion, { passive: true });
+    }catch(e){}
+    document.documentElement.dataset.gyro = live ? 'live' : 'armed';
+    syncAllUI();
+  }
+
+  function detachListeners(){
+    if(!active) return;
+    active = false;
+    cancelAnimationFrame(raf); raf = 0;
+    try{
+      if(hasOrientation) removeEventListener('deviceorientation', onOrientation);
+      if(hasMotion) removeEventListener('devicemotion', onMotion);
+    }catch(e){}
+    tx = 0; ty = 0;
+    writeCssVars(0, 0);
+    subs.forEach(fn => { try{ fn({ x: 0, y: 0, live: false }); }catch(e){} });
+    document.documentElement.dataset.gyro = 'off';
+    syncAllUI();
+  }
+
+  function syncAllUI(){
+    uiSyncers.forEach(fn => { try{ fn(); }catch(e){} });
+  }
+
+  function calibrate(){
+    if(rawBeta !== null && rawGamma !== null){
+      baseBeta = rawBeta;
+      baseGamma = rawGamma;
+      tx = 0; ty = 0;
+      scheduleNotify();
+      return true;
+    }
+    return false;
+  }
+
+  async function requestAndEnable(){
+    if(!supported) return { ok: false, reason: 'unsupported' };
+    if(reduced) return { ok: false, reason: 'reduced' };
+    if(needsPermission || motionNeedsPermission){
+      try{
+        const reqs = [];
+        if(needsPermission) reqs.push(DeviceOrientationEvent.requestPermission());
+        if(motionNeedsPermission) reqs.push(DeviceMotionEvent.requestPermission());
+        const res = await Promise.allSettled(reqs);
+        const granted = res.some(r => r.status === 'fulfilled' && r.value === 'granted');
+        if(!granted){
+          permissionState = 'denied';
+          enabled = false;
+          store.set('gyro', false);
+          detachListeners();
+          return { ok: false, reason: 'denied' };
+        }
+        permissionState = 'granted';
+      }catch(e){
+        permissionState = 'denied';
+        return { ok: false, reason: 'error' };
+      }
+    }
+    enabled = true;
+    store.set('gyro', true);
+    attachListeners();
+    calibrate();
+    return { ok: true, live };
+  }
+
+  function setEnabled(next){
+    enabled = !!next;
+    store.set('gyro', enabled);
+    if(!enabled){
+      detachListeners();
+      return false;
+    }
+    if(needsPermission && permissionState !== 'granted'){
+      requestAndEnable();
+      return enabled;
+    }
+    attachListeners();
+    calibrate();
+    return true;
+  }
+
+  function subscribe(fn){
+    if(typeof fn !== 'function') return () => {};
+    subs.add(fn);
+    if(live && active && enabled) fn({ x: tx, y: ty, live: true });
+    return () => subs.delete(fn);
+  }
+
+  function onStateChange(fn){
+    if(typeof fn !== 'function') return () => {};
+    uiSyncers.add(fn);
+    fn();
+    return () => uiSyncers.delete(fn);
+  }
+
+  // Auto-arm quietly on Android / non-permission touch devices when user hasn't turned gyro off
+  if(supported && !needsPermission && !reduced && enabled && isTouchLike){
+    attachListeners();
+  }
+
+  try{
+    addEventListener('orientationchange', () => {
+      if(rawBeta !== null && rawGamma !== null) calibrate();
+    }, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if(document.hidden){
+        cancelAnimationFrame(raf); raf = 0;
+      }else if(enabled && active && live){
+        calibrate();
+      }
+    }, { passive: true });
+  }catch(e){}
+
+  return {
+    isSupported: () => supported,
+    isTouchLike: () => isTouchLike,
+    needsPermission: () => needsPermission || motionNeedsPermission,
+    getPermissionState: () => permissionState,
+    isEnabled: () => enabled,
+    isActive: () => active,
+    isLive: () => live,
+    getTilt: () => ({ x: tx, y: ty, live: live && active && enabled }),
+    calibrate,
+    requestAndEnable,
+    setEnabled,
+    subscribe,
+    onStateChange,
+    syncAllUI
+  };
+})();
+window.LensSensors = Sensors;
 
 /* ---------- Cold-boot Dream Aperture Entrance + Homepage Hero Choreography + Route Sync HUD ---------- */
 let bootTimer=0,bootSplitTimer=0,bootDismissHandler=null,bootCanvasStop=null;
@@ -611,7 +1018,7 @@ function mountWorldExperience(main){
   if(!document.body?.classList.contains('world-view'))return;
   if(window.LensWorlds){window.LensWorlds.mount(main);return}
   if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202k').then(r=>{
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202m').then(r=>{
       if(!r.ok)throw new Error('worlds '+r.status);
       return r.text();
     }).then(code=>{
@@ -2121,6 +2528,18 @@ function mountArchiveExplorer(main=document){
     }
   });
 
+  window.LensStarJumpRandom=()=>{
+    const activeCluster=state.cluster!=='all'?STORY_CLUSTERS.find(c=>c.id===state.cluster):null;
+    const clusterSet=activeCluster?new Set(activeCluster.slugs):null;
+    const pool=starNodes.filter(n=>matchesPost(n.post)&&(!clusterSet||clusterSet.has(n.slug))&&n.slug!==state.activeSlug);
+    if(!pool.length)return false;
+    const pick=pool[Math.floor(Math.random()*pool.length)];
+    state.activeSlug=pick.slug;
+    renderConstellation();
+    toast(`星域漫游 · 跃迁至「${pick.post.title}」✦`,2200);
+    return true;
+  };
+
   renderAll();
 }
 let artifactClockTimer=null,stop404Game=null,stopArtifactLoop=null;
@@ -2132,22 +2551,37 @@ function mountArtifactRoom(root=document){
     const stage=$('#artifact-stage',root),shock=$('.artifact-shockwave',root);
     const status=$('#reliquary-status',root),anglesEl=$('#reliquary-angles',root),modeEl=$('#reliquary-mode',root);
     const wakeBtn=$('#reliquary-wake',root),orbitBtn=$('#reliquary-orbit',root),resetBtn=$('#reliquary-reset',root);
+    const controlsWrap=$('.artifact-controls',root);
     let drag=false,lastX=0,lastY=0,downX=0,downY=0,moved=false,resetMoveTimer=0;
     let rx=-23,ry=28,vx=0,vy=0,orbitOn=!reduced,resetTarget=null,inViewport=true,raf=0,lastAngleText='';
+    let gyroBound=true,gxOff=0,gyOff=0;
+
+    let gyroBtn=$('#reliquary-gyro',root);
+    if(!gyroBtn&&controlsWrap&&Sensors.isSupported()&&(Sensors.isTouchLike()||Sensors.needsPermission()||Sensors.isLive())){
+      gyroBtn=document.createElement('button');
+      gyroBtn.type='button';
+      gyroBtn.className='artifact-ctrl-btn';
+      gyroBtn.id='reliquary-gyro';
+      gyroBtn.textContent='体感';
+      gyroBtn.title='开启或校准手机陀螺仪控制 3D 档案匣';
+      controlsWrap.appendChild(gyroBtn);
+    }
 
     const syncTelemetry=(t)=>{
-      const irx=Math.round(rx);
-      let nry=Math.round(ry%360);if(nry>180)nry-=360;if(nry<-180)nry+=360;
+      const effRx=Math.max(-74,Math.min(74,rx+gxOff));
+      const effRy=ry+gyOff;
+      const irx=Math.round(effRx);
+      let nry=Math.round(effRy%360);if(nry>180)nry-=360;if(nry<-180)nry+=360;
       const degTxt=`RX ${irx>=0?'+':''}${String(irx).padStart(2,'0')}° · RY ${nry>=0?'+':'-'}${String(Math.abs(nry)).padStart(3,'0')}°`;
       if(anglesEl&&degTxt!==lastAngleText){lastAngleText=degTxt;anglesEl.textContent=degTxt}
       const awake=model.classList.contains('reliquary-awake');
-      const innerX=rx*-.75+18+Math.sin(t*1.3)*(awake?14:6);
-      const innerY=ry*-.85+(awake?t*34:t*9);
-      const sheenX=50+Math.sin(ry*Math.PI/180)*34;
-      const sheenY=50-Math.sin(rx*Math.PI/180)*34;
+      const innerX=effRx*-.75+18+Math.sin(t*1.3)*(awake?14:6);
+      const innerY=effRy*-.85+(awake?t*34:t*9);
+      const sheenX=50+Math.sin(effRy*Math.PI/180)*34;
+      const sheenY=50-Math.sin(effRx*Math.PI/180)*34;
       const targetEl=stage||model;
-      targetEl.style.setProperty('--model-x',rx.toFixed(2)+'deg');
-      targetEl.style.setProperty('--model-y',ry.toFixed(2)+'deg');
+      targetEl.style.setProperty('--model-x',effRx.toFixed(2)+'deg');
+      targetEl.style.setProperty('--model-y',effRy.toFixed(2)+'deg');
       targetEl.style.setProperty('--inner-x',innerX.toFixed(2)+'deg');
       targetEl.style.setProperty('--inner-y',innerY.toFixed(2)+'deg');
       targetEl.style.setProperty('--sheen-x',sheenX.toFixed(1)+'%');
@@ -2160,9 +2594,16 @@ function mountArtifactRoom(root=document){
     };
     const updateModeLabel=()=>{
       const awake=model.classList.contains('reliquary-awake');
-      if(modeEl)modeEl.textContent=awake?'RESONATING // AWAKE':(orbitOn?'ORBIT // IDLE':'STATIC // HOLD');
+      const gyroLive=gyroBound&&Sensors.isLive()&&Sensors.isEnabled();
+      if(modeEl)modeEl.textContent=awake?'RESONATING // AWAKE':(gyroLive?'GYRO // LINKED':(orbitOn?'ORBIT // IDLE':'STATIC // HOLD'));
       if(orbitBtn){orbitBtn.classList.toggle('is-on',orbitOn);orbitBtn.setAttribute('aria-pressed',String(orbitOn))}
       if(wakeBtn){wakeBtn.classList.toggle('is-on',awake);wakeBtn.setAttribute('aria-pressed',String(awake))}
+      if(gyroBtn){
+        const on=gyroBound&&Sensors.isEnabled()&&(Sensors.isLive()||Sensors.isActive());
+        gyroBtn.classList.toggle('is-on',on);
+        gyroBtn.setAttribute('aria-pressed',String(on));
+        gyroBtn.textContent=Sensors.isLive()&&gyroBound?'体感 ✓':'体感';
+      }
     };
     const triggerShockwave=()=>{
       if(!shock||reduced)return;
@@ -2191,9 +2632,20 @@ function mountArtifactRoom(root=document){
             rx=-21+Math.sin(t*(awake?1.35:.65))*(awake?11:5.5);
           }
         }
+        const tilt=gyroBound?Sensors.getTilt():null;
+        if(tilt?.live&&!drag){
+          const targetGx=-tilt.y*22;
+          const targetGy=tilt.x*28;
+          gxOff+=(targetGx-gxOff)*.22;
+          gyOff+=(targetGy-gyOff)*.22;
+        }else{
+          gxOff*=.86;
+          gyOff*=.86;
+        }
         syncTelemetry(t);
       }
-      if(!reduced&&(orbitOn||drag||resetTarget||Math.abs(vx)>.05||Math.abs(vy)>.05||model.classList.contains('reliquary-awake'))){
+      const hasGyroMotion=gyroBound&&Sensors.isLive()&&(Math.abs(gxOff)>.08||Math.abs(gyOff)>.08||Sensors.isEnabled());
+      if(!reduced&&(orbitOn||drag||resetTarget||Math.abs(vx)>.05||Math.abs(vy)>.05||model.classList.contains('reliquary-awake')||hasGyroMotion)){
         raf=requestAnimationFrame(tick);
       }else{
         raf=0;
@@ -2208,10 +2660,15 @@ function mountArtifactRoom(root=document){
       },{threshold:0.05});
       io.observe(stage);
     }
-    stopArtifactLoop=()=>{cancelAnimationFrame(raf);raf=0;io?.disconnect()};
+    const unsubGyro=Sensors.subscribe(()=>{
+      updateModeLabel();
+      if(inViewport)ensureLoop();
+    });
+    const unsubGyroState=Sensors.onStateChange(updateModeLabel);
+    stopArtifactLoop=()=>{cancelAnimationFrame(raf);raf=0;io?.disconnect();unsubGyro();unsubGyroState()};
 
     if(!model.hasAttribute('tabindex'))model.setAttribute('tabindex','0');
-    if(!model.hasAttribute('aria-label'))model.setAttribute('aria-label','3D 档案匣模型：拖动或使用方向键旋转，回车或点击唤醒');
+    if(!model.hasAttribute('aria-label'))model.setAttribute('aria-label','3D 档案匣模型：拖动、倾斜手机或使用方向键旋转，回车或点击唤醒');
 
     stage?.addEventListener('pointermove',e=>{
       if(drag||e.pointerType==='touch')return;
@@ -2247,6 +2704,7 @@ function mountArtifactRoom(root=document){
     const toggleAwake=()=>{
       const awake=model.classList.toggle('reliquary-awake');
       model.setAttribute('aria-pressed',String(awake));
+      SFX.play(awake?'awake':'sleep');
       triggerShockwave();
       updateModeLabel();
       ensureLoop();
@@ -2256,25 +2714,61 @@ function mountArtifactRoom(root=document){
     model.addEventListener('click',()=>{if(moved){moved=false;return}toggleAwake()});
     wakeBtn?.addEventListener('click',toggleAwake);
     orbitBtn?.addEventListener('click',()=>{
+      SFX.play('tick');
       orbitOn=!orbitOn;
       updateModeLabel();
       ensureLoop();
       if(status)status.textContent=orbitOn?'漂浮巡航中 · 拖动或点击唤醒':'已锁定当前视角 · 手动检验模式';
     });
     resetBtn?.addEventListener('click',()=>{
-      vx=vy=0;
+      SFX.play('lock');
+      vx=vy=0;gxOff=0;gyOff=0;
+      Sensors.calibrate();
       const normY=((ry%360)+360)%360;
       ry=normY>180?normY-360:normY;
       resetTarget={rx:-23,ry:28};
       if(reduced){resetTarget=null;setAngle(-23,28)}
       ensureLoop();
-      if(status)status.textContent='视角已归位 · 等待触碰';
+      if(status)status.textContent='视角与陀螺仪已归位 · 等待触碰';
+    });
+    gyroBtn?.addEventListener('click',async()=>{
+      if(Sensors.needsPermission()&&Sensors.getPermissionState()!=='granted'){
+        const res=await Sensors.requestAndEnable();
+        if(!res.ok){
+          SFX.play('glitch');
+          toast('未能获取传感器权限 · 请检查浏览器运动与方向访问设置');
+          return;
+        }
+        gyroBound=true;
+        SFX.play('lock');
+        updateModeLabel();
+        ensureLoop();
+        toast('陀螺仪已连接 · 轻轻倾斜手机即可转动档案匣 ⌖');
+        return;
+      }
+      if(!Sensors.isEnabled()){
+        Sensors.setEnabled(true);
+        gyroBound=true;
+        SFX.play('lock');
+        toast('体感传感器已开启并校准 ⌖');
+      }else if(gyroBound){
+        Sensors.calibrate();
+        SFX.play('lock');
+        toast(Sensors.isLive()?'已重新校准当前握持零点 ⌖':'体感已待命 · 检测到移动设备姿态后自动响应 ⌖');
+      }else{
+        gyroBound=true;
+        Sensors.calibrate();
+        SFX.play('lock');
+        toast('档案匣已重新锁定体感倾斜 ⌖');
+      }
+      updateModeLabel();
+      ensureLoop();
     });
     model.addEventListener('keydown',e=>{
-      if(e.key==='ArrowLeft'){e.preventDefault();resetTarget=null;setAngle(rx,ry-14)}
-      else if(e.key==='ArrowRight'){e.preventDefault();resetTarget=null;setAngle(rx,ry+14)}
-      else if(e.key==='ArrowUp'){e.preventDefault();resetTarget=null;setAngle(rx+12,ry)}
-      else if(e.key==='ArrowDown'){e.preventDefault();resetTarget=null;setAngle(rx-12,ry)}
+      if(e.key==='ArrowLeft'){e.preventDefault();SFX.play('tick');resetTarget=null;setAngle(rx,ry-14)}
+      else if(e.key==='ArrowRight'){e.preventDefault();SFX.play('tick');resetTarget=null;setAngle(rx,ry+14)}
+      else if(e.key==='ArrowUp'){e.preventDefault();SFX.play('tick');resetTarget=null;setAngle(rx+12,ry)}
+      else if(e.key==='ArrowDown'){e.preventDefault();SFX.play('tick');resetTarget=null;setAngle(rx-12,ry)}
       else if(e.key==='0'||e.key.toLowerCase()==='r'){e.preventDefault();resetBtn?.click()}
       else if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleAwake()}
     });
@@ -2361,7 +2855,7 @@ function mountArtifactRoom(root=document){
       grid.style.setProperty('--hx',x.toFixed(1)+'%');
       grid.style.setProperty('--hy',y.toFixed(1)+'%');
     };
-    grid.addEventListener('pointerdown',e=>{aiming=true;grid.classList.add('is-aiming');updateSpot(e);syncText()});
+    grid.addEventListener('pointerdown',e=>{SFX.play('tick');aiming=true;grid.classList.add('is-aiming');updateSpot(e);syncText()});
     grid.addEventListener('pointermove',e=>{
       if(e.pointerType==='touch'&&!e.buttons)return;
       if(!aiming){aiming=true;grid.classList.add('is-aiming');syncText()}
@@ -2371,8 +2865,8 @@ function mountArtifactRoom(root=document){
       aiming=false;grid.classList.remove('is-aiming');syncText();
     });
     toggle.addEventListener('click',()=>{
-      SFX.play('tick');
-      grid.classList.toggle('illusion-revealed');
+      const on=grid.classList.toggle('illusion-revealed');
+      SFX.play(on?'lock':'close');
       syncText();
     });
     card?.querySelectorAll('.illusion-mode-btn').forEach(btn=>btn.addEventListener('click',()=>{
@@ -2421,6 +2915,43 @@ function bindFooterKaomojis(root=document){
 function mount404Game(root=document){
   const canvas=$('#lost-signal-canvas',root);if(!canvas||canvas.dataset.bound==='1')return;canvas.dataset.bound='1';
   const ctx=canvas.getContext('2d');if(!ctx)return;const W=720,H=300,status=$('#signal-status',root),scoreEl=$('#signal-score',root),startBtn=$('#signal-start',root);
+  const ctrlWrap=$('.signal-game-controls',root);
+  let gyroBtn=$('#signal-gyro',root);
+  if(!gyroBtn&&ctrlWrap&&Sensors.isSupported()&&(Sensors.isTouchLike()||Sensors.needsPermission()||Sensors.isLive())){
+    gyroBtn=document.createElement('button');
+    gyroBtn.type='button';
+    gyroBtn.className='artifact-ctrl-btn';
+    gyroBtn.id='signal-gyro';
+    gyroBtn.textContent='⌖ 体感驾驶';
+    gyroBtn.title='开启或校准手机倾斜驾驶';
+    startBtn?.after(gyroBtn);
+  }
+  const syncGameGyro=()=>{
+    if(!gyroBtn)return;
+    const on=Sensors.isEnabled()&&(Sensors.isLive()||Sensors.isActive());
+    gyroBtn.classList.toggle('is-on',on);
+    gyroBtn.setAttribute('aria-pressed',String(on));
+    gyroBtn.textContent=Sensors.isLive()?'⌖ 体感 ✓':'⌖ 体感驾驶';
+  };
+  const unsubGameGyro=Sensors.onStateChange(syncGameGyro);
+  syncGameGyro();
+  gyroBtn?.addEventListener('click',async()=>{
+    if(Sensors.needsPermission()&&Sensors.getPermissionState()!=='granted'){
+      const res=await Sensors.requestAndEnable();
+      if(!res.ok){SFX.play('glitch');toast('未能获取传感器权限 · 请检查浏览器运动与方向访问设置');return}
+      SFX.play('lock');
+      syncGameGyro();
+      toast('倾斜手机即可驾驶信号艇收集光点 ⌖');
+      return;
+    }
+    if(!Sensors.isEnabled()){
+      Sensors.setEnabled(true);SFX.play('lock');toast('体感驾驶已开启并校准 ⌖');
+    }else{
+      Sensors.calibrate();SFX.play('lock');toast(Sensors.isLive()?'已重新校准倾斜驾驶零点 ⌖':'体感已待命 · 倾斜设备即可控制');
+    }
+    syncGameGyro();
+  });
+
   let active=false,raf=0,last=0,left=25,score=0,player={x:90,y:H/2},target={x:90,y:H/2},keys={},shards=[],hazards=[],stars=[];
   const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function reset(){score=0;left=25;player={x:80,y:H/2};target={x:80,y:H/2};keys={};shards=Array.from({length:6},()=>({x:rand(170,W-35),y:rand(28,H-28),got:false,phase:rand(0,6)}));hazards=Array.from({length:4},(_,i)=>({x:210+i*145,y:rand(35,H-35),phase:rand(0,6),speed:rand(.7,1.35)}));stars=Array.from({length:38},()=>({x:rand(0,W),y:rand(0,H),a:rand(.12,.75),r:rand(.5,1.7)}));if(scoreEl)scoreEl.textContent='0 / 6'}
@@ -2429,7 +2960,7 @@ function mount404Game(root=document){
   canvas.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();keys[k]=true}});
   canvas.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});canvas.addEventListener('blur',()=>{keys={}});
   function draw(now){
-    if(!document.contains(canvas)){active=false;cancelAnimationFrame(raf);return}
+    if(!document.contains(canvas)){active=false;cancelAnimationFrame(raf);unsubGameGyro();return}
     const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;
     ctx.clearRect(0,0,W,H);ctx.fillStyle='#0a1117';ctx.fillRect(0,0,W,H);
     ctx.strokeStyle='rgba(116,187,194,.075)';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
@@ -2438,15 +2969,15 @@ function mount404Game(root=document){
     ctx.strokeStyle='rgba(117,189,196,.12)';for(let i=0;i<7;i++){const y=H/2+(i-3)*35;ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,y);ctx.stroke()}
     hazards.forEach(h=>{h.y=H/2+Math.sin(now*.001*h.speed+h.phase)*(H*.36);ctx.save();ctx.translate(h.x,h.y);ctx.rotate(Math.sin(now*.001+h.phase)*.2);ctx.fillStyle='rgba(219,105,92,.82)';ctx.fillRect(-8,-8,16,16);ctx.strokeStyle='#ffb29b';ctx.strokeRect(-8,-8,16,16);ctx.restore()});
     shards.forEach(s=>{if(s.got)return;const pulse=1+Math.sin(now*.006+s.phase)*.25;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(now*.0008+s.phase);ctx.shadowBlur=18;ctx.shadowColor='#ddbd83';ctx.fillStyle='#e7c98c';ctx.beginPath();for(let i=0;i<8;i++){const r=i%2?4:9*pulse,a=i*Math.PI/4;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore();if(Math.hypot(player.x-s.x,player.y-s.y)<18){s.got=true;score++;if(scoreEl)scoreEl.textContent=score+' / 6';SFX.play('star');if(score===6){active=false;cancelAnimationFrame(raf);SFX.play('chime');if(status)status.textContent='搜救成功：六颗信号都回家了！要再玩一次吗？ (ﾉ>ω<)ﾉ';if(startBtn)startBtn.textContent='再玩一局 ↻';toast('信号已安全归档 (๑•̀ㅂ•́)و✧')}}});
-    if(active){let dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);if(dx||dy){target.x=clamp(target.x+dx*220*dt,16,W-16);target.y=clamp(target.y+dy*220*dt,16,H-16)}player.x+=(target.x-player.x)*.09;player.y+=(target.y-player.y)*.09;
+    if(active){let dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);const tilt=Sensors.getTilt();if(tilt.live){target.x=clamp(target.x+tilt.x*260*dt,16,W-16);target.y=clamp(target.y+tilt.y*210*dt,16,H-16)}if(dx||dy){target.x=clamp(target.x+dx*220*dt,16,W-16);target.y=clamp(target.y+dy*220*dt,16,H-16)}player.x+=(target.x-player.x)*.09;player.y+=(target.y-player.y)*.09;
       hazards.forEach(h=>{if(Math.hypot(player.x-h.x,player.y-h.y)<19){SFX.play('glitch');player.x=80;player.y=H/2;target.x=80;target.y=H/2;if(score>0){score--;if(scoreEl)scoreEl.textContent=score+' / 6'}if(status)status.textContent='擦到一段噪声了，别急，慢慢来 (´･ω･`) '}});
       ctx.save();ctx.translate(player.x,player.y);ctx.shadowBlur=18;ctx.shadowColor='#78d0d0';ctx.fillStyle='#b4ece0';ctx.strokeStyle='#f4efd9';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-10,-9);ctx.lineTo(-5,0);ctx.lineTo(-10,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-      left-=dt;if(left<=0){left=0;active=false;cancelAnimationFrame(raf);if(status)status.textContent='时间到了，信号还在附近闪烁。再试一次？ (ง •̀_•́)ง';if(startBtn)startBtn.textContent='重新开始 ↻'}
+      left-=dt;if(left<=0){left=0;active=false;cancelAnimationFrame(raf);SFX.play('sleep');if(status)status.textContent='时间到了，信号还在附近闪烁。再试一次？ (ง •̀_•́)ง';if(startBtn)startBtn.textContent='重新开始 ↻'}
       ctx.fillStyle='rgba(238,230,212,.8)';ctx.font='11px ui-monospace,monospace';ctx.fillText('TIME '+Math.ceil(left)+'s',W-82,20);raf=requestAnimationFrame(draw)
     }
   }
-  function start(){SFX.play('tick');cancelAnimationFrame(raf);reset();active=true;last=performance.now();if(status)status.textContent='信号正在漂移……接住六颗光点！ (ง •̀_•́)ง';if(startBtn)startBtn.textContent='重新开始 ↻';canvas.focus();raf=requestAnimationFrame(draw)}
-  stop404Game=()=>{active=false;cancelAnimationFrame(raf)};
+  function start(){SFX.play('awake');cancelAnimationFrame(raf);reset();active=true;last=performance.now();if(status)status.textContent='信号正在漂移……接住六颗光点！ (ง •̀_•́)ง';if(startBtn)startBtn.textContent='重新开始 ↻';canvas.focus();raf=requestAnimationFrame(draw)}
+  stop404Game=()=>{active=false;cancelAnimationFrame(raf);unsubGameGyro()};
   startBtn?.addEventListener('click',start);reset();draw(0);
 }
 function copyToClipboard(text){
@@ -2479,14 +3010,14 @@ function mountContentWarning(){
   modal.dataset.bound='1';
   const key='lenszzz:content-warning:'+modal.dataset.warningKey;
   try{if(sessionStorage.getItem(key)==='accepted')return}catch(e){}
-  closeLightbox();
+  closeLightbox(true);
   const check=$('#warning-consent',modal),next=$('#warning-continue',modal),exit=$('#warning-exit',modal);
   modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
   if(check&&next){check.addEventListener('change',()=>{SFX.play('tick');next.disabled=!check.checked});next.addEventListener('click',()=>{
     if(!check.checked)return;SFX.play('page');try{sessionStorage.setItem(key,'accepted')}catch(e){}
     modal.classList.remove('open');modal.setAttribute('aria-hidden','true');syncBodyLock();$('#post-body')?.focus({preventScroll:true});
   })}
-  exit?.addEventListener('click',()=>{SFX.play('tick');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');syncBodyLock();navigate('/Zzz/')});
+  exit?.addEventListener('click',()=>{SFX.play('close');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');syncBodyLock();navigate('/Zzz/')});
   check?.focus({preventScroll:true});
 }
 
@@ -2511,7 +3042,7 @@ function syncReadingFont(f){
 }
 syncReadingFont(store.get('readingFont','serif'));
 $('.theme-toggle')?.addEventListener('click',()=>{
-  SFX.play('tick');
+  SFX.play('theme');
   const next = document.documentElement.dataset.theme==='light'?'dark':'light';
   syncThemeChrome(next); store.set('theme',next);setGiscusTheme();
   toast(next==='light'?'已调亮房间里的灯 ( ˘͈ ᵕ ˘͈ )':'已关掉房间里的灯 (っ˘ω˘ς )');
@@ -2520,13 +3051,18 @@ $('.theme-toggle')?.addEventListener('click',()=>{
 const langWrap=$('#language-wrap'),langTrigger=$('#language-trigger'),langMenu=$('#language-menu');
 function setLanguageMenu(open){
   if(!langMenu||!langTrigger)return;
-  if(open){setMenu(false);closePalette()}
+  if(open){setMenu(false);closePalette(true)}
   langMenu.hidden=!open;langTrigger.setAttribute('aria-expanded',String(open));
   if(open)langMenu.querySelector('[data-translate-lang]')?.focus();
 }
-langTrigger?.addEventListener('click',()=>setLanguageMenu(langMenu.hidden));
+langTrigger?.addEventListener('click',()=>{
+  const willOpen=langMenu.hidden;
+  SFX.play(willOpen?'tick':'close');
+  setLanguageMenu(willOpen);
+});
 langMenu?.addEventListener('click',e=>{
   const option=e.target.closest('[data-translate-lang]');if(!option)return;
+  SFX.play('page');
   const target=option.dataset.translateLang;const url=new URL('https://translate.google.com/translate');
   url.searchParams.set('sl','zh-CN');url.searchParams.set('tl',target);url.searchParams.set('u',location.href);
   window.open(url.href,'_blank','noopener,noreferrer');setLanguageMenu(false);
@@ -2563,6 +3099,7 @@ function ensureOrbitalMeter(){
   orbitalArc=$('.meter-arc',orbitalBtn);
   orbitalPct=$('.meter-pct',orbitalBtn);
   orbitalBtn.addEventListener('click',()=>{
+    SFX.play('page');
     window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});
   });
   return orbitalBtn;
@@ -2672,8 +3209,8 @@ let drawerLastFocus=null;
 if(drawer&&'inert' in drawer)drawer.inert=true;
 function setMenu(open){
   const wasOpen=!!drawer?.classList.contains('open');
-  if(open){setLanguageMenu(false);closePalette();drawerLastFocus=document.activeElement}
-  if(drawer&&open!==wasOpen)SFX.play('page');
+  if(open){setLanguageMenu(false);closePalette(true);drawerLastFocus=document.activeElement}
+  if(drawer&&open!==wasOpen)SFX.play(open?'page':'close');
   drawer?.classList.toggle('open',open);backdrop?.classList.toggle('open',open);
   menuBtn?.setAttribute('aria-expanded',String(open));drawer?.setAttribute('aria-hidden',String(!open));
   if(drawer&&'inert' in drawer)drawer.inert=!open;
@@ -2695,8 +3232,10 @@ addEventListener('keydown',e=>{
     if(closeLightbox())return;
     setMenu(false);closePalette();closeEgg();setLanguageMenu(false);
     if($('#player')?.classList.contains('open')){
+      SFX.play('close');
       $('#player').classList.remove('open');
       $('#player-disc')?.setAttribute('aria-expanded','false');
+      stopViz();
     }
     return;
   }
@@ -2751,7 +3290,7 @@ async function navigate(url, push=true){
   clearTimeout(randomPostTimer);randomPostTimer=null;
   cleanupComments();stopArtifactLoop?.();stopArtifactLoop=null;stopHeroCarousel();
   window.LensWorlds?.unmount?.();
-  closeLightbox();syncBodyLock();
+  closeLightbox(true);syncBodyLock();
   clearTimeout(routeTimer);document.body.classList.remove('arriving','route-fetching');
   const dest=new URL(url,location.href);
   if(dest.origin!==location.origin||dest.pathname==='/Zzz/compass'||dest.pathname.startsWith('/Zzz/compass/')){
@@ -2760,7 +3299,7 @@ async function navigate(url, push=true){
   }
   if(dest.pathname===currentPath&&dest.search===location.search){
     navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching');
-    closePalette();setMenu(false);setLanguageMenu(false);
+    closePalette(true);setMenu(false);setLanguageMenu(false);
     if(dest.hash){
       scrollToHash(dest.hash);
       if(push&&dest.href!==location.href)history.pushState({path:dest.pathname},'',dest.href);
@@ -2821,7 +3360,7 @@ async function navigate(url, push=true){
       document.body.dataset.path=parsed.body.dataset.path||dest.pathname;
       currentPath=dest.pathname;
       if(push)history.pushState({path:dest.pathname},'',dest.href);
-      closePalette();setMenu(false);setLanguageMenu(false);
+      closePalette(true);setMenu(false);setLanguageMenu(false);
       const savedY=!push?(scrollMemory.get(cacheKey)||0):0;
       window.scrollTo(0,savedY);
       mountPage();
@@ -2868,11 +3407,13 @@ if(!reduced&&matchMedia('(pointer:fine)').matches){
 
 function randomPost(){
   if(!D.posts?.length){toast('碎片目录仍在载入中');return}
+  SFX.play('constellation');
   clearTimeout(randomPostTimer);
   const p=D.posts[Math.floor(Math.random()*D.posts.length)];
   toast('正在翻开：'+p.title+' (つ˘◡˘)つ');
   randomPostTimer=setTimeout(()=>{randomPostTimer=null;navigate(p.url)},450);
 }
+window.LensRandomPost=randomPost;
 
 /* ---------- image lightbox (portal on body, with zoom & pan) ---------- */
 const lbState={open:false,items:[],index:0,scale:1,tx:0,ty:0,dragging:false,moved:false,pinching:false,suppressClick:false,startX:0,startY:0,startTx:0,startTy:0,pinchDist:0,pinchScale:1,lastFocus:null};
@@ -2984,24 +3525,25 @@ function ensureLightbox(){
   lbEl._render=renderTransform;
 
   lbImg.addEventListener('load',()=>{if(lbState.open){lbState.scale=1;lbState.tx=0;lbState.ty=0;fitImage()}});
-  $('#lightbox-close',lbEl).addEventListener('click',closeLightbox);
-  lbZoomIn.addEventListener('click',()=>setScale(lbState.scale*1.4));
-  lbZoomOut.addEventListener('click',()=>setScale(lbState.scale/1.4));
-  lbReset.addEventListener('click',()=>setScale(1));
+  $('#lightbox-close',lbEl).addEventListener('click',()=>closeLightbox(false));
+  lbZoomIn.addEventListener('click',()=>{SFX.play('zoom');setScale(lbState.scale*1.4)});
+  lbZoomOut.addEventListener('click',()=>{SFX.play('zoom');setScale(lbState.scale/1.4)});
+  lbReset.addEventListener('click',()=>{SFX.play('zoom');setScale(1)});
   lbPrev.addEventListener('click',()=>stepLightbox(-1));
   lbNext.addEventListener('click',()=>stepLightbox(1));
 
   lbViewport.addEventListener('click',e=>{
     if(e.target===lbImg){
       if(lbState.suppressClick){lbState.suppressClick=false;return}
+      SFX.play('zoom');
       if(lbState.scale<=1.05)setScale(Math.min(getMaxScale(),2.2),e.clientX,e.clientY);
       else setScale(1);
       return;
     }
-    closeLightbox();
+    closeLightbox(false);
   });
   lbEl.querySelector('.lightbox-stage').addEventListener('click',e=>{
-    if(e.target===e.currentTarget)closeLightbox();
+    if(e.target===e.currentTarget)closeLightbox(false);
   });
 
   lbViewport.addEventListener('wheel',e=>{
@@ -3097,8 +3639,9 @@ function openLightbox(img){
   requestAnimationFrame(()=>lbEl._fitImage());
   $('#lightbox-close',lbEl)?.focus({preventScroll:true});
 }
-function closeLightbox(){
+function closeLightbox(silent=false){
   if(!lbState.open)return false;
+  if(!silent)SFX.play('close');
   lbState.open=false;lbState.dragging=false;lbState.pinching=false;
   lbEl?.classList.remove('open','is-zoomed','is-dragging');
   lbEl?.setAttribute('aria-hidden','true');
@@ -3213,6 +3756,7 @@ function staggerFilterCards(cards){
 }
 let routeObserver=null,tocObserver=null;
 function mountPage(){
+  window.LensStarJumpRandom=null;
   stop404Game?.();stop404Game=null;
   if(artifactClockTimer&&!$('#archive-clock')){clearInterval(artifactClockTimer);artifactClockTimer=null}
   hudEl=null;hudBar=null;hudMeta=null;hudChapter=null;hudEstMinutes=0;lastHudPct=-1;lastMeterPct=-1;
@@ -3299,11 +3843,11 @@ function mountPage(){
     syncReadingFont(store.get('readingFont','serif'));
     const sizes=[16,17,18,19,20,22,24];let si=sizes.indexOf(store.get('readingSize',19));if(si<0)si=3;
     const apply=()=>{document.documentElement.style.setProperty('--reading-size',sizes[si]+'px');store.set('readingSize',sizes[si]);updateScrollMetrics()};apply();
-    $('#font-increase',main)?.addEventListener('click',()=>{si=Math.min(sizes.length-1,si+1);apply();toast('字号 '+sizes[si]+'px')});
-    $('#font-decrease',main)?.addEventListener('click',()=>{si=Math.max(0,si-1);apply();toast('字号 '+sizes[si]+'px')});
-    $('#focus-mode',main)?.addEventListener('click',e=>{const on=document.body.classList.toggle('focus-reading');e.currentTarget.classList.toggle('active',on);e.currentTarget.setAttribute('aria-pressed',String(on));toast(on?'专注模式：世界暂时退后 ( ˘ω˘ )':'已回到房间 (・ω・)ノ')});
-    $('#copy-link',main)?.addEventListener('click',async()=>{const ok=await copyToClipboard(location.href);toast(ok?'链接已复制':'复制失败，请手动复制地址栏')});
-    $('#share-post',main)?.addEventListener('click',async()=>{const data={title:document.title,text:$('.post-header-new h1',main)?.textContent||document.title,url:location.href};if(navigator.share){try{await navigator.share(data);return}catch(e){if(e?.name==='AbortError')return}}const ok=await copyToClipboard(location.href);if(ok)toast('链接已复制，去分享吧')});
+    $('#font-increase',main)?.addEventListener('click',()=>{SFX.play('tick');si=Math.min(sizes.length-1,si+1);apply();toast('字号 '+sizes[si]+'px')});
+    $('#font-decrease',main)?.addEventListener('click',()=>{SFX.play('tick');si=Math.max(0,si-1);apply();toast('字号 '+sizes[si]+'px')});
+    $('#focus-mode',main)?.addEventListener('click',e=>{const on=document.body.classList.toggle('focus-reading');SFX.play(on?'awake':'sleep');e.currentTarget.classList.toggle('active',on);e.currentTarget.setAttribute('aria-pressed',String(on));toast(on?'专注模式：世界暂时退后 ( ˘ω˘ )':'已回到房间 (・ω・)ノ')});
+    $('#copy-link',main)?.addEventListener('click',async()=>{const ok=await copyToClipboard(location.href);SFX.play(ok?'copy':'glitch');toast(ok?'链接已复制':'复制失败，请手动复制地址栏')});
+    $('#share-post',main)?.addEventListener('click',async()=>{SFX.play('tick');const data={title:document.title,text:$('.post-header-new h1',main)?.textContent||document.title,url:location.href};if(navigator.share){try{await navigator.share(data);return}catch(e){if(e?.name==='AbortError')return}}const ok=await copyToClipboard(location.href);if(ok){SFX.play('copy');toast('链接已复制，去分享吧')}});
     $$('figure.highlight',postBody).forEach(fig=>{
       if($('.code-copy-btn',fig))return;
       const btn=document.createElement('button');
@@ -3315,11 +3859,13 @@ function mountPage(){
         const text=lines.length?lines.map(el=>el.textContent).join('\n'):(codeTd?.textContent||fig.textContent||'');
         const ok=await copyToClipboard(text.trimEnd());
         if(ok){
+          SFX.play('copy');
           clearTimeout(timer);
           btn.classList.add('copied');btn.textContent='已复制 ✓';
           toast('代码片段已复制 ✦');
           timer=setTimeout(()=>{btn.classList.remove('copied');btn.textContent='复制'},1800);
         }else{
+          SFX.play('glitch');
           toast('复制失败，请手动选择复制');
         }
       });
@@ -3331,13 +3877,14 @@ function mountPage(){
       const href=anchor.getAttribute('href')||'';
       if(href.startsWith('#')){
         const url=location.origin+location.pathname+href;
-        if(await copyToClipboard(url))toast('段落锚点链接已复制 ✦');
+        if(await copyToClipboard(url)){SFX.play('copy');toast('段落锚点链接已复制 ✦')}
       }
     });
     const slug=$('.post-page',main)?.dataset.slug,like=$('#like-post',main);
     if(like&&slug){const stars=store.get('stars',[]);if(stars.includes(slug)){like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>'}like.addEventListener('click',()=>{let a=store.get('stars',[]);if(a.includes(slug)){a=a.filter(x=>x!==slug);like.classList.remove('liked');like.innerHTML='留一颗星 <b>☆</b>';SFX.play('unstar');toast('星星先收进口袋里 (´･ω･`) ')}else{a.push(slug);like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>';SFX.play('star');toast('一颗星留在了这片梦里 (๑•̀ㅂ•́)و✧');burst(innerWidth/2,innerHeight/2)}store.set('stars',a);syncStarBadges(document)})}
     const tocLinks=$$('.toc a',main);
     tocLinks.forEach(a=>a.addEventListener('click',()=>{
+      SFX.play('tick');
       if(innerWidth<=960){
         const det=a.closest('details.toc');
         if(det)det.open=false;
@@ -3357,6 +3904,7 @@ function mountPage(){
         bar.innerHTML='<span>上次已读到后文 · 要回到上次的位置吗？</span><div class="reading-resume-actions"><button type="button" data-resume="go">继续阅读</button><button type="button" data-resume="dismiss">从头开始</button></div>';
         bar.addEventListener('click',e=>{
           const act=e.target.closest('button')?.dataset.resume;if(!act)return;
+          SFX.play(act==='go'?'page':'close');
           if(act==='go')scrollTo({top:savedPos,behavior:reduced?'auto':'smooth'});
           else{const next=store.get('reading',{});delete next[slug];store.set('reading',next)}
           bar.remove();
@@ -3435,8 +3983,9 @@ function openPalette(){
   syncBodyLock();
   setTimeout(()=>pInput.focus(),80);loadSearch().then(()=>doSearch());
 }
-function closePalette(){
+function closePalette(silent=false){
   if(!palette?.classList.contains('open'))return;
+  if(!silent)SFX.play('close');
   palette.classList.remove('open');palette.setAttribute('aria-hidden','true');
   if('inert' in palette)palette.inert=true;
   syncBodyLock();
@@ -3444,14 +3993,14 @@ function closePalette(){
   paletteLastFocus=null;
 }
 $$('.search-trigger').forEach(b=>b.addEventListener('click',openPalette));
-$('.palette-backdrop')?.addEventListener('click',closePalette);
+$('.palette-backdrop')?.addEventListener('click',()=>closePalette(false));
 document.addEventListener('keydown',e=>{
   const modalBlocking=!!($('#world-mg-overlay.open')||$('#world-specimen-modal.open')||$('#content-warning.open')||$('#world-infinite-stage.is-fullscreen')||lbState.open||eggOpen);
-  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){if(modalBlocking)return;e.preventDefault();palette.classList.contains('open')?closePalette():openPalette()}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){if(modalBlocking)return;e.preventDefault();palette.classList.contains('open')?closePalette(false):openPalette()}
   if(e.key==='/'&&!modalBlocking&&!palette.classList.contains('open')&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();openPalette()}
   if(!palette?.classList.contains('open'))return;
-  if(e.key==='ArrowDown'){e.preventDefault();selected=Math.min(results.length-1,selected+1);renderResults()}
-  if(e.key==='ArrowUp'){e.preventDefault();selected=Math.max(0,selected-1);renderResults()}
+  if(e.key==='ArrowDown'){e.preventDefault();SFX.play('tick');selected=Math.min(results.length-1,selected+1);renderResults()}
+  if(e.key==='ArrowUp'){e.preventDefault();SFX.play('tick');selected=Math.max(0,selected-1);renderResults()}
   if(e.key==='Enter'&&results[selected]){e.preventDefault();navigate(results[selected].url)}
 });
 pInput?.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(doSearch,90)});
@@ -3534,7 +4083,7 @@ let userPaused=false;try{userPaused=sessionStorage.getItem('lenszzz:musicPaused'
 let awaitingAutoplay=false,gestureHandler=null;
 const playerRoot=$('#player'),disc=$('#player-disc'),playerPanel=$('#player-panel'),trackName=$('#track-name'),trackStatus=$('#track-status'),trackProgress=$('#track-progress'),trackList=$('#track-list');
 
-let deckBadgeEl=null,trackArtistEl=null,timeCurEl=null,timeTotEl=null,seekTipEl=null,sleepPillEl=null,btnModeEl=null,btnSleepEl=null,btnMuteEl=null,btnSfxEl=null,timelineEl=$('.player-timeline',playerRoot||document);
+let deckBadgeEl=null,trackArtistEl=null,timeCurEl=null,timeTotEl=null,seekTipEl=null,sleepPillEl=null,btnModeEl=null,btnSleepEl=null,btnMuteEl=null,btnSfxEl=null,btnHapticsEl=null,btnGyroEl=null,timelineEl=$('.player-timeline',playerRoot||document);
 
 function setUserPaused(val){
   userPaused=!!val;
@@ -3547,6 +4096,22 @@ function syncSfxUI(){
   btnSfxEl.setAttribute('aria-pressed',String(on));
   btnSfxEl.textContent=on?'🔊 SFX':'🔇 SFX';
   btnSfxEl.title=on?'界面音效已开启（点击静音）':'界面音效已静音（点击开启）';
+}
+function syncHapticsUI(){
+  if(!btnHapticsEl)return;
+  const on=Haptics.isEnabled();
+  btnHapticsEl.classList.toggle('is-active',on);
+  btnHapticsEl.setAttribute('aria-pressed',String(on));
+  btnHapticsEl.textContent=on?'📳 震':'📴 震';
+  btnHapticsEl.title=on?'触觉震动已开启（点击关闭）':'触觉震动已关闭（点击开启）';
+}
+function syncGyroUI(){
+  if(!btnGyroEl)return;
+  const on=Sensors.isEnabled()&&(Sensors.isLive()||Sensors.isActive()||!Sensors.needsPermission()||Sensors.getPermissionState()==='granted');
+  btnGyroEl.classList.toggle('is-active',on&&Sensors.isEnabled());
+  btnGyroEl.setAttribute('aria-pressed',String(on&&Sensors.isEnabled()));
+  btnGyroEl.textContent=Sensors.isLive()?'⌖ 体感✓':'⌖ 体感';
+  btnGyroEl.title=Sensors.isLive()?'体感视差与摇一摇已连接（点击校准/切换）':'点击启用手机陀螺仪视差与摇一摇';
 }
 
 function enhancePlayerUI(){
@@ -3577,10 +4142,14 @@ function enhancePlayerUI(){
 
   const deckTop=document.createElement('div');
   deckTop.className='player-deck-top';
+  const showHaptics=Haptics.isSupported();
+  const showGyro=Sensors.isSupported()&&(Sensors.isTouchLike()||Sensors.needsPermission()||Sensors.isLive());
   deckTop.innerHTML=`
-    <span class="player-deck-badge" id="player-deck-badge"><i></i><span>AMBIENT DECK // 25</span></span>
+    <span class="player-deck-badge" id="player-deck-badge"><i></i><span>DECK // 25</span></span>
     <div class="player-deck-right">
       <button type="button" class="player-sfx-btn" id="btn-sfx" aria-label="切换界面音效"></button>
+      ${showHaptics?'<button type="button" class="player-sfx-btn" id="btn-haptics" aria-label="切换触觉震动"></button>':''}
+      ${showGyro?'<button type="button" class="player-sfx-btn" id="btn-gyro" aria-label="启用或切换陀螺仪体感"></button>':''}
       <span class="player-sleep-pill" id="player-sleep-pill" hidden></span>
       <button type="button" class="player-collapse" id="btn-player-close" aria-label="收起播放器" title="收起播放器 (ESC)">−</button>
     </div>
@@ -3589,14 +4158,39 @@ function enhancePlayerUI(){
   deckBadgeEl=$('#player-deck-badge',deckTop);
   sleepPillEl=$('#player-sleep-pill',deckTop);
   btnSfxEl=$('#btn-sfx',deckTop);
+  btnHapticsEl=$('#btn-haptics',deckTop);
+  btnGyroEl=$('#btn-gyro',deckTop);
   syncSfxUI();
+  syncHapticsUI();
+  syncGyroUI();
+  Sensors.onStateChange(syncGyroUI);
   btnSfxEl?.addEventListener('click',()=>{
     const on=SFX.toggle();
     syncSfxUI();
     toast(on?'界面触感音效已开启 ✦':'界面触感音效已静音');
   });
+  btnHapticsEl?.addEventListener('click',()=>{
+    const on=Haptics.toggle();
+    syncHapticsUI();
+    toast(on?'触觉震动反馈已开启 ✦':'触觉震动反馈已关闭');
+  });
+  btnGyroEl?.addEventListener('click',async()=>{
+    if(Sensors.needsPermission()&&Sensors.getPermissionState()!=='granted'){
+      const res=await Sensors.requestAndEnable();
+      if(!res.ok){SFX.play('glitch');toast('传感器授权未允许 · 可在浏览器设置中开启');return}
+      SFX.play('lock');
+      syncGyroUI();
+      toast('陀螺仪与摇一摇漫游已就绪 ⌖');
+      return;
+    }
+    const next=!Sensors.isEnabled();
+    Sensors.setEnabled(next);
+    SFX.play(next?'lock':'close');
+    syncGyroUI();
+    toast(next?'体感视差与摇一摇漫游已开启 ⌖':'体感传感器已暂停');
+  });
   $('#btn-player-close',deckTop)?.addEventListener('click',()=>{
-    SFX.play('tick');
+    SFX.play('close');
     playerRoot.classList.remove('open');
     disc?.setAttribute('aria-expanded','false');
     stopViz();
@@ -3979,8 +4573,8 @@ btnMuteEl?.addEventListener('click',()=>{
   updateVolumeUI();savePlayerState();
 });
 $('#player-disc')?.addEventListener('click',()=>{
-  SFX.play('tick');
   const open=playerRoot.classList.toggle('open');
+  SFX.play(open?'page':'close');
   disc?.setAttribute('aria-expanded',String(open));
   if(open){if(!playlist.length)ensurePlaylist(false);startViz()}
   else stopViz();
@@ -4017,6 +4611,7 @@ if(timelineEl){
   });
   timelineEl.addEventListener('pointerdown',e=>{
     if(!audio.duration)return;
+    SFX.play('tick');
     seeking=true;timelineEl.classList.add('is-scrubbing');
     timelineEl.setPointerCapture?.(e.pointerId);
     const ratio=ratioFromPointer(e);
@@ -4030,6 +4625,7 @@ if(timelineEl){
       const ratio=ratioFromPointer(e);
       audio.currentTime=ratio*audio.duration;
       setTimelineVisual(ratio);
+      SFX.play('lock');
     }
   };
   timelineEl.addEventListener('pointerup',endScrub);
@@ -4111,7 +4707,7 @@ termTitle?.addEventListener('click',()=>{
 function pulseTitle(){termTitle.style.color='var(--danger)';setTimeout(()=>termTitle.style.color='',600)}
 const commands={
   help:()=>[
-    '// AVAILABLE: help, ls, ls posts, whoami, stars, archive, labels, random, kaomoji, date, about, twitter, music, play, pause, next, sfx, theme, search, clear, dream, fish, zzz, boot, mg, compass, worlds, sudo',
+    '// AVAILABLE: help, ls, ls posts, whoami, stars, archive, labels, random, kaomoji, date, about, twitter, music, play, pause, next, sfx, haptic, gyro, theme, search, clear, dream, fish, zzz, boot, mg, compass, worlds, sudo',
     '// TIP: 支持 ↑/↓ 历史命令与 Tab 自动补全；连点 SYSTEM.LOG 三次有异响 (｡•ᴗ-)✧'
   ],
   boot:()=>{runSiteBoot(true);return['// 正在重放进入序列……']},
@@ -4142,6 +4738,15 @@ const commands={
   sfx:()=>{const on=SFX.toggle();syncSfxUI();return['// 界面触感音效：'+(on?'ON ✦':'OFF')]},
   'sfx on':()=>{SFX.setEnabled(true);syncSfxUI();return['// 界面触感音效已开启 ✦']},
   'sfx off':()=>{SFX.setEnabled(false);syncSfxUI();return['// 界面触感音效已静音']},
+  haptic:()=>{if(!Haptics.isSupported())return['// 当前浏览器或桌面端不支持 navigator.vibrate() 震动接口。'];const on=Haptics.toggle();syncHapticsUI();return['// 触觉震动反馈：'+(on?'ON ✦':'OFF')]},
+  haptics:()=>commands.haptic(),
+  'haptic on':()=>{Haptics.setEnabled(true);syncHapticsUI();return['// 触觉震动反馈：'+(Haptics.isSupported()?'已开启 ✦':'已标记开启（需移动设备支持）')]},
+  'haptic off':()=>{Haptics.setEnabled(false);syncHapticsUI();return['// 触觉震动反馈已关闭']},
+  gyro:()=>{if(!Sensors.isSupported())return['// 当前环境无设备方向/运动传感器接口。'];if(Sensors.needsPermission()&&Sensors.getPermissionState()!=='granted'){Sensors.requestAndEnable().then(r=>{syncGyroUI();addLog(r.ok?'// iOS 陀螺仪权限已授予并校准 ⌖':'// 未授予陀螺仪权限 ('+escapeHtml(r.reason||'denied')+')')});return['// 正在请求设备传感器权限……']}const on=Sensors.setEnabled(!Sensors.isEnabled());syncGyroUI();return['// 体感陀螺仪与摇一摇：'+(on?(Sensors.isLive()?'LIVE ⌖':'ARMED ⌖'):'OFF')]},
+  'gyro on':()=>{Sensors.setEnabled(true);syncGyroUI();return['// 体感陀螺仪：'+(Sensors.isLive()?'LIVE ⌖':'ARMED ⌖')]},
+  'gyro off':()=>{Sensors.setEnabled(false);syncGyroUI();return['// 体感陀螺仪已关闭']},
+  'gyro cal':()=>{const ok=Sensors.calibrate();return[ok?'// 已校准当前握持姿势为零点 ⌖':'// 暂无实时姿态读数；请先在移动设备上开启 gyro。']},
+  calibrate:()=>commands['gyro cal'](),
   theme:()=>{document.querySelector('.theme-toggle')?.click();return['// 光线已经切换。']},search:()=>{openPalette();return['// 搜索面板已打开。']},clear:()=>{$$('.nb-log-line',termBody).forEach(x=>x.remove());return[]},
   dream:()=>['// 正在生成梦境……','// 梦说：它不打算被生成 (っ˘ω˘ς )'],
   fish:()=>{openEgg('fish');return['// 你抬起头。有什么东西正从天花板游过 (･ω･)つ']},
@@ -4204,13 +4809,13 @@ function openEgg(kind){
   ov.classList.add('open');ov.setAttribute('aria-hidden','false');if('inert' in ov)ov.inert=false;eggOpen=true;
   startEggScene(kind);$('#egg-close')?.focus?.({preventScroll:true});toast('发现隐藏碎片 ✦',1800);
 }
-function closeEgg(){
-  if(!eggOpen)return;eggOpen=false;const ov=$('#egg-overlay');ov?.classList.remove('open');ov?.setAttribute('aria-hidden','true');if(ov&&'inert' in ov)ov.inert=true;
+function closeEgg(silent=false){
+  if(!eggOpen)return;if(!silent)SFX.play('close');eggOpen=false;const ov=$('#egg-overlay');ov?.classList.remove('open');ov?.setAttribute('aria-hidden','true');if(ov&&'inert' in ov)ov.inert=true;
   if(eggCleanup)eggCleanup();eggCleanup=null;
   if(eggLastFocus&&ov?.contains(document.activeElement))eggLastFocus.focus?.({preventScroll:true});
   eggLastFocus=null;
 }
-$('#egg-close')?.addEventListener('click',closeEgg);
+$('#egg-close')?.addEventListener('click',()=>closeEgg(false));
 function startEggScene(kind){
   const cv=$('#egg-canvas');if(!cv)return;const ctx=cv.getContext('2d');if(!ctx)return;let w,h,parts=[],fishes=[],raf=0;
   function resize(){const d=Math.min(devicePixelRatio||1,2);w=cv.width=Math.floor(innerWidth*d);h=cv.height=Math.floor(innerHeight*d);cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px'}
@@ -4291,12 +4896,14 @@ if(!reduced){
       const isLight=document.documentElement.dataset.theme==='light';
       const theme=isLight?'133,83,23':'201,151,79';
       const wind=scrollVelocity*.032;
+      const tilt=Sensors.getTilt();
+      const gxWind=tilt.live?tilt.x*.65:0,gyWind=tilt.live?tilt.y*.42:0;
       scrollVelocity*=.86;
       const n=dots.length;
       const drawLinks=perf.tier!=='low';
       if(drawLinks)gridHead.fill(-1);
       for(let i=0;i<n;i++){
-        const p=dots[i];p.phase+=.012;p.x+=p.vx+Math.sin(p.phase)*.035;p.y+=p.vy-wind;
+        const p=dots[i];p.phase+=.012;p.x+=p.vx+Math.sin(p.phase)*.035+gxWind;p.y+=p.vy-wind+gyWind;
         if(p.y<-8){p.y=h+8;p.x=Math.random()*w}else if(p.y>h+8){p.y=-8;p.x=Math.random()*w}
         if(p.x<-8)p.x=w+8;else if(p.x>w+8)p.x=-8;
         const dx=p.x-mx,dy=p.y-my,d2=dx*dx+dy*dy;
