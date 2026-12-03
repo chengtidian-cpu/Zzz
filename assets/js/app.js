@@ -622,151 +622,7 @@ const Sensors = (() => {
 })();
 window.LensSensors = Sensors;
 
-/* ---------- Cold-boot Dream Aperture Entrance + Homepage Hero Choreography + Route Sync HUD ---------- */
-let bootTimer=0,bootSplitTimer=0,bootDismissHandler=null,bootCanvasStop=null;
-function dismissBootCurtain(){
-  if(typeof bootDismissHandler==='function')bootDismissHandler();
-}
-function runSiteBoot(forceReplay=false){
-  const root=document.documentElement;
-  if(!root)return;
-  const isHome=!!document.body?.classList.contains('home-view');
-  if((reduced&&!forceReplay)||(!isHome&&!forceReplay)){
-    delete root.dataset.boot;
-    delete root.dataset.bootMode;
-    return;
-  }
-
-  let alreadyBooted=false;
-  try{alreadyBooted=sessionStorage.getItem('lenszzz:booted')==='1'}catch(e){}
-  const quick=!forceReplay&&alreadyBooted;
-  if(quick)root.dataset.bootMode='quick';
-  else delete root.dataset.bootMode;
-
-  let curtain=$('#site-boot-loader');
-  if(!curtain&&document.body){
-    curtain=document.createElement('div');
-    curtain.id='site-boot-loader';
-    curtain.className='boot-curtain';
-    curtain.setAttribute('aria-hidden','true');
-    curtain.innerHTML=`
-      <canvas class="boot-canvas" id="boot-canvas" aria-hidden="true"></canvas>
-      <div class="boot-blade boot-blade-top"></div>
-      <div class="boot-blade boot-blade-bot"></div>
-      <div class="boot-seam" aria-hidden="true"></div>
-      <div class="boot-core">
-        <div class="boot-seal">
-          <svg viewBox="0 0 180 180" aria-hidden="true">
-            <circle class="boot-ring-outer" cx="90" cy="90" r="76"/>
-            <circle class="boot-ring-mid" cx="90" cy="90" r="62"/>
-            <circle class="boot-ring-inner" cx="90" cy="90" r="46"/>
-            <g class="boot-ticks">
-              <line x1="90" y1="6" x2="90" y2="16"/>
-              <line x1="90" y1="164" x2="90" y2="174"/>
-              <line x1="6" y1="90" x2="16" y2="90"/>
-              <line x1="164" y1="90" x2="174" y2="90"/>
-            </g>
-          </svg>
-          <span class="boot-z">Z</span>
-        </div>
-        <span class="boot-kicker">DREAM ARCHIVE // EST. 2021</span>
-        <p class="boot-motto"><span>梦的碎片，</span><em>散落在尘世间</em></p>
-        <div class="boot-rail"><i id="boot-rail-bar"></i></div>
-        <div class="boot-meta"><span id="boot-frame">SEQ 00 / 24</span><span id="boot-pct">008%</span></div>
-        <button type="button" class="boot-skip" id="boot-skip">跳过开场 ↗</button>
-      </div>
-    `;
-    document.body.prepend(curtain);
-  }
-  if(!curtain)return;
-  clearTimeout(bootTimer);clearTimeout(bootSplitTimer);
-  bootCanvasStop?.();bootCanvasStop=null;
-  root.dataset.boot='loading';
-  const bar=$('#boot-rail-bar',curtain),pctEl=$('#boot-pct',curtain),frameEl=$('#boot-frame',curtain);
-  const setBootProgress=(p)=>{
-    const clamped=Math.max(0.08,Math.min(1,p));
-    curtain.style.setProperty('--boot-p',clamped.toFixed(3));
-    if(bar)bar.style.transform=`scaleX(${clamped.toFixed(3)})`;
-    if(pctEl)pctEl.textContent=String(Math.round(clamped*100)).padStart(3,'0')+'%';
-    if(frameEl)frameEl.textContent=`SEQ ${String(Math.round(clamped*24)).padStart(2,'0')} / 24`;
-  };
-  const canvas=$('#boot-canvas',curtain);
-  if(canvas&&!reduced&&perf.tier!=='low'){
-    const ctx=canvas.getContext('2d');
-    if(ctx){
-      let w=0,h=0,raf=0;
-      const dpr=Math.min(devicePixelRatio||1,1.5);
-      const resize=()=>{
-        w=canvas.width=Math.max(1,Math.floor(innerWidth*dpr));
-        h=canvas.height=Math.max(1,Math.floor(innerHeight*dpr));
-        canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
-      };
-      resize();
-      const motes=Array.from({length:44},(_,idx)=>({
-        ang:idx/44*Math.PI*2+Math.random()*.4,
-        dist:(.14+Math.random()*.46)*Math.max(w,h),
-        sp:.6+Math.random()*1.4,
-        sz:(1.1+Math.random()*2.1)*dpr,
-        azure:idx%5===0,
-        a:.3+.55*Math.random()
-      }));
-      const draw=(ts)=>{
-        if(root.dataset.boot!=='loading'){raf=0;return}
-        ctx.clearRect(0,0,w,h);
-        const cx=w/2,cy=h/2,t=ts*.001;
-        motes.forEach(m=>{
-          m.ang+=.0022*m.sp;
-          m.dist=Math.max(24*dpr,m.dist-.45*dpr*m.sp);
-          if(m.dist<=28*dpr)m.dist=(.26+Math.random()*.3)*Math.max(w,h);
-          const x=cx+Math.cos(m.ang)*m.dist;
-          const y=cy+Math.sin(m.ang)*m.dist*.68;
-          ctx.beginPath();
-          ctx.arc(x,y,m.sz,0,6.2832);
-          ctx.fillStyle=m.azure
-            ?`rgba(127,210,226,${(m.a*(.5+.4*Math.sin(t*2+m.ang))).toFixed(2)})`
-            :`rgba(225,173,98,${(m.a*(.55+.4*Math.sin(t*2.4+m.ang))).toFixed(2)})`;
-          ctx.fill();
-        });
-        raf=requestAnimationFrame(draw);
-      };
-      raf=requestAnimationFrame(draw);
-      bootCanvasStop=()=>{cancelAnimationFrame(raf);ctx.clearRect(0,0,w,h)};
-    }
-  }
-  let finished=false;
-  const onCurtainClick=(e)=>{
-    if(e.target.closest?.('.boot-skip')||!e.target.closest?.('.boot-core'))finishBoot();
-  };
-  const finishBoot=()=>{
-    if(finished)return;finished=true;
-    clearTimeout(bootTimer);
-    curtain.removeEventListener('click',onCurtainClick);
-    bootDismissHandler=null;
-    try{sessionStorage.setItem('lenszzz:booted','1')}catch(e){}
-    setBootProgress(1);
-    root.dataset.boot='splitting';
-    bootCanvasStop?.();bootCanvasStop=null;
-    SFX.play('chime');
-    if(document.body?.classList.contains('home-view'))mountHomeEntrance($('#main')||document,false);
-    bootSplitTimer=setTimeout(()=>{
-      if(root.dataset.boot==='splitting')root.dataset.boot='entered';
-      delete root.dataset.bootMode;
-    },quick?420:720);
-  };
-  bootDismissHandler=finishBoot;
-  curtain.addEventListener('click',onCurtainClick);
-  $('#boot-skip',curtain)?.addEventListener('click',finishBoot,{once:true});
-  setBootProgress(quick?.34:.12);
-  setTimeout(()=>{if(!finished)setBootProgress(quick?.78:.48)},quick?85:170);
-  if(!quick)setTimeout(()=>{if(!finished)setBootProgress(.82)},470);
-  const minHold=quick?260:840,maxHold=quick?360:1120;
-  Promise.race([
-    Promise.all([document.fonts?.ready?.catch?.(()=>{}),new Promise(r=>setTimeout(r,minHold))]),
-    new Promise(r=>setTimeout(r,maxHold))
-  ]).then(finishBoot);
-  bootTimer=setTimeout(finishBoot,quick?400:1180);
-}
-
+/* ---------- Cold-boot Dream Aperture Entrance, Full-Page Image Preloader & Homepage Choreography ---------- */
 const HERO_SLIDES=[
   {src:'/Zzz/assets/images/AVvXsEibQUEbUeKWao5iu2HnTxmKQmeLwniAZQC8-AunHyRN-K-cc0d65a3.webp',title:'头发',num:'№ 40',mood:'梦角线团',url:'/Zzz/posts/2026/11/blog-post_18/',pos:'center 45%'},
   {src:'/Zzz/assets/images/AVvXsEg8CG1OCsN_vm1sqi0UeJCg3A0H5ZAgx37rvlSirx4mjm-6956e618.webp',title:'鱼儿不需要做梦',num:'№ 12',mood:'晚霞空海',url:'/Zzz/posts/2025/11/blog-post_23/',pos:'center 40%'},
@@ -779,6 +635,374 @@ const HERO_SLIDES=[
   {src:'/Zzz/assets/images/AVvXsEg3tOofAOPWDQhV6OxQHKYV_7RZ3HyMbxMGD7qyBHh2Lq-d9d9291e.webp',title:'第4频道',num:'№ 38',mood:'雪花荧光',url:'/Zzz/posts/2026/09/4/',pos:'center 56%'},
   {src:'/Zzz/assets/images/AVvXsEhEyog1dLmVc-9ajvWhVO8UD76oO-1r-3H3bgZKHlRT5e-d7cc8186.webp',title:'一起玩捉迷藏吧',num:'№ 32',mood:'滴答旧钟',url:'/Zzz/posts/2026/07/blog-post/',pos:'center 45%'}
 ];
+
+const decodedImageCache=new Map();
+function normalizeImgKey(src){
+  const resolved=resolveAssetUrl(src);
+  if(!resolved||resolved.startsWith('data:'))return '';
+  try{return new URL(resolved,location.href).href}
+  catch(e){return resolved}
+}
+function rememberDecodedImage(key,imgObj){
+  if(!key||decodedImageCache.has(key))return;
+  if(decodedImageCache.size>=160){
+    const firstKey=decodedImageCache.keys().next().value;
+    if(firstKey)decodedImageCache.delete(firstKey);
+  }
+  decodedImageCache.set(key,imgObj||true);
+}
+function isImageReadyInDom(key,root=document){
+  if(!key)return true;
+  if(decodedImageCache.has(key))return true;
+  const imgs=$$('img[src]',root);
+  for(const el of imgs){
+    if(normalizeImgKey(el.getAttribute('src'))===key&&el.complete&&el.naturalWidth>0){
+      rememberDecodedImage(key,el);
+      return true;
+    }
+  }
+  return false;
+}
+function collectPageImageUrls(root=document,opts={}){
+  const {isHome=false,isWorld=false,extraUrls=[],flipEager=true}=opts;
+  const seen=new Set();
+  const out=[];
+  const push=(raw)=>{
+    const k=normalizeImgKey(raw);
+    if(!k||seen.has(k))return;
+    seen.add(k);
+    out.push(k);
+  };
+  const scope=(root&&root.querySelectorAll)?root:document;
+  const highSelectors=['.hero-bg img','.world-page-hero img','.post-hero-img img','.world-overview-frame img','.world-teaser-art img','.featured-grid img'];
+  highSelectors.forEach(sel=>$$(sel,scope).forEach(el=>{
+    if(flipEager){el.loading='eager';el.decoding='async'}
+    push(el.getAttribute('src'));
+  }));
+  if(isHome&&HERO_SLIDES[0])push(HERO_SLIDES[0].src);
+  $$('img[src]',scope).forEach(el=>{
+    if(flipEager){el.loading='eager';el.decoding='async'}
+    push(el.getAttribute('src'));
+  });
+  if(scope!==document&&isHome){
+    $$('.drawer-profile img',document).forEach(el=>push(el.getAttribute('src')));
+  }
+  if(isHome){
+    HERO_SLIDES.forEach(s=>push(s.src));
+  }
+  if(isWorld&&Array.isArray(extraUrls)){
+    extraUrls.forEach(push);
+  }
+  return out;
+}
+function preloadImagesWithProgress(urls=[],opts={}){
+  const {root=document,onProgress,concurrency=6,perImageTimeout=15000,totalTimeout=32000,signal}=opts;
+  const list=[];
+  const seen=new Set();
+  for(const u of urls){
+    const k=normalizeImgKey(u);
+    if(k&&!seen.has(k)){seen.add(k);list.push(k)}
+  }
+  const total=list.length;
+  if(!total||typeof Image!=='function'){
+    onProgress?.({loaded:total,total,failed:0,cached:total,url:''});
+    return Promise.resolve({total,loaded:total,failed:0,cached:total});
+  }
+  const pending=[];
+  let cached=0;
+  for(const k of list){
+    if(isImageReadyInDom(k,root))cached++;
+    else pending.push(k);
+  }
+  let completed=cached,failed=0;
+  onProgress?.({loaded:completed,total,failed,cached,url:''});
+  if(!pending.length){
+    return Promise.resolve({total,loaded:total,failed:0,cached});
+  }
+  return new Promise(resolve=>{
+    let settled=false,idx=0;
+    const finish=()=>{
+      if(settled)return;
+      settled=true;
+      clearTimeout(overallTimer);
+      signal?.removeEventListener?.('abort',onAbort);
+      resolve({total,loaded:completed,failed,cached});
+    };
+    const onAbort=()=>finish();
+    signal?.addEventListener?.('abort',onAbort,{once:true});
+    if(signal?.aborted){finish();return}
+    const overallTimer=setTimeout(()=>{
+      completed=total;
+      onProgress?.({loaded:completed,total,failed,cached,url:''});
+      finish();
+    },totalTimeout);
+    const loadOne=(url)=>new Promise(res=>{
+      let done=false,tId=0;
+      const fin=(ok,im)=>{
+        if(done)return;
+        done=true;
+        clearTimeout(tId);
+        if(ok)rememberDecodedImage(url,im);
+        else failed++;
+        completed=Math.min(total,completed+1);
+        onProgress?.({loaded:completed,total,failed,cached,url});
+        res();
+      };
+      if(settled||signal?.aborted){fin(false,null);return}
+      const im=new Image();
+      im.decoding='async';
+      const handleLoad=()=>{
+        if(typeof im.decode==='function'){
+          im.decode().catch(()=>{}).finally(()=>fin(true,im));
+        }else fin(true,im);
+      };
+      im.onload=handleLoad;
+      im.onerror=()=>fin(false,null);
+      tId=setTimeout(()=>fin(false,null),perImageTimeout);
+      im.src=url;
+      if(im.complete&&im.naturalWidth>0)handleLoad();
+    });
+    const workerCount=Math.min(concurrency,pending.length);
+    let active=workerCount;
+    const next=()=>{
+      if(settled||signal?.aborted||idx>=pending.length){
+        active--;
+        if(active<=0)finish();
+        return;
+      }
+      const u=pending[idx++];
+      loadOne(u).then(next);
+    };
+    for(let i=0;i<workerCount;i++)next();
+  });
+}
+
+let worldsLoadPromise=null;
+function ensureWorldsLoaded(){
+  if(window.LensWorlds)return Promise.resolve(window.LensWorlds);
+  if(!worldsLoadPromise){
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261203a').then(r=>{
+      if(!r.ok)throw new Error('worlds '+r.status);
+      return r.text();
+    }).then(code=>{
+      const s=document.createElement('script');
+      s.textContent=code;
+      document.head.appendChild(s);
+      if(!window.LensWorlds)try{(0,eval)(code)}catch(e){}
+      return window.LensWorlds||null;
+    }).catch(()=>{worldsLoadPromise=null;return null});
+  }
+  return worldsLoadPromise;
+}
+
+let bootTimer=0,bootSplitTimer=0,bootDismissHandler=null,bootCanvasStop=null,bootAbortController=null;
+function dismissBootCurtain(){
+  if(typeof bootDismissHandler==='function')bootDismissHandler();
+}
+function runSiteBoot(forceReplay=false){
+  const root=document.documentElement;
+  if(!root)return;
+  if(window.__lensBootSafety){clearTimeout(window.__lensBootSafety);window.__lensBootSafety=0}
+  bootAbortController?.abort();
+  bootAbortController=typeof AbortController==='function'?new AbortController():null;
+  const bootSig=bootAbortController?.signal;
+
+  const isHome=!!document.body?.classList.contains('home-view');
+  const isWorld=!!document.body?.classList.contains('world-view');
+  let alreadyBooted=false;
+  try{alreadyBooted=sessionStorage.getItem('lenszzz:booted')==='1'}catch(e){}
+  const quick=!forceReplay&&alreadyBooted;
+
+  const createCurtain=()=>{
+    let curtain=$('#site-boot-loader');
+    if(!curtain&&document.body){
+      curtain=document.createElement('div');
+      curtain.id='site-boot-loader';
+      curtain.className='boot-curtain';
+      curtain.setAttribute('aria-hidden','true');
+      curtain.innerHTML=`
+        <canvas class="boot-canvas" id="boot-canvas" aria-hidden="true"></canvas>
+        <div class="boot-blade boot-blade-top"></div>
+        <div class="boot-blade boot-blade-bot"></div>
+        <div class="boot-seam" aria-hidden="true"></div>
+        <div class="boot-core">
+          <div class="boot-seal">
+            <svg viewBox="0 0 180 180" aria-hidden="true">
+              <circle class="boot-ring-outer" cx="90" cy="90" r="76"/>
+              <circle class="boot-ring-mid" cx="90" cy="90" r="62"/>
+              <circle class="boot-ring-inner" cx="90" cy="90" r="46"/>
+              <g class="boot-ticks">
+                <line x1="90" y1="6" x2="90" y2="16"/>
+                <line x1="90" y1="164" x2="90" y2="174"/>
+                <line x1="6" y1="90" x2="16" y2="90"/>
+                <line x1="164" y1="90" x2="174" y2="90"/>
+              </g>
+            </svg>
+            <span class="boot-z">Z</span>
+          </div>
+          <span class="boot-kicker">DREAM ARCHIVE // EST. 2021</span>
+          <p class="boot-motto"><span>梦的碎片，</span><em>散落在尘世间</em></p>
+          <div class="boot-rail"><i id="boot-rail-bar"></i></div>
+          <div class="boot-meta"><span id="boot-frame">IMG 00 / --</span><span id="boot-pct">000%</span></div>
+          <p class="boot-status-note" id="boot-status-note">正在加载全部页面图像，完成后自动进入</p>
+          <button type="button" class="boot-skip" id="boot-skip">跳过等待直接进入 ↗</button>
+        </div>
+      `;
+      document.body.prepend(curtain);
+    }
+    return curtain;
+  };
+
+  const startCurtainWithUrls=(urls)=>{
+    if(bootSig?.aborted)return;
+    const pendingInitial=urls.filter(u=>!isImageReadyInDom(u,document)).length;
+    if(!isHome&&!forceReplay&&pendingInitial===0){
+      delete root.dataset.boot;
+      delete root.dataset.bootMode;
+      return;
+    }
+    if(quick)root.dataset.bootMode='quick';
+    else delete root.dataset.bootMode;
+
+    const curtain=createCurtain();
+    if(!curtain)return;
+    clearTimeout(bootTimer);clearTimeout(bootSplitTimer);
+    bootCanvasStop?.();bootCanvasStop=null;
+    root.dataset.boot='loading';
+
+    const bar=$('#boot-rail-bar',curtain),pctEl=$('#boot-pct',curtain),frameEl=$('#boot-frame',curtain),noteEl=$('#boot-status-note',curtain);
+    const total=urls.length;
+    const setBootProgress=(p,doneCount=0,totalCount=total)=>{
+      const clamped=Math.max(0.04,Math.min(1,p));
+      curtain.style.setProperty('--boot-p',clamped.toFixed(3));
+      if(bar)bar.style.transform=`scaleX(${clamped.toFixed(3)})`;
+      if(pctEl)pctEl.textContent=String(Math.round(clamped*100)).padStart(3,'0')+'%';
+      if(frameEl){
+        if(totalCount>0){
+          const padW=Math.max(2,String(totalCount).length);
+          frameEl.textContent=`IMG ${String(doneCount).padStart(padW,'0')} / ${String(totalCount).padStart(padW,'0')}`;
+        }else{
+          frameEl.textContent=`SEQ ${String(Math.round(clamped*24)).padStart(2,'0')} / 24`;
+        }
+      }
+      if(noteEl){
+        if(totalCount>0&&doneCount>=totalCount)noteEl.textContent=`全部 ${totalCount} 张图像已就绪 ✦`;
+        else if(totalCount>0)noteEl.textContent=`正在预加载页面图像 (${doneCount}/${totalCount})，完成后自动进入`;
+        else noteEl.textContent='正在校准档案馆画面…';
+      }
+    };
+
+    const canvas=$('#boot-canvas',curtain);
+    if(canvas&&!reduced&&perf.tier!=='low'){
+      const ctx=canvas.getContext('2d');
+      if(ctx){
+        let w=0,h=0,raf=0;
+        const dpr=Math.min(devicePixelRatio||1,1.5);
+        const resize=()=>{
+          w=canvas.width=Math.max(1,Math.floor(innerWidth*dpr));
+          h=canvas.height=Math.max(1,Math.floor(innerHeight*dpr));
+          canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
+        };
+        resize();
+        const motes=Array.from({length:44},(_,idx)=>({
+          ang:idx/44*Math.PI*2+Math.random()*.4,
+          dist:(.14+Math.random()*.46)*Math.max(w,h),
+          sp:.6+Math.random()*1.4,
+          sz:(1.1+Math.random()*2.1)*dpr,
+          azure:idx%5===0,
+          a:.3+.55*Math.random()
+        }));
+        const draw=(ts)=>{
+          if(root.dataset.boot!=='loading'){raf=0;return}
+          ctx.clearRect(0,0,w,h);
+          const cx=w/2,cy=h/2,t=ts*.001;
+          motes.forEach(m=>{
+            m.ang+=.0022*m.sp;
+            m.dist=Math.max(24*dpr,m.dist-.45*dpr*m.sp);
+            if(m.dist<=28*dpr)m.dist=(.26+Math.random()*.3)*Math.max(w,h);
+            const x=cx+Math.cos(m.ang)*m.dist;
+            const y=cy+Math.sin(m.ang)*m.dist*.68;
+            ctx.beginPath();
+            ctx.arc(x,y,m.sz,0,6.2832);
+            ctx.fillStyle=m.azure
+              ?`rgba(127,210,226,${(m.a*(.5+.4*Math.sin(t*2+m.ang))).toFixed(2)})`
+              :`rgba(225,173,98,${(m.a*(.55+.4*Math.sin(t*2.4+m.ang))).toFixed(2)})`;
+            ctx.fill();
+          });
+          raf=requestAnimationFrame(draw);
+        };
+        raf=requestAnimationFrame(draw);
+        bootCanvasStop=()=>{cancelAnimationFrame(raf);ctx.clearRect(0,0,w,h)};
+      }
+    }
+
+    let finished=false;
+    const onCurtainClick=(e)=>{
+      if(e.target.closest?.('.boot-skip')||!e.target.closest?.('.boot-core'))finishBoot();
+    };
+    const finishBoot=()=>{
+      if(finished||bootSig?.aborted)return;
+      finished=true;
+      clearTimeout(bootTimer);
+      curtain.removeEventListener('click',onCurtainClick);
+      bootDismissHandler=null;
+      try{sessionStorage.setItem('lenszzz:booted','1')}catch(e){}
+      setBootProgress(1,total,total);
+      bootCanvasStop?.();bootCanvasStop=null;
+      if(reduced){
+        root.dataset.boot='entered';
+        delete root.dataset.bootMode;
+        if(document.body?.classList.contains('home-view'))mountHomeEntrance($('#main')||document,false);
+        return;
+      }
+      root.dataset.boot='splitting';
+      SFX.play('chime');
+      if(document.body?.classList.contains('home-view'))mountHomeEntrance($('#main')||document,false);
+      bootSplitTimer=setTimeout(()=>{
+        if(root.dataset.boot==='splitting')root.dataset.boot='entered';
+        delete root.dataset.bootMode;
+      },quick?420:720);
+    };
+    bootDismissHandler=finishBoot;
+    curtain.addEventListener('click',onCurtainClick);
+    $('#boot-skip',curtain)?.addEventListener('click',finishBoot,{once:true});
+
+    const minHold=pendingInitial===0?(reduced?40:(quick?200:520)):(reduced?60:220);
+    const preloadPromise=preloadImagesWithProgress(urls,{
+      root:document,
+      concurrency:6,
+      perImageTimeout:15000,
+      totalTimeout:32000,
+      signal:bootSig,
+      onProgress:({loaded,total:t})=>{
+        if(finished||bootSig?.aborted)return;
+        const p=t>0?(loaded/t):1;
+        setBootProgress(p,loaded,t);
+      }
+    });
+    const fontsReady=Promise.race([
+      document.fonts?.ready?.catch?.(()=>{})||Promise.resolve(),
+      new Promise(r=>setTimeout(r,900))
+    ]);
+    const minHoldPromise=new Promise(r=>setTimeout(r,minHold));
+    Promise.all([preloadPromise,fontsReady,minHoldPromise]).then(finishBoot);
+    bootTimer=setTimeout(finishBoot,33500);
+  };
+
+  if(isWorld&&!window.LensWorlds&&!forceReplay){
+    if(quick)root.dataset.bootMode='quick';
+    root.dataset.boot='loading';
+    createCurtain();
+    Promise.race([ensureWorldsLoaded(),new Promise(r=>setTimeout(r,3000))]).then(()=>{
+      const urls=collectPageImageUrls(document,{isHome:false,isWorld:true,extraUrls:window.LensWorlds?.getCatalogUrls?.()||[],flipEager:true});
+      startCurtainWithUrls(urls);
+    });
+    return;
+  }
+  const urls=collectPageImageUrls(document,{isHome,isWorld,extraUrls:isWorld?(window.LensWorlds?.getCatalogUrls?.()||[]):[],flipEager:true});
+  startCurtainWithUrls(urls);
+}
+
 function shuffleCopy(arr){
   const a=arr.slice();
   for(let i=a.length-1;i>0;i--){
@@ -847,13 +1071,10 @@ function mountHeroCarousel(root=document){
   }
 
   const preload=(src)=>{
+    const k=normalizeImgKey(src);
+    if(k&&decodedImageCache.has(k))return Promise.resolve();
     if(typeof Image!=='function')return Promise.resolve();
-    return new Promise(res=>{
-      const im=new Image();
-      let done=false;const fin=()=>{if(!done){done=true;res()}};
-      im.onload=fin;im.onerror=fin;im.src=src;
-      setTimeout(fin,900);
-    });
+    return preloadImagesWithProgress([src],{concurrency:1,perImageTimeout:1400,totalTimeout:1600});
   };
   const restartBar=()=>{
     if(!barEl)return;
@@ -967,14 +1188,23 @@ function mountHomeEntrance(root=document,fromBoot=false){
     beam.setAttribute('aria-hidden','true');
     hero.appendChild(beam);
   }
-  if(reduced){hero.classList.remove('hero-entering');return}
+  if(reduced){
+    hero.classList.remove('hero-entering');
+    hero.classList.add('hero-entered');
+    return;
+  }
   clearTimeout(homeHeroAnimTimer);
   cancelAnimationFrame(homeCountRaf);
   if(!fromBoot){
-    hero.classList.remove('hero-entering');
+    hero.classList.remove('hero-entering','hero-entered');
     void hero.offsetWidth;
     hero.classList.add('hero-entering');
-    homeHeroAnimTimer=setTimeout(()=>hero.classList.remove('hero-entering'),1850);
+    homeHeroAnimTimer=setTimeout(()=>{
+      hero.classList.add('hero-entered');
+      hero.classList.remove('hero-entering');
+    },1850);
+  }else{
+    hero.classList.add('hero-entered');
   }
   const nums=$$('.hero-stats strong',hero).map(el=>{
     const raw=(el.dataset.target||el.textContent||'').trim();
@@ -1000,7 +1230,7 @@ runSiteBoot(false);
 
 function ensureRouteSyncHud(label){
   const wrap=$('.page-transition');
-  if(!wrap)return;
+  if(!wrap)return null;
   let hud=$('#route-sync-hud');
   if(!hud){
     hud=document.createElement('div');
@@ -1009,30 +1239,43 @@ function ensureRouteSyncHud(label){
     hud.setAttribute('aria-hidden','true');
     hud.innerHTML=`
       <svg class="route-sync-reticle" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/></svg>
-      <div class="route-sync-copy"><small>SIGNAL TUNING // ROUTE SYNC</small><strong id="route-sync-target"></strong></div>
+      <div class="route-sync-copy">
+        <small>SIGNAL TUNING // ROUTE SYNC</small>
+        <strong id="route-sync-target"></strong>
+        <div class="route-sync-rail"><i id="route-sync-bar"></i></div>
+        <span class="route-sync-meta" id="route-sync-meta">正在读取档案页…</span>
+      </div>
     `;
     document.body.appendChild(hud);
   }
   const target=$('#route-sync-target',hud);
   if(target)target.textContent=label||'/';
+  setRouteHudProgress(0,0,'正在读取档案页…');
+  return hud;
+}
+function setRouteHudProgress(done=0,total=0,note=''){
+  const hud=$('#route-sync-hud');
+  if(!hud)return;
+  const bar=$('#route-sync-bar',hud),meta=$('#route-sync-meta',hud);
+  const ratio=total>0?Math.max(0.06,Math.min(1,done/total)):0.16;
+  hud.style.setProperty('--route-img-p',ratio.toFixed(3));
+  if(bar)bar.style.transform=`scaleX(${ratio.toFixed(3)})`;
+  if(meta){
+    if(note)meta.textContent=note;
+    else if(total>0){
+      const pct=Math.round(ratio*100);
+      const padW=Math.max(2,String(total).length);
+      meta.textContent=`图像预加载 ${String(done).padStart(padW,'0')} / ${String(total).padStart(padW,'0')} · ${pct}% · 点击跳过`;
+    }else{
+      meta.textContent='正在读取档案页…';
+    }
+  }
 }
 
-let worldsLoadPromise=null;
 function mountWorldExperience(main){
   if(!document.body?.classList.contains('world-view'))return;
   if(window.LensWorlds){window.LensWorlds.mount(main);return}
-  if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202m').then(r=>{
-      if(!r.ok)throw new Error('worlds '+r.status);
-      return r.text();
-    }).then(code=>{
-      const s=document.createElement('script');
-      s.textContent=code;
-      document.head.appendChild(s);
-      if(!window.LensWorlds)try{(0,eval)(code)}catch(e){}
-    }).catch(()=>{worldsLoadPromise=null});
-  }
-  worldsLoadPromise.then(()=>{
+  ensureWorldsLoaded().then(()=>{
     if(document.body?.classList.contains('world-view'))window.LensWorlds?.mount($('#main')||main);
   }).catch(()=>{});
 }
@@ -3297,14 +3540,14 @@ async function navigate(url, push=true){
   cleanupComments();stopArtifactLoop?.();stopArtifactLoop=null;stopHeroCarousel();
   window.LensWorlds?.unmount?.();
   closeLightbox(true);syncBodyLock();
-  clearTimeout(routeTimer);document.body.classList.remove('arriving','route-fetching');
+  clearTimeout(routeTimer);document.body.classList.remove('arriving','route-fetching','route-preloading');
   const dest=new URL(url,location.href);
   if(dest.origin!==location.origin||dest.pathname==='/Zzz/compass'||dest.pathname.startsWith('/Zzz/compass/')){
-    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching');
+    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching','route-preloading');
     location.href=dest.href;return;
   }
   if(dest.pathname===currentPath&&dest.search===location.search){
-    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching');
+    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching','route-preloading');
     closePalette(true);setMenu(false);setLanguageMenu(false);
     if(dest.hash){
       scrollToHash(dest.hash);
@@ -3322,12 +3565,13 @@ async function navigate(url, push=true){
   const seq=++navSeq;
   navigating=true;
   activePostSlug=null;postScrolled=false;
-  ensureRouteSyncHud(dest.pathname.replace(/^\/Zzz/,'')||'/');
+  const hud=ensureRouteSyncHud(dest.pathname.replace(/^\/Zzz/,'')||'/');
   setRouteProgress('start',.24);
   const oldMain=$('#main');
   const useVT=!reduced&&typeof document.startViewTransition==='function';
   if(!useVT)document.body.classList.add('leaving');
   savePlayerState();
+  let skipHudHandler=null;
   try{
     const cacheKey=dest.pathname+dest.search;
     const cached=prefetchCache.get(cacheKey);
@@ -3344,9 +3588,50 @@ async function navigate(url, push=true){
     const parsed=new DOMParser().parseFromString(text,'text/html');
     const incoming=parsed.querySelector('#main');
     if(!incoming)throw new Error('missing main');
-    if(!useVT&&!reduced)await new Promise(r=>setTimeout(r,250));
+    const nextIsHome=!!parsed.body?.classList?.contains('home-view');
+    const nextIsWorld=!!parsed.body?.classList?.contains('world-view');
+    if(nextIsWorld&&!window.LensWorlds){
+      document.body.classList.add('route-fetching');
+      setRouteHudProgress(0,0,'正在载入异世界档案图录…');
+      await Promise.race([ensureWorldsLoaded(),new Promise(r=>setTimeout(r,3000))]);
+      if(seq!==navSeq||controller?.signal?.aborted)return;
+    }
+    const worldUrls=nextIsWorld?(window.LensWorlds?.getCatalogUrls?.()||[]):[];
+    const targetUrls=collectPageImageUrls(incoming,{isHome:nextIsHome,isWorld:nextIsWorld,extraUrls:worldUrls,flipEager:true});
+    const pendingUrls=targetUrls.filter(u=>!decodedImageCache.has(u));
+    if(pendingUrls.length&&typeof Image==='function'){
+      document.body.classList.add('route-fetching','route-preloading');
+      setRouteHudProgress(0,pendingUrls.length);
+      let resolveSkip=null;
+      const skipPromise=new Promise(r=>{resolveSkip=r});
+      if(hud){
+        skipHudHandler=()=>{resolveSkip?.()};
+        hud.addEventListener('click',skipHudHandler,{once:true});
+      }
+      await Promise.race([
+        preloadImagesWithProgress(pendingUrls,{
+          root:incoming,
+          concurrency:6,
+          perImageTimeout:12000,
+          totalTimeout:25000,
+          signal:controller?.signal,
+          onProgress:({loaded,total})=>{
+            if(seq!==navSeq||controller?.signal?.aborted)return;
+            setRouteHudProgress(loaded,total);
+            if(total>0)setRouteProgress('start',0.24+0.68*(loaded/total));
+          }
+        }),
+        skipPromise
+      ]);
+      if(hud&&skipHudHandler)hud.removeEventListener('click',skipHudHandler);
+      skipHudHandler=null;
+      document.body.classList.remove('route-preloading');
+      if(seq!==navSeq||controller?.signal?.aborted)return;
+    }else if(!useVT&&!reduced){
+      await new Promise(r=>setTimeout(r,220));
+    }
     if(seq!==navSeq||controller?.signal?.aborted)return;
-    document.body.classList.remove('route-fetching');
+    document.body.classList.remove('route-fetching','route-preloading');
     const applySwap=()=>{
       oldMain.innerHTML=incoming.innerHTML;
       document.title=parsed.title;
@@ -3388,7 +3673,8 @@ async function navigate(url, push=true){
     console.warn('Soft navigation fallback:',err);
     location.href=dest.href;
   }finally{
-    if(seq===navSeq){navigating=false;navController=null;document.body.classList.remove('leaving','route-fetching')}
+    if(hud&&skipHudHandler)hud.removeEventListener('click',skipHudHandler);
+    if(seq===navSeq){navigating=false;navController=null;document.body.classList.remove('leaving','route-fetching','route-preloading')}
   }
 }
 document.addEventListener('click',e=>{
@@ -3398,7 +3684,7 @@ document.addEventListener('click',e=>{
   e.preventDefault();navigate(href);
 });
 addEventListener('popstate',()=>navigate(location.href,false));
-addEventListener('pageshow',()=>{navController?.abort();navController=null;navSeq++;clearTimeout(randomPostTimer);randomPostTimer=null;document.body.classList.remove('leaving','route-fetching');navigating=false});
+addEventListener('pageshow',()=>{navController?.abort();navController=null;navSeq++;clearTimeout(randomPostTimer);randomPostTimer=null;document.body.classList.remove('leaving','route-fetching','route-preloading');navigating=false});
 
 /* ---------- subtle 3D tilt / lens parallax ---------- */
 if(!reduced&&matchMedia('(pointer:fine)').matches){
@@ -4857,7 +5143,7 @@ if(!reduced){
     if(Math.abs(tx-gx)>.3||Math.abs(ty-gy)>.3)glowRaf=requestAnimationFrame(moveGlow);
     else glowRaf=0;
   }
-  if(glow){
+  if(glow&&matchMedia('(pointer:fine)').matches){
     addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;tx=e.clientX;ty=e.clientY;glow.style.opacity=1;if(!glowRaf&&!document.hidden)glowRaf=requestAnimationFrame(moveGlow)},{passive:true});
   }
   const cv=$('#dream-dust');
