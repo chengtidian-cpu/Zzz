@@ -46,6 +46,171 @@ const store = {
   set(k,v){try{localStorage.setItem('lenszzz:'+k,JSON.stringify(v))}catch(e){}}
 };
 
+/* ---------- Tactile Web Audio SFX engine (35mm shutter, paper rustle, star shimmer, terminal & constellation tones) ---------- */
+const SFX = (() => {
+  let enabled = store.get('sfx', true) !== false;
+  let ctx = null, master = null, noiseBuf = null;
+  const lastAt = Object.create(null);
+
+  function buildNoise(c){
+    const len = Math.floor(c.sampleRate * 0.35);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const ch = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for(let i = 0; i < len; i++){
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      ch[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.14) * 0.6));
+    }
+    return buf;
+  }
+
+  function ensureCtx(allowCreate = false){
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx) return null;
+    if(!ctx && allowCreate){
+      try{
+        ctx = new Ctx();
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 4;
+        const lpf = ctx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.value = 4600;
+        master = ctx.createGain();
+        master.gain.value = enabled ? 0.55 : 0;
+        master.connect(lpf);
+        lpf.connect(comp);
+        comp.connect(ctx.destination);
+        noiseBuf = buildNoise(ctx);
+      }catch(e){ctx = null; master = null;}
+    }
+    if(ctx && ctx.state === 'suspended' && allowCreate){
+      try{ctx.resume().catch(()=>{});}catch(e){}
+    }
+    return ctx;
+  }
+
+  function tone(freq0, freq1, dur, type = 'sine', vol = 0.05, delay = 0){
+    if(!ctx || !master || ctx.state !== 'running') return;
+    const t0 = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(30, freq0), t0);
+    if(freq1 && freq1 !== freq0){
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq1), t0 + dur);
+    }
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.012, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  function noise(f0, f1, dur, q = 1.8, vol = 0.04, delay = 0){
+    if(!ctx || !master || !noiseBuf || ctx.state !== 'running') return;
+    const t0 = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.Q.value = q;
+    filt.frequency.setValueAtTime(Math.max(80, f0), t0);
+    if(f1 && f1 !== f0) filt.frequency.exponentialRampToValueAtTime(Math.max(80, f1), t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.014, dur * 0.28));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(filt);
+    filt.connect(g);
+    g.connect(master);
+    src.start(t0);
+    src.stop(t0 + dur + 0.02);
+  }
+
+  function play(kind){
+    if(!enabled) return;
+    const now = Date.now();
+    if(lastAt[kind] && now - lastAt[kind] < 42) return;
+    lastAt[kind] = now;
+    const c = ensureCtx(true);
+    if(!c || c.state !== 'running') return;
+    try{
+      switch(kind){
+        case 'shutter':
+          noise(2100, 950, 0.032, 2.4, 0.058, 0);
+          tone(135, 58, 0.038, 'triangle', 0.055, 0);
+          noise(1400, 720, 0.022, 2.0, 0.032, 0.024);
+          break;
+        case 'tick':
+          tone(640, 290, 0.024, 'triangle', 0.036, 0);
+          break;
+        case 'page':
+          noise(980, 390, 0.115, 1.3, 0.038, 0);
+          tone(280, 420, 0.09, 'sine', 0.02, 0.01);
+          break;
+        case 'star':
+          tone(987.77, 1046.5, 0.16, 'sine', 0.044, 0);
+          tone(1567.98, 1567.98, 0.22, 'sine', 0.032, 0.055);
+          break;
+        case 'unstar':
+          tone(783.99, 523.25, 0.12, 'sine', 0.03, 0);
+          break;
+        case 'chime':
+          tone(523.25, 523.25, 0.26, 'sine', 0.034, 0);
+          tone(659.25, 659.25, 0.28, 'sine', 0.028, 0.045);
+          tone(783.99, 783.99, 0.34, 'sine', 0.024, 0.095);
+          break;
+        case 'constellation':
+          tone(880, 1174.66, 0.15, 'sine', 0.032, 0);
+          break;
+        case 'key':
+          tone(760, 1040, 0.03, 'square', 0.016, 0);
+          break;
+        case 'glitch':
+          noise(2400, 620, 0.09, 3.2, 0.042, 0);
+          tone(190, 92, 0.085, 'sawtooth', 0.022, 0.008);
+          break;
+        default:
+          tone(520, 360, 0.025, 'sine', 0.03, 0);
+      }
+    }catch(e){}
+  }
+
+  function unlock(){
+    const c = ensureCtx(true);
+    if(c && master && c.state === 'running'){
+      master.gain.setTargetAtTime(enabled ? 0.55 : 0, c.currentTime, 0.02);
+    }
+    return c;
+  }
+
+  function setEnabled(next){
+    enabled = !!next;
+    store.set('sfx', enabled);
+    if(ctx && master){
+      try{master.gain.setTargetAtTime(enabled ? 0.55 : 0, ctx.currentTime, 0.02);}catch(e){}
+    }
+    if(enabled) play('tick');
+    return enabled;
+  }
+
+  return {
+    play,
+    unlock,
+    isEnabled: () => enabled,
+    setEnabled,
+    toggle: () => setEnabled(!enabled)
+  };
+})();
+window.LensSFX = SFX;
+
 /* ---------- Cold-boot Dream Aperture Entrance + Homepage Hero Choreography + Route Sync HUD ---------- */
 let bootTimer=0,bootSplitTimer=0,bootDismissHandler=null,bootCanvasStop=null;
 function dismissBootCurtain(){
@@ -170,6 +335,7 @@ function runSiteBoot(forceReplay=false){
     setBootProgress(1);
     root.dataset.boot='splitting';
     bootCanvasStop?.();bootCanvasStop=null;
+    SFX.play('chime');
     if(document.body?.classList.contains('home-view'))mountHomeEntrance($('#main')||document,false);
     bootSplitTimer=setTimeout(()=>{
       if(root.dataset.boot==='splitting')root.dataset.boot='entered';
@@ -348,21 +514,23 @@ function mountHeroCarousel(root=document){
     resetTimer();
   };
 
-  $('#hero-slide-prev',dock)?.addEventListener('click',()=>{showSlide(idx-1);resetTimer()});
-  $('#hero-slide-next',dock)?.addEventListener('click',()=>{showSlide(idx+1);resetTimer()});
-  playBtn?.addEventListener('click',()=>setPaused(!paused));
+  $('#hero-slide-prev',dock)?.addEventListener('click',()=>{SFX.play('shutter');showSlide(idx-1);resetTimer()});
+  $('#hero-slide-next',dock)?.addEventListener('click',()=>{SFX.play('shutter');showSlide(idx+1);resetTimer()});
+  playBtn?.addEventListener('click',()=>{SFX.play('tick');setPaused(!paused)});
   $('#hero-slide-shuffle',dock)?.addEventListener('click',()=>{
+    SFX.play('shutter');
     const pick=slides.length>1?(idx+1+Math.floor(Math.random()*(slides.length-1)))%slides.length:0;
     showSlide(pick);resetTimer();
     toast('换了一扇窗外的风景 ( ˘͈ ᵕ ˘͈ )');
   });
   dotsEl?.addEventListener('click',e=>{
     const dot=e.target.closest('.hero-dock-dot');if(!dot)return;
+    SFX.play('shutter');
     showSlide(parseInt(dot.dataset.slide,10)||0);resetTimer();
   });
   dock.addEventListener('keydown',e=>{
-    if(e.key==='ArrowLeft'){e.preventDefault();showSlide(idx-1);resetTimer()}
-    else if(e.key==='ArrowRight'){e.preventDefault();showSlide(idx+1);resetTimer()}
+    if(e.key==='ArrowLeft'){e.preventDefault();SFX.play('shutter');showSlide(idx-1);resetTimer()}
+    else if(e.key==='ArrowRight'){e.preventDefault();SFX.play('shutter');showSlide(idx+1);resetTimer()}
   });
 
   const onVis=()=>{
@@ -443,7 +611,7 @@ function mountWorldExperience(main){
   if(!document.body?.classList.contains('world-view'))return;
   if(window.LensWorlds){window.LensWorlds.mount(main);return}
   if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202j').then(r=>{
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261202k').then(r=>{
       if(!r.ok)throw new Error('worlds '+r.status);
       return r.text();
     }).then(code=>{
@@ -948,6 +1116,8 @@ function mountHomeStream(main=document){
 
   const HOME_DRAWER_LIMIT=9;
   const savedView=store.get('streamView','grid');
+  let savedFilmSlug='';
+  try{savedFilmSlug=sessionStorage.getItem('lenszzz:filmSlug')||'';}catch(e){}
   const state={
     view:savedView==='filmstrip'?'filmstrip':'grid',
     label:'all',
@@ -955,6 +1125,38 @@ function mountHomeStream(main=document){
     safe:false,
     expanded:false,
     filmIdx:0
+  };
+  let lastReelKey=null,suppressClickUntil=0,didRestoreSavedFilm=false;
+
+  const persistFilmSlug=(slug)=>{
+    try{
+      if(slug)sessionStorage.setItem('lenszzz:filmSlug',slug);
+      else sessionStorage.removeItem('lenszzz:filmSlug');
+    }catch(e){}
+  };
+
+  const centerReelHorizontally=(reel,btn,mode)=>{
+    if(!reel||!btn||mode==='none')return;
+    const cw=reel.clientWidth,sw=reel.scrollWidth;
+    if(!cw||sw<=cw+2)return;
+    const maxScroll=Math.max(0,sw-cw);
+    const left=btn.offsetLeft,bw=btn.offsetWidth,right=left+bw;
+    const cur=reel.scrollLeft;
+    let target=cur;
+    if(mode==='clip'){
+      const pad=16;
+      if(left<cur+pad)target=Math.max(0,left-pad);
+      else if(right>cur+cw-pad)target=Math.min(maxScroll,right-cw+pad);
+      else return;
+    }else{
+      target=Math.max(0,Math.min(maxScroll,left-(cw-bw)/2));
+    }
+    if(Math.abs(target-cur)<1.5)return;
+    const useSmooth=(mode==='center-smooth'||mode==='clip')&&!reduced;
+    if(useSmooth&&typeof reel.scrollTo==='function'){
+      try{reel.scrollTo({left:target,behavior:'smooth'});return;}catch(e){}
+    }
+    reel.scrollLeft=target;
   };
 
   const cardMatches=(card)=>{
@@ -969,99 +1171,151 @@ function mountHomeStream(main=document){
     return true;
   };
 
-  const renderFilmStage=(matchingPosts)=>{
+  const buildFilmStageHtml=(post,sig,idx,total)=>{
+    const numStr=String(sig.num).padStart(2,'0');
+    const clBadges=sig.clusters.map(c=>`<span class="filmstrip-cluster">${escapeHtml(c.name)}</span>`).join('');
+    const lblBadges=(post.labels||[]).map(l=>`<span>${escapeHtml(l)}</span>`).join('');
+    return`<article class="filmstrip-stage">
+      <div class="filmstrip-media">
+        <a class="filmstrip-media-link" href="${escapeHtml(post.url)}" data-link aria-label="显影全文：${escapeHtml(post.title)}">
+          <span class="filmstrip-neg-code">NEG // № ${numStr} · ${idx+1}/${total}</span>
+          ${coverPlateHtml(post)}
+        </a>
+      </div>
+      <div class="filmstrip-copy">
+        <div class="filmstrip-meta">
+          <span>${escapeHtml((post.date||'').replace(/-/g,'.'))}</span>
+          <span>${(post.chars||0).toLocaleString()} 字</span>
+          <span>${post.readingTime||1} MIN</span>
+          ${sig.read?'<span class="arch-read">曾翻阅</span>':''}
+          ${sig.warning?`<span class="filmstrip-warn">${escapeHtml(sig.warning)}</span>`:''}
+        </div>
+        <h3><a href="${escapeHtml(post.url)}" data-link>${escapeHtml(post.title)}</a></h3>
+        <p>${escapeHtml(post.excerpt||'')}</p>
+        <div class="filmstrip-tags">${clBadges}${lblBadges}</div>
+        <div class="filmstrip-actions">
+          <div class="filmstrip-nav">
+            <button type="button" data-film-step="-1" aria-label="上一张底片">‹ 上一格</button>
+            <button type="button" data-film-step="1" aria-label="下一张底片">下一格 ›</button>
+            <button type="button" data-film-star="${escapeHtml(post.slug)}" class="${sig.starred?'is-starred':''}" aria-pressed="${sig.starred}">${sig.starred?'★ 已加星':'☆ 留一颗星'}</button>
+          </div>
+          <a href="${escapeHtml(post.url)}" data-link class="btn-primary">显影全文 <span>↗</span></a>
+        </div>
+      </div>
+    </article>`;
+  };
+
+  const bindReelControls=(reel)=>{
+    if(!reel||reel.dataset.dragBound==='1')return;
+    reel.dataset.dragBound='1';
+    let down=false,dragMoved=false,sx=0,sl=0,pid=null,captured=false;
+    reel.addEventListener('click',e=>{
+      if(Date.now()<suppressClickUntil){
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },true);
+    reel.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      down=true;dragMoved=false;captured=false;sx=e.clientX;sl=reel.scrollLeft;pid=e.pointerId;
+    });
+    reel.addEventListener('pointermove',e=>{
+      if(!down)return;
+      const dx=e.clientX-sx;
+      if(!dragMoved&&Math.abs(dx)>5){
+        dragMoved=true;
+        reel.classList.add('is-dragging');
+        if(pid!=null&&typeof reel.setPointerCapture==='function'){
+          try{reel.setPointerCapture(pid);captured=true;}catch(err){}
+        }
+      }
+      if(dragMoved){
+        reel.scrollLeft=sl-dx;
+      }
+    });
+    const stopDrag=()=>{
+      if(down&&dragMoved){
+        suppressClickUntil=Date.now()+140;
+      }
+      if(captured&&pid!=null&&typeof reel.releasePointerCapture==='function'){
+        try{reel.releasePointerCapture(pid);}catch(err){}
+      }
+      down=false;dragMoved=false;captured=false;pid=null;
+      reel.classList.remove('is-dragging');
+    };
+    reel.addEventListener('pointerup',stopDrag);
+    reel.addEventListener('pointercancel',stopDrag);
+    reel.addEventListener('wheel',e=>{
+      if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&reel.scrollWidth>reel.clientWidth+4){
+        const next=Math.max(0,Math.min(reel.scrollWidth-reel.clientWidth,reel.scrollLeft+e.deltaY));
+        e.preventDefault();
+        reel.scrollLeft=next;
+      }
+    },{passive:false});
+  };
+
+  const renderFilmStage=(matchingPosts,syncMode='center-instant')=>{
     if(!matchingPosts.length){
+      lastReelKey=null;
       filmShell.innerHTML='<div class="film-empty">暂无符合当前筛选条件的底片 (｡•́︿•̀｡) · 请调整标签或篇幅</div>';
       return;
+    }
+    if(!didRestoreSavedFilm&&savedFilmSlug){
+      const restored=matchingPosts.findIndex(p=>p.slug===savedFilmSlug);
+      if(restored>=0)state.filmIdx=restored;
+      didRestoreSavedFilm=true;
     }
     if(state.filmIdx>=matchingPosts.length)state.filmIdx=0;
     if(state.filmIdx<0)state.filmIdx=matchingPosts.length-1;
     const post=matchingPosts[state.filmIdx];
     const sig=getPostSignals(post.slug);
-    const numStr=String(sig.num).padStart(2,'0');
-    const clBadges=sig.clusters.map(c=>`<span class="filmstrip-cluster">${escapeHtml(c.name)}</span>`).join('');
-    const lblBadges=(post.labels||[]).map(l=>`<span>${escapeHtml(l)}</span>`).join('');
+    persistFilmSlug(post.slug);
 
-    const framesHtml=matchingPosts.map((p,i)=>{
-      const pSig=getPostSignals(p.slug);
-      const pNum=String(pSig.num).padStart(2,'0');
-      const lenPct=Math.max(10,Math.min(100,Math.round(((p.readingTime||2)/54)*100)));
-      return`<button type="button" class="film-frame${i===state.filmIdx?' is-active':''}" data-film-i="${i}" aria-pressed="${i===state.filmIdx}">
-        <div class="film-frame-thumb">${coverPlateHtml(p)}</div>
-        <div class="film-frame-head"><span>№ ${pNum}</span><span>${escapeHtml((p.date||'').slice(2).replace(/-/g,'.'))}</span></div>
-        <strong>${escapeHtml(p.title)}</strong>
-        <div class="film-frame-len" title="${p.readingTime} 分钟"><i style="width:${lenPct}%"></i></div>
-      </button>`;
-    }).join('');
+    const reelKey=matchingPosts.map(p=>p.slug).join('|');
+    let stageSlot=$('.filmstrip-stage-slot',filmShell);
+    let reel=$('.filmstrip-reel',filmShell);
 
-    const firstDate=(matchingPosts[0]?.date||'').slice(0,7).replace('-','.');
-    const midDate=(matchingPosts[Math.floor(matchingPosts.length/2)]?.date||'').slice(0,7).replace('-','.');
-    const lastDate=(matchingPosts[matchingPosts.length-1]?.date||'').slice(0,7).replace('-','.');
+    if(reelKey!==lastReelKey||!stageSlot||!reel){
+      lastReelKey=reelKey;
+      const framesHtml=matchingPosts.map((p,i)=>{
+        const pSig=getPostSignals(p.slug);
+        const pNum=String(pSig.num).padStart(2,'0');
+        const lenPct=Math.max(10,Math.min(100,Math.round(((p.readingTime||2)/54)*100)));
+        return`<button type="button" class="film-frame${i===state.filmIdx?' is-active':''}" data-film-i="${i}" aria-pressed="${i===state.filmIdx}">
+          <div class="film-frame-thumb">${coverPlateHtml(p)}</div>
+          <div class="film-frame-head"><span>№ ${pNum}</span><span>${escapeHtml((p.date||'').slice(2).replace(/-/g,'.'))}</span></div>
+          <strong>${escapeHtml(p.title)}</strong>
+          <div class="film-frame-len" title="${p.readingTime} 分钟"><i style="width:${lenPct}%"></i></div>
+        </button>`;
+      }).join('');
 
-    filmShell.innerHTML=`
-      <article class="filmstrip-stage">
-        <div class="filmstrip-media">
-          <span class="filmstrip-neg-code">NEG // № ${numStr} · ${state.filmIdx+1}/${matchingPosts.length}</span>
-          ${coverPlateHtml(post)}
-        </div>
-        <div class="filmstrip-copy">
-          <div class="filmstrip-meta">
-            <span>${escapeHtml((post.date||'').replace(/-/g,'.'))}</span>
-            <span>${(post.chars||0).toLocaleString()} 字</span>
-            <span>${post.readingTime||1} MIN</span>
-            ${sig.read?'<span class="arch-read">曾翻阅</span>':''}
-            ${sig.warning?`<span class="filmstrip-warn">${escapeHtml(sig.warning)}</span>`:''}
-          </div>
-          <h3>${escapeHtml(post.title)}</h3>
-          <p>${escapeHtml(post.excerpt||'')}</p>
-          <div class="filmstrip-tags">${clBadges}${lblBadges}</div>
-          <div class="filmstrip-actions">
-            <div class="filmstrip-nav">
-              <button type="button" data-film-step="-1" aria-label="上一张底片">‹ 上一格</button>
-              <button type="button" data-film-step="1" aria-label="下一张底片">下一格 ›</button>
-              <button type="button" data-film-star="${escapeHtml(post.slug)}" class="${sig.starred?'is-starred':''}" aria-pressed="${sig.starred}">${sig.starred?'★ 已加星':'☆ 留一颗星'}</button>
-            </div>
-            <a href="${escapeHtml(post.url)}" data-link class="btn-primary">显影全文 <span>↗</span></a>
-          </div>
-        </div>
-      </article>
-      <div class="filmstrip-reel-wrap">
-        <div class="filmstrip-reel">${framesHtml}</div>
-        <div class="filmstrip-ruler"><span>◀ 较近 ${escapeHtml(firstDate)}</span><span>中段 ${escapeHtml(midDate)}</span><span>较早 ${escapeHtml(lastDate)} ▶</span></div>
-      </div>`;
+      const firstDate=(matchingPosts[0]?.date||'').slice(0,7).replace('-','.');
+      const midDate=(matchingPosts[Math.floor(matchingPosts.length/2)]?.date||'').slice(0,7).replace('-','.');
+      const lastDate=(matchingPosts[matchingPosts.length-1]?.date||'').slice(0,7).replace('-','.');
 
-    const reel=$('.filmstrip-reel',filmShell);
-    const activeBtn=$('.film-frame.is-active',filmShell);
-    if(activeBtn&&typeof activeBtn.scrollIntoView==='function'){
-      try{activeBtn.scrollIntoView({behavior:reduced?'auto':'smooth',inline:'center',block:'nearest'});}catch(e){}
-    }
-    if(reel&&reel.dataset.dragBound!=='1'){
-      reel.dataset.dragBound='1';
-      let down=false,sx=0,sl=0;
-      reel.addEventListener('pointerdown',e=>{
-        if(e.button!==0)return;
-        down=true;sx=e.clientX;sl=reel.scrollLeft;
-        reel.classList.add('is-dragging');
+      filmShell.innerHTML=`
+        <div class="filmstrip-stage-slot">${buildFilmStageHtml(post,sig,state.filmIdx,matchingPosts.length)}</div>
+        <div class="filmstrip-reel-wrap">
+          <div class="filmstrip-reel">${framesHtml}</div>
+          <div class="filmstrip-ruler"><span>◀ 较近 ${escapeHtml(firstDate)}</span><span>中段 ${escapeHtml(midDate)}</span><span>较早 ${escapeHtml(lastDate)} ▶</span></div>
+        </div>`;
+
+      reel=$('.filmstrip-reel',filmShell);
+      bindReelControls(reel);
+    }else{
+      stageSlot.innerHTML=buildFilmStageHtml(post,sig,state.filmIdx,matchingPosts.length);
+      $$('.film-frame',reel).forEach((btn,i)=>{
+        const on=i===state.filmIdx;
+        btn.classList.toggle('is-active',on);
+        btn.setAttribute('aria-pressed',String(on));
       });
-      reel.addEventListener('pointermove',e=>{
-        if(!down)return;
-        if(Math.abs(e.clientX-sx)>4)reel.scrollLeft=sl-(e.clientX-sx);
-      });
-      const stopDrag=()=>{down=false;reel.classList.remove('is-dragging');};
-      reel.addEventListener('pointerup',stopDrag);
-      reel.addEventListener('pointercancel',stopDrag);
-      reel.addEventListener('wheel',e=>{
-        if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&reel.scrollWidth>reel.clientWidth+4){
-          const next=reel.scrollLeft+e.deltaY;
-          if(next>=0&&next<=reel.scrollWidth-reel.clientWidth){
-            e.preventDefault();reel.scrollLeft=next;
-          }
-        }
-      },{passive:false});
     }
+
+    const activeBtn=$('.film-frame.is-active',reel);
+    centerReelHorizontally(reel,activeBtn,syncMode);
   };
 
-  const apply=(animate=true)=>{
+  const apply=(animate=true,filmSync='center-instant')=>{
     syncStarBadges(main);
     $$('.view-pill',viewSwitch).forEach(b=>{
       const on=b.dataset.streamView===state.view;
@@ -1139,7 +1393,7 @@ function mountHomeStream(main=document){
 
     if(isFilm){
       const matchingPosts=matchingCards.map(c=>postBySlug.get(c.dataset.slug)).filter(Boolean);
-      renderFilmStage(matchingPosts);
+      renderFilmStage(matchingPosts,filmSync);
     }else{
       revealVisible();
       if(animate){
@@ -1154,76 +1408,89 @@ function mountHomeStream(main=document){
     const btn=e.target.closest('[data-stream-view]');if(!btn)return;
     const next=btn.dataset.streamView;
     if(next===state.view)return;
+    SFX.play('tick');
     state.view=next;
     store.set('streamView',next);
-    apply(true);
+    apply(true,'center-instant');
   });
 
   $$('.filter-bar button',main).forEach(btn=>btn.addEventListener('click',()=>{
+    SFX.play('tick');
     state.label=btn.dataset.filter||'all';
-    state.filmIdx=0;
-    apply(true);
+    state.filmIdx=0;didRestoreSavedFilm=true;
+    apply(true,'center-instant');
   }));
 
   moodBar.addEventListener('click',e=>{
     const moodBtn=e.target.closest('[data-mood]');
     if(moodBtn){
+      SFX.play('tick');
       const next=moodBtn.dataset.mood||'all';
       state.mood=(next===state.mood&&next!=='all')?'all':next;
-      state.filmIdx=0;
-      apply(true);
+      state.filmIdx=0;didRestoreSavedFilm=true;
+      apply(true,'center-instant');
       return;
     }
     const safeBtn=e.target.closest('[data-safe-toggle]');
     if(safeBtn){
+      SFX.play('tick');
       state.safe=!state.safe;
-      state.filmIdx=0;
-      apply(true);
+      state.filmIdx=0;didRestoreSavedFilm=true;
+      apply(true,'center-instant');
     }
   });
 
   $('.filter-reset',statusRow)?.addEventListener('click',()=>{
-    state.label='all';state.mood='all';state.safe=false;state.filmIdx=0;
-    apply(true);
+    SFX.play('tick');
+    state.label='all';state.mood='all';state.safe=false;state.filmIdx=0;didRestoreSavedFilm=true;
+    apply(true,'center-instant');
   });
   $('[data-stream-reset]',streamEmpty)?.addEventListener('click',()=>{
-    state.label='all';state.mood='all';state.safe=false;state.filmIdx=0;
-    apply(true);
+    SFX.play('tick');
+    state.label='all';state.mood='all';state.safe=false;state.filmIdx=0;didRestoreSavedFilm=true;
+    apply(true,'center-instant');
   });
 
   $('.stream-drawer-btn',drawerBar)?.addEventListener('click',()=>{
+    SFX.play('tick');
     state.expanded=!state.expanded;
-    apply(true);
+    apply(true,'none');
   });
 
   filmShell.addEventListener('click',e=>{
     const frame=e.target.closest('[data-film-i]');
     if(frame){
+      if(Date.now()<suppressClickUntil)return;
+      SFX.play('shutter');
+      didRestoreSavedFilm=true;
       state.filmIdx=Number(frame.dataset.filmI)||0;
-      apply(false);
+      apply(false,'clip');
       return;
     }
     const step=e.target.closest('[data-film-step]');
     if(step){
+      SFX.play('shutter');
+      didRestoreSavedFilm=true;
       state.filmIdx+=Number(step.dataset.filmStep)||0;
-      apply(false);
+      apply(false,'center-smooth');
       return;
     }
     const starBtn=e.target.closest('[data-film-star]');
     if(starBtn){
       const on=togglePostStar(starBtn.dataset.filmStar);
+      SFX.play(on?'star':'unstar');
       toast(on?'已为这篇碎片点亮星标 ★':'已移出星标收藏 ☆');
-      apply(false);
+      apply(false,'none');
     }
   });
 
   filmShell.addEventListener('keydown',e=>{
     if(state.view!=='filmstrip')return;
-    if(e.key==='ArrowLeft'){e.preventDefault();state.filmIdx--;apply(false);}
-    else if(e.key==='ArrowRight'){e.preventDefault();state.filmIdx++;apply(false);}
+    if(e.key==='ArrowLeft'){e.preventDefault();SFX.play('shutter');didRestoreSavedFilm=true;state.filmIdx--;apply(false,'center-smooth');}
+    else if(e.key==='ArrowRight'){e.preventDefault();SFX.play('shutter');didRestoreSavedFilm=true;state.filmIdx++;apply(false,'center-smooth');}
   });
 
-  apply(false);
+  apply(false,'center-instant');
 }
 
 function mountArchiveExplorer(main=document){
@@ -1619,27 +1886,31 @@ function mountArchiveExplorer(main=document){
 
   consoleEl.addEventListener('click',e=>{
     const viewBtn=e.target.closest('[data-arch-view]');
-    if(viewBtn){state.view=viewBtn.dataset.archView;renderAll();return;}
+    if(viewBtn){SFX.play('tick');state.view=viewBtn.dataset.archView;renderAll();return;}
     const sortBtn=e.target.closest('[data-arch-sort]');
-    if(sortBtn){state.sort=sortBtn.dataset.archSort;renderAll();return;}
+    if(sortBtn){SFX.play('tick');state.sort=sortBtn.dataset.archSort;renderAll();return;}
     const lenBtn=e.target.closest('[data-arch-len]');
     if(lenBtn){
+      SFX.play('tick');
       const next=lenBtn.dataset.archLen;
       state.len=(next===state.len&&next!=='all')?'all':next;
       renderAll();return;
     }
     const flagBtn=e.target.closest('[data-arch-flag]');
     if(flagBtn){
+      SFX.play('tick');
       const k=flagBtn.dataset.archFlag;
       state[k]=!state[k];
       renderAll();return;
     }
     if(e.target.closest('#archive-reset')){
+      SFX.play('tick');
       state.len='all';state.starred=false;state.unread=false;state.safe=false;state.focusMonth='';
       renderAll();return;
     }
     const pulse=e.target.closest('.pulse-cell[data-month]');
     if(pulse&&!pulse.disabled){
+      SFX.play('tick');
       const ym=pulse.dataset.month;
       state.focusMonth=ym;
       if(state.view!=='spine')state.view='spine';
@@ -1669,11 +1940,13 @@ function mountArchiveExplorer(main=document){
 
   listHost.addEventListener('click',e=>{
     if(e.target.closest('[data-empty-reset]')){
+      SFX.play('tick');
       state.len='all';state.starred=false;state.unread=false;state.safe=false;state.focusMonth='';
       renderAll();return;
     }
     const peekBtn=e.target.closest('.arch-peek-btn');
     if(peekBtn){
+      SFX.play('tick');
       const row=peekBtn.closest('li.arch-row[data-slug]');
       if(!row)return;
       const existing=$('.arch-inline-drawer',row);
@@ -1698,6 +1971,7 @@ function mountArchiveExplorer(main=document){
     const starBtn=e.target.closest('[data-peek-star]');
     if(starBtn){
       const on=togglePostStar(starBtn.dataset.peekStar);
+      SFX.play(on?'star':'unstar');
       toast(on?'已为这篇作品留下一颗星 ★':'已移出星标收藏 ☆');
       renderAll();
     }
@@ -1706,12 +1980,14 @@ function mountArchiveExplorer(main=document){
   starSection.addEventListener('click',e=>{
     const node=e.target.closest('[data-star-slug]');
     if(node){
+      SFX.play('constellation');
       state.activeSlug=node.dataset.starSlug;
       renderConstellation();
       return;
     }
     const jump=e.target.closest('[data-jump-star]');
     if(jump){
+      SFX.play('constellation');
       state.activeSlug=jump.dataset.jumpStar;
       renderConstellation();
     }
@@ -1722,6 +1998,7 @@ function mountArchiveExplorer(main=document){
     const node=e.target.closest('[data-star-slug]');
     if(node){
       e.preventDefault();
+      SFX.play('constellation');
       state.activeSlug=node.dataset.starSlug;
       renderConstellation();
     }
@@ -1977,12 +2254,14 @@ function mountArtifactRoom(root=document){
       aiming=false;grid.classList.remove('is-aiming');syncText();
     });
     toggle.addEventListener('click',()=>{
+      SFX.play('tick');
       grid.classList.toggle('illusion-revealed');
       syncText();
     });
     card?.querySelectorAll('.illusion-mode-btn').forEach(btn=>btn.addEventListener('click',()=>{
       const next=btn.dataset.illusionMode;
       if(!MODES[next])return;
+      SFX.play('tick');
       mode=next;
       grid.dataset.mode=mode;
       grid.classList.remove('illusion-revealed');
@@ -2014,6 +2293,7 @@ function bindFooterKaomojis(root=document){
     el.title='点一点换一句夜话';
     let wi=Math.max(0,FOOTER_WHISPERS.indexOf(el.textContent.trim()));
     const cycle=()=>{
+      SFX.play('constellation');
       wi=(wi+1)%FOOTER_WHISPERS.length;
       el.textContent=FOOTER_WHISPERS[wi];
     };
@@ -2040,15 +2320,15 @@ function mount404Game(root=document){
     // A slowly shifting perspective corridor gives the rescue field a quiet depth cue.
     ctx.strokeStyle='rgba(117,189,196,.12)';for(let i=0;i<7;i++){const y=H/2+(i-3)*35;ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,y);ctx.stroke()}
     hazards.forEach(h=>{h.y=H/2+Math.sin(now*.001*h.speed+h.phase)*(H*.36);ctx.save();ctx.translate(h.x,h.y);ctx.rotate(Math.sin(now*.001+h.phase)*.2);ctx.fillStyle='rgba(219,105,92,.82)';ctx.fillRect(-8,-8,16,16);ctx.strokeStyle='#ffb29b';ctx.strokeRect(-8,-8,16,16);ctx.restore()});
-    shards.forEach(s=>{if(s.got)return;const pulse=1+Math.sin(now*.006+s.phase)*.25;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(now*.0008+s.phase);ctx.shadowBlur=18;ctx.shadowColor='#ddbd83';ctx.fillStyle='#e7c98c';ctx.beginPath();for(let i=0;i<8;i++){const r=i%2?4:9*pulse,a=i*Math.PI/4;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore();if(Math.hypot(player.x-s.x,player.y-s.y)<18){s.got=true;score++;if(scoreEl)scoreEl.textContent=score+' / 6';if(score===6){active=false;cancelAnimationFrame(raf);if(status)status.textContent='搜救成功：六颗信号都回家了！要再玩一次吗？ (ﾉ>ω<)ﾉ';if(startBtn)startBtn.textContent='再玩一局 ↻';toast('信号已安全归档 (๑•̀ㅂ•́)و✧')}}});
+    shards.forEach(s=>{if(s.got)return;const pulse=1+Math.sin(now*.006+s.phase)*.25;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(now*.0008+s.phase);ctx.shadowBlur=18;ctx.shadowColor='#ddbd83';ctx.fillStyle='#e7c98c';ctx.beginPath();for(let i=0;i<8;i++){const r=i%2?4:9*pulse,a=i*Math.PI/4;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore();if(Math.hypot(player.x-s.x,player.y-s.y)<18){s.got=true;score++;if(scoreEl)scoreEl.textContent=score+' / 6';SFX.play('star');if(score===6){active=false;cancelAnimationFrame(raf);SFX.play('chime');if(status)status.textContent='搜救成功：六颗信号都回家了！要再玩一次吗？ (ﾉ>ω<)ﾉ';if(startBtn)startBtn.textContent='再玩一局 ↻';toast('信号已安全归档 (๑•̀ㅂ•́)و✧')}}});
     if(active){let dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);if(dx||dy){target.x=clamp(target.x+dx*220*dt,16,W-16);target.y=clamp(target.y+dy*220*dt,16,H-16)}player.x+=(target.x-player.x)*.09;player.y+=(target.y-player.y)*.09;
-      hazards.forEach(h=>{if(Math.hypot(player.x-h.x,player.y-h.y)<19){player.x=80;player.y=H/2;target.x=80;target.y=H/2;if(score>0){score--;if(scoreEl)scoreEl.textContent=score+' / 6'}if(status)status.textContent='擦到一段噪声了，别急，慢慢来 (´･ω･`) '}});
+      hazards.forEach(h=>{if(Math.hypot(player.x-h.x,player.y-h.y)<19){SFX.play('glitch');player.x=80;player.y=H/2;target.x=80;target.y=H/2;if(score>0){score--;if(scoreEl)scoreEl.textContent=score+' / 6'}if(status)status.textContent='擦到一段噪声了，别急，慢慢来 (´･ω･`) '}});
       ctx.save();ctx.translate(player.x,player.y);ctx.shadowBlur=18;ctx.shadowColor='#78d0d0';ctx.fillStyle='#b4ece0';ctx.strokeStyle='#f4efd9';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-10,-9);ctx.lineTo(-5,0);ctx.lineTo(-10,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
       left-=dt;if(left<=0){left=0;active=false;cancelAnimationFrame(raf);if(status)status.textContent='时间到了，信号还在附近闪烁。再试一次？ (ง •̀_•́)ง';if(startBtn)startBtn.textContent='重新开始 ↻'}
       ctx.fillStyle='rgba(238,230,212,.8)';ctx.font='11px ui-monospace,monospace';ctx.fillText('TIME '+Math.ceil(left)+'s',W-82,20);raf=requestAnimationFrame(draw)
     }
   }
-  function start(){cancelAnimationFrame(raf);reset();active=true;last=performance.now();if(status)status.textContent='信号正在漂移……接住六颗光点！ (ง •̀_•́)ง';if(startBtn)startBtn.textContent='重新开始 ↻';canvas.focus();raf=requestAnimationFrame(draw)}
+  function start(){SFX.play('tick');cancelAnimationFrame(raf);reset();active=true;last=performance.now();if(status)status.textContent='信号正在漂移……接住六颗光点！ (ง •̀_•́)ง';if(startBtn)startBtn.textContent='重新开始 ↻';canvas.focus();raf=requestAnimationFrame(draw)}
   stop404Game=()=>{active=false;cancelAnimationFrame(raf)};
   startBtn?.addEventListener('click',start);reset();draw(0);
 }
@@ -2085,11 +2365,11 @@ function mountContentWarning(){
   closeLightbox();
   const check=$('#warning-consent',modal),next=$('#warning-continue',modal),exit=$('#warning-exit',modal);
   modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
-  if(check&&next){check.addEventListener('change',()=>{next.disabled=!check.checked});next.addEventListener('click',()=>{
-    if(!check.checked)return;try{sessionStorage.setItem(key,'accepted')}catch(e){}
+  if(check&&next){check.addEventListener('change',()=>{SFX.play('tick');next.disabled=!check.checked});next.addEventListener('click',()=>{
+    if(!check.checked)return;SFX.play('page');try{sessionStorage.setItem(key,'accepted')}catch(e){}
     modal.classList.remove('open');modal.setAttribute('aria-hidden','true');syncBodyLock();$('#post-body')?.focus({preventScroll:true});
   })}
-  exit?.addEventListener('click',()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true');syncBodyLock();navigate('/Zzz/')});
+  exit?.addEventListener('click',()=>{SFX.play('tick');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');syncBodyLock();navigate('/Zzz/')});
   check?.focus({preventScroll:true});
 }
 
@@ -2114,6 +2394,7 @@ function syncReadingFont(f){
 }
 syncReadingFont(store.get('readingFont','serif'));
 $('.theme-toggle')?.addEventListener('click',()=>{
+  SFX.play('tick');
   const next = document.documentElement.dataset.theme==='light'?'dark':'light';
   syncThemeChrome(next); store.set('theme',next);setGiscusTheme();
   toast(next==='light'?'已调亮房间里的灯 ( ˘͈ ᵕ ˘͈ )':'已关掉房间里的灯 (っ˘ω˘ς )');
@@ -2273,7 +2554,9 @@ const drawer=$('#side-drawer'),backdrop=$('.drawer-backdrop'),menuBtn=$('.menu-t
 let drawerLastFocus=null;
 if(drawer&&'inert' in drawer)drawer.inert=true;
 function setMenu(open){
+  const wasOpen=!!drawer?.classList.contains('open');
   if(open){setLanguageMenu(false);closePalette();drawerLastFocus=document.activeElement}
+  if(drawer&&open!==wasOpen)SFX.play('page');
   drawer?.classList.toggle('open',open);backdrop?.classList.toggle('open',open);
   menuBtn?.setAttribute('aria-expanded',String(open));drawer?.setAttribute('aria-hidden',String(!open));
   if(drawer&&'inert' in drawer)drawer.inert=!open;
@@ -2370,6 +2653,7 @@ async function navigate(url, push=true){
     return;
   }
   if(push)scrollMemory.set(currentPath+location.search,window.scrollY);
+  SFX.play('page');
   navController?.abort();
   const controller=typeof AbortController==='function'?new AbortController():null;
   navController=controller;
@@ -2678,10 +2962,11 @@ function showLightboxIndex(idx){
   lbEl._render();
   if(lbImg.complete&&lbImg.naturalWidth)lbEl._fitImage();
 }
-function stepLightbox(delta){if(lbState.open&&lbState.items.length>1)showLightboxIndex(lbState.index+delta)}
+function stepLightbox(delta){if(lbState.open&&lbState.items.length>1){SFX.play('shutter');showLightboxIndex(lbState.index+delta)}}
 function openLightbox(img){
   if($('#content-warning.open'))return;
   ensureLightbox();
+  SFX.play('shutter');
   const scope=$('#main')||document;
   const list=$$('.story-image img, .imported-illustration img, .world-bridge img',scope).filter(el=>!el.closest('a')&&!el.closest('.filtered-out')&&!el.closest('[hidden]')&&el.getClientRects().length>0);
   lbState.items=list.length?list:[img];
@@ -2845,6 +3130,7 @@ function mountPage(){
   }
 
   $$('.world-filter button',main).forEach(btn=>btn.addEventListener('click',()=>{
+    SFX.play('tick');
     $$('.world-filter button',main).forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false')});
     btn.classList.add('active');btn.setAttribute('aria-pressed','true');
     const f=btn.dataset.worldFilter;
@@ -2885,6 +3171,7 @@ function mountPage(){
       const inc=$('#font-increase',toolbar);
       if(inc)inc.after(ft);else toolbar.appendChild(ft);
       ft.addEventListener('click',()=>{
+        SFX.play('tick');
         const next=document.documentElement.dataset.readingFont==='sans'?'serif':'sans';
         store.set('readingFont',next);
         syncReadingFont(next);
@@ -2931,7 +3218,7 @@ function mountPage(){
       }
     });
     const slug=$('.post-page',main)?.dataset.slug,like=$('#like-post',main);
-    if(like&&slug){const stars=store.get('stars',[]);if(stars.includes(slug)){like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>'}like.addEventListener('click',()=>{let a=store.get('stars',[]);if(a.includes(slug)){a=a.filter(x=>x!==slug);like.classList.remove('liked');like.innerHTML='留一颗星 <b>☆</b>';toast('星星先收进口袋里 (´･ω･`) ')}else{a.push(slug);like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>';toast('一颗星留在了这片梦里 (๑•̀ㅂ•́)و✧');burst(innerWidth/2,innerHeight/2)}store.set('stars',a);syncStarBadges(document)})}
+    if(like&&slug){const stars=store.get('stars',[]);if(stars.includes(slug)){like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>'}like.addEventListener('click',()=>{let a=store.get('stars',[]);if(a.includes(slug)){a=a.filter(x=>x!==slug);like.classList.remove('liked');like.innerHTML='留一颗星 <b>☆</b>';SFX.play('unstar');toast('星星先收进口袋里 (´･ω･`) ')}else{a.push(slug);like.classList.add('liked');like.innerHTML='已留一颗星 <b>★</b>';SFX.play('star');toast('一颗星留在了这片梦里 (๑•̀ㅂ•́)و✧');burst(innerWidth/2,innerHeight/2)}store.set('stars',a);syncStarBadges(document)})}
     const tocLinks=$$('.toc a',main);
     tocLinks.forEach(a=>a.addEventListener('click',()=>{
       if(innerWidth<=960){
@@ -3005,6 +3292,7 @@ function enhancePaletteUI(){
     head.after(chips);
     chips.addEventListener('click',e=>{
       const btn=e.target.closest('.palette-chip');if(!btn)return;
+      SFX.play('tick');
       const val=btn.dataset.chip||'';
       pInput.value=(val&&pInput.value.trim()===val)?'':val;
       pInput.focus();
@@ -3024,7 +3312,7 @@ async function loadSearch(){
 }
 function openPalette(){
   setMenu(false);setLanguageMenu(false);
-  if(!palette.classList.contains('open'))paletteLastFocus=document.activeElement;
+  if(!palette.classList.contains('open')){paletteLastFocus=document.activeElement;SFX.play('chime');}
   palette.classList.add('open');palette.setAttribute('aria-hidden','false');
   if('inert' in palette)palette.inert=false;
   syncBodyLock();
@@ -3120,14 +3408,29 @@ function renderResults(){
   $('.palette-item.selected')?.scrollIntoView({block:'nearest'});
 }
 
-/* ---------- BGM player (studio deck, reactive canvas viz, scrub, modes, sleep timer & continuity) ---------- */
-const audio=new Audio();audio.preload='none';
+/* ---------- BGM player (studio deck, reactive canvas viz, scrub, modes, autoplay, SFX & continuity) ---------- */
+const audio=new Audio();audio.preload='auto';
 let playlist=[],playlistPromise=null,trackIndex=store.get('trackIndex',0),isPlaying=false,seeking=false,pendingPlayTrack=null;
 let playMode=store.get('playMode','seq');if(!['seq','loop','shuffle'].includes(playMode))playMode='seq';
 let sleepEnd=0,sleepTimerId=0,preMuteVol=0.7,vizRaf=0,vizCanvas=null,vizCtx=null;
+let userPaused=false;try{userPaused=sessionStorage.getItem('lenszzz:musicPaused')==='1'}catch(e){}
+let awaitingAutoplay=false,gestureHandler=null;
 const playerRoot=$('#player'),disc=$('#player-disc'),playerPanel=$('#player-panel'),trackName=$('#track-name'),trackStatus=$('#track-status'),trackProgress=$('#track-progress'),trackList=$('#track-list');
 
-let deckBadgeEl=null,trackArtistEl=null,timeCurEl=null,timeTotEl=null,seekTipEl=null,sleepPillEl=null,btnModeEl=null,btnSleepEl=null,btnMuteEl=null,timelineEl=$('.player-timeline',playerRoot||document);
+let deckBadgeEl=null,trackArtistEl=null,timeCurEl=null,timeTotEl=null,seekTipEl=null,sleepPillEl=null,btnModeEl=null,btnSleepEl=null,btnMuteEl=null,btnSfxEl=null,timelineEl=$('.player-timeline',playerRoot||document);
+
+function setUserPaused(val){
+  userPaused=!!val;
+  try{sessionStorage.setItem('lenszzz:musicPaused',userPaused?'1':'0')}catch(e){}
+}
+function syncSfxUI(){
+  if(!btnSfxEl)return;
+  const on=SFX.isEnabled();
+  btnSfxEl.classList.toggle('is-active',on);
+  btnSfxEl.setAttribute('aria-pressed',String(on));
+  btnSfxEl.textContent=on?'🔊 SFX':'🔇 SFX';
+  btnSfxEl.title=on?'界面音效已开启（点击静音）':'界面音效已静音（点击开启）';
+}
 
 function enhancePlayerUI(){
   if(!playerRoot||playerRoot.dataset.upgraded==='1')return;
@@ -3160,6 +3463,7 @@ function enhancePlayerUI(){
   deckTop.innerHTML=`
     <span class="player-deck-badge" id="player-deck-badge"><i></i><span>AMBIENT DECK // 25</span></span>
     <div class="player-deck-right">
+      <button type="button" class="player-sfx-btn" id="btn-sfx" aria-label="切换界面音效"></button>
       <span class="player-sleep-pill" id="player-sleep-pill" hidden></span>
       <button type="button" class="player-collapse" id="btn-player-close" aria-label="收起播放器" title="收起播放器 (ESC)">−</button>
     </div>
@@ -3167,7 +3471,15 @@ function enhancePlayerUI(){
   playerPanel.prepend(deckTop);
   deckBadgeEl=$('#player-deck-badge',deckTop);
   sleepPillEl=$('#player-sleep-pill',deckTop);
+  btnSfxEl=$('#btn-sfx',deckTop);
+  syncSfxUI();
+  btnSfxEl?.addEventListener('click',()=>{
+    const on=SFX.toggle();
+    syncSfxUI();
+    toast(on?'界面触感音效已开启 ✦':'界面触感音效已静音');
+  });
   $('#btn-player-close',deckTop)?.addEventListener('click',()=>{
+    SFX.play('tick');
     playerRoot.classList.remove('open');
     disc?.setAttribute('aria-expanded','false');
     stopViz();
@@ -3368,6 +3680,50 @@ function syncMediaSession(){
     navigator.mediaSession.setActionHandler('seekto',d=>{if(isFinite(d.seekTime)&&audio.duration)audio.currentTime=Math.max(0,Math.min(audio.duration,d.seekTime))});
   }catch(e){}
 }
+function clearAutoplayArm(){
+  awaitingAutoplay=false;
+  disc?.classList.remove('is-armed');
+  if(gestureHandler){
+    ['pointerdown','keydown','touchstart','click'].forEach(ev=>document.removeEventListener(ev,gestureHandler,true));
+    gestureHandler=null;
+  }
+}
+function armGestureAutoplay(){
+  if(userPaused||!audio.paused||awaitingAutoplay)return;
+  awaitingAutoplay=true;
+  disc?.classList.add('is-armed');
+  if(trackStatus)trackStatus.textContent='轻触页面任意处 · 自动接入声景 ♪';
+  gestureHandler=(e)=>{
+    SFX.unlock();
+    if(userPaused||!audio.paused){clearAutoplayArm();return}
+    if(e.target?.closest?.('#btn-play,#btn-player-close')){clearAutoplayArm();return}
+    clearAutoplayArm();
+    if(audio.src){
+      audio.play().catch(()=>{});
+    }
+  };
+  ['pointerdown','keydown','touchstart','click'].forEach(ev=>document.addEventListener(ev,gestureHandler,{capture:true,passive:true}));
+}
+function attemptAutoplay(){
+  if(userPaused||!audio.src||!audio.paused)return;
+  try{
+    const p=audio.play();
+    if(p&&typeof p.then==='function'){
+      p.then(()=>clearAutoplayArm()).catch(()=>{
+        if(!userPaused&&audio.paused)armGestureAutoplay();
+      });
+    }
+  }catch(e){
+    if(!userPaused&&audio.paused)armGestureAutoplay();
+  }
+}
+{
+  const unlockOnce=()=>{
+    SFX.unlock();
+    ['pointerdown','keydown'].forEach(ev=>document.removeEventListener(ev,unlockOnce,true));
+  };
+  ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,unlockOnce,{capture:true,passive:true}));
+}
 function savePlayerState(){
   try{sessionStorage.setItem('lenszzz:player',JSON.stringify({src:audio.src,index:trackIndex,time:audio.currentTime||0,playing:!audio.paused&&!!audio.src,volume:audio.volume,muted:audio.muted}))}catch(e){}
 }
@@ -3383,7 +3739,11 @@ function loadTrack(i,autoplay=true){
   updateTrackUI();
   syncMediaSession();
   drawVizFrame(0);
-  if(autoplay)audio.play().catch(()=>toast('浏览器阻止了自动播放，请再点一次'));
+  if(autoplay){
+    setUserPaused(false);
+    clearAutoplayArm();
+    audio.play().catch(()=>toast('浏览器阻止了自动播放，请再点一次'));
+  }
   savePlayerState();
 }
 function playNextTrack(){
@@ -3417,7 +3777,7 @@ function ensurePlaylist(restoreSaved=false){
       playlist=Array.isArray(list)?list:[];
       if(trackList){
         trackList.innerHTML=playlist.map((t,i)=>`<li data-i="${i}"><span>${escapeHtml(t.title)}</span>${t.loop?'<em>LOOP</em>':(t.credit?'<em>CC0</em>':'')}</li>`).join('');
-        $$('#track-list li').forEach(li=>li.addEventListener('click',()=>loadTrack(+li.dataset.i,true)));
+        $$('#track-list li').forEach(li=>li.addEventListener('click',()=>{SFX.play('tick');loadTrack(+li.dataset.i,true)}));
       }
       if(!playlist.length)return playlist;
       let saved=null;try{saved=JSON.parse(sessionStorage.getItem('lenszzz:player')||'null')}catch(e){}
@@ -3427,10 +3787,18 @@ function ensurePlaylist(restoreSaved=false){
         trackIndex=((Number(saved.index)||0)%playlist.length+playlist.length)%playlist.length;audio.volume=saved.volume??.7;audio.muted=!!saved.muted;preMuteVol=audio.volume||.7;
         audio.loop=playMode==='loop'||!!playlist[trackIndex]?.loop;audio.src=saved.src||playlist[trackIndex].src;audio.currentTime=saved.time||0;
         updateVolumeUI();updateModeUI();updateTrackUI();syncMediaSession();drawVizFrame(0);
-        if(saved.playing){audio.play().catch(()=>{if(trackStatus)trackStatus.textContent='点击唱片，继续上次的梦'})}
+        if(saved.playing===false&&userPaused){
+          if(trackStatus)trackStatus.textContent='已暂停 · '+fmt(audio.currentTime);
+        }else if(!userPaused){
+          attemptAutoplay();
+        }
       }else{
         trackIndex=((Number(trackIndex)||0)%playlist.length+playlist.length)%playlist.length;
-        audio.volume=.7;preMuteVol=.7;updateVolumeUI();updateModeUI();updateTrackUI();syncMediaSession();drawVizFrame(0);
+        audio.volume=.7;preMuteVol=.7;
+        audio.loop=playMode==='loop'||!!playlist[trackIndex]?.loop;
+        if(playlist[trackIndex]?.src)audio.src=playlist[trackIndex].src;
+        updateVolumeUI();updateModeUI();updateTrackUI();syncMediaSession();drawVizFrame(0);
+        if(restoreSaved&&!userPaused)attemptAutoplay();
       }
       return playlist;
     }).catch(()=>{
@@ -3442,23 +3810,35 @@ function ensurePlaylist(restoreSaved=false){
   return playlistPromise;
 }
 async function togglePlay(){
+  SFX.play('tick');
   if(!playlist.length){
     const list=await ensurePlaylist(false);
     if(!list.length){toast('播放列表加载失败，请稍后再试');return}
   }
   if(!audio.src||audio.src===location.href)loadTrack(trackIndex,false);
-  if(audio.paused)audio.play().catch(()=>toast('浏览器阻止了自动播放，请再点一次'));else audio.pause();
+  if(audio.paused){
+    setUserPaused(false);
+    clearAutoplayArm();
+    audio.play().catch(()=>toast('浏览器阻止了自动播放，请再点一次'));
+  }else{
+    setUserPaused(true);
+    clearAutoplayArm();
+    audio.pause();
+  }
 }
 $('#btn-play')?.addEventListener('click',togglePlay);
 $('#btn-prev')?.addEventListener('click',async()=>{
+  SFX.play('tick');
   if(!playlist.length&&!(await ensurePlaylist(false)).length){toast('播放列表加载失败，请稍后再试');return}
   loadTrack(trackIndex-1,true);
 });
 $('#btn-next')?.addEventListener('click',async()=>{
+  SFX.play('tick');
   if(!playlist.length&&!(await ensurePlaylist(false)).length){toast('播放列表加载失败，请稍后再试');return}
   playNextTrack();
 });
 btnModeEl?.addEventListener('click',()=>{
+  SFX.play('tick');
   const order=['seq','loop','shuffle'];
   playMode=order[(order.indexOf(playMode)+1)%order.length];
   store.set('playMode',playMode);
@@ -3466,12 +3846,14 @@ btnModeEl?.addEventListener('click',()=>{
   toast({seq:'播放模式：顺序播放',loop:'播放模式：单曲循环',shuffle:'播放模式：随机漫游'}[playMode]);
 });
 btnSleepEl?.addEventListener('click',()=>{
+  SFX.play('tick');
   const nowRem=sleepEnd?Math.ceil((sleepEnd-Date.now())/60000):0;
   const nextMin=nowRem===0?15:(nowRem<=15?30:(nowRem<=30?60:0));
   setSleepMinutes(nextMin);
   toast(nextMin?`睡眠定时：${nextMin} 分钟后渐隐停止`:'已关闭睡眠定时');
 });
 btnMuteEl?.addEventListener('click',()=>{
+  SFX.play('tick');
   if(audio.muted||audio.volume<=0.01){
     audio.muted=false;audio.volume=preMuteVol>0.02?preMuteVol:0.7;
   }else{
@@ -3480,12 +3862,14 @@ btnMuteEl?.addEventListener('click',()=>{
   updateVolumeUI();savePlayerState();
 });
 $('#player-disc')?.addEventListener('click',()=>{
+  SFX.play('tick');
   const open=playerRoot.classList.toggle('open');
   disc?.setAttribute('aria-expanded',String(open));
   if(open){if(!playlist.length)ensurePlaylist(false);startViz()}
   else stopViz();
 });
 $('#btn-list')?.addEventListener('click',async()=>{
+  SFX.play('tick');
   if(!playlist.length&&!(await ensurePlaylist(false)).length){toast('播放列表加载失败，请稍后再试');return}
   const open=trackList.classList.toggle('open');
   $('#btn-list')?.setAttribute('aria-expanded',String(open));
@@ -3538,6 +3922,7 @@ audio.addEventListener('loadedmetadata',()=>{
   if(timeTotEl)timeTotEl.textContent=fmt(audio.duration);
 });
 audio.addEventListener('play',()=>{
+  clearAutoplayArm();
   isPlaying=true;playerRoot?.classList.add('is-playing');disc?.classList.add('playing');
   $('#btn-play').textContent='⏸';
   trackStatus.textContent='正在播放 · '+fmt(audio.currentTime)+(isFinite(audio.duration)?' / '+fmt(audio.duration):'');
@@ -3546,7 +3931,7 @@ audio.addEventListener('play',()=>{
 audio.addEventListener('pause',()=>{
   isPlaying=false;playerRoot?.classList.remove('is-playing');disc?.classList.remove('playing');
   $('#btn-play').textContent='▶';
-  trackStatus.textContent='已暂停 · '+fmt(audio.currentTime);
+  trackStatus.textContent=(awaitingAutoplay?'轻触页面任意处 · 自动接入声景 ♪':'已暂停 · '+fmt(audio.currentTime));
   stopViz();savePlayerState();
 });
 audio.addEventListener('ended',()=>{
@@ -3573,6 +3958,8 @@ document.addEventListener('click',async e=>{
 });
 window.LensAudio={
   async playTrack(idx){
+    setUserPaused(false);
+    clearAutoplayArm();
     if(!playlist.length){
       pendingPlayTrack=idx;toast('正在载入深空声景……');
       const list=await ensurePlaylist(false);
@@ -3582,7 +3969,7 @@ window.LensAudio={
     if(!playlist[idx]){toast('这段声景还在信号之外');return}
     $('#player')?.classList.add('open');$('#player-disc')?.setAttribute('aria-expanded','true');loadTrack(idx,true);toast('接入深空声景 · 音乐可随时暂停',3200);
   },
-  pause(){if(!audio.paused)audio.pause()},
+  pause(){setUserPaused(true);clearAutoplayArm();if(!audio.paused)audio.pause()},
   isPlaying(){return !audio.paused&&!!audio.src}
 };
 ensurePlaylist(true);
@@ -3601,13 +3988,13 @@ let clickCount=0,clickTimer;
 function addLog(html){const p=document.createElement('p');p.className='nb-log-line';p.innerHTML=html;termBody.insertBefore(p,termBody.lastElementChild);termBody.scrollTop=termBody.scrollHeight}
 termTitle?.addEventListener('click',()=>{
   clickCount++;clearTimeout(clickTimer);
-  if(clickCount===3){addLog(eggLines[Math.floor(Math.random()*eggLines.length)]);clickCount=0;pulseTitle()}
+  if(clickCount===3){SFX.play('glitch');addLog(eggLines[Math.floor(Math.random()*eggLines.length)]);clickCount=0;pulseTitle()}
   clickTimer=setTimeout(()=>clickCount=0,1000);
 });
 function pulseTitle(){termTitle.style.color='var(--danger)';setTimeout(()=>termTitle.style.color='',600)}
 const commands={
   help:()=>[
-    '// AVAILABLE: help, ls, ls posts, whoami, stars, archive, labels, random, kaomoji, date, about, twitter, music, play, pause, next, theme, search, clear, dream, fish, zzz, boot, mg, compass, worlds, sudo',
+    '// AVAILABLE: help, ls, ls posts, whoami, stars, archive, labels, random, kaomoji, date, about, twitter, music, play, pause, next, sfx, theme, search, clear, dream, fish, zzz, boot, mg, compass, worlds, sudo',
     '// TIP: 支持 ↑/↓ 历史命令与 Tab 自动补全；连点 SYSTEM.LOG 三次有异响 (｡•ᴗ-)✧'
   ],
   boot:()=>{runSiteBoot(true);return['// 正在重放进入序列……']},
@@ -3634,7 +4021,10 @@ const commands={
   x:()=>['// TWITTER / X: <a href="https://twitter.com/wimzylens0" target="_blank" rel="noopener">https://twitter.com/wimzylens0 ↗</a>'],
   social:()=>['// TWITTER: <a href="https://twitter.com/wimzylens0" target="_blank" rel="noopener">@wimzylens0 ↗</a> · BLOG: <a href="https://wimzylens.blogspot.com/" target="_blank" rel="noopener">wimzylens.blogspot.com ↗</a>'],
   music:()=>['25 TRACKS · MINECRAFT / C418 + DEEP FIELD','// 当前：'+escapeHtml(playlist[trackIndex]?.title||'未加载')+' · 输入 play 播放，next 切歌'],
-  play:()=>{if(!audio.src)loadTrack(trackIndex,true);else audio.play().catch(()=>{});return['// 让梦有声音。']},pause:()=>{audio.pause();return['// 声音退到房间后面。']},next:()=>{loadTrack(trackIndex+1,true);return['// 跳到下一首：'+escapeHtml(playlist[(trackIndex)%Math.max(1,playlist.length)]?.title||'')]},
+  play:()=>{setUserPaused(false);clearAutoplayArm();if(!audio.src)loadTrack(trackIndex,true);else audio.play().catch(()=>{});return['// 让梦有声音。']},pause:()=>{setUserPaused(true);clearAutoplayArm();audio.pause();return['// 声音退到房间后面。']},next:()=>{loadTrack(trackIndex+1,true);return['// 跳到下一首：'+escapeHtml(playlist[(trackIndex)%Math.max(1,playlist.length)]?.title||'')]},
+  sfx:()=>{const on=SFX.toggle();syncSfxUI();return['// 界面触感音效：'+(on?'ON ✦':'OFF')]},
+  'sfx on':()=>{SFX.setEnabled(true);syncSfxUI();return['// 界面触感音效已开启 ✦']},
+  'sfx off':()=>{SFX.setEnabled(false);syncSfxUI();return['// 界面触感音效已静音']},
   theme:()=>{document.querySelector('.theme-toggle')?.click();return['// 光线已经切换。']},search:()=>{openPalette();return['// 搜索面板已打开。']},clear:()=>{$$('.nb-log-line',termBody).forEach(x=>x.remove());return[]},
   dream:()=>['// 正在生成梦境……','// 梦说：它不打算被生成 (っ˘ω˘ς )'],
   fish:()=>{openEgg('fish');return['// 你抬起头。有什么东西正从天花板游过 (･ω･)つ']},
@@ -3670,6 +4060,7 @@ termInput?.addEventListener('keydown',e=>{
 });
 $('#terminal-form')?.addEventListener('submit',e=>{
   e.preventDefault();const input=$('#terminal-input');const raw=input.value.trim();if(!raw)return;input.value='';
+  SFX.play('key');
   if(termHistory[termHistory.length-1]!==raw)termHistory.push(raw);
   if(termHistory.length>40)termHistory.shift();
   histIdx=-1;
@@ -3690,6 +4081,7 @@ let eggOpen=false,eggRAF,eggCleanup=null,eggLastFocus=null;
 function openEgg(kind){
   const ov=$('#egg-overlay');if(!ov)return;
   if(!eggOpen)eggLastFocus=document.activeElement;
+  SFX.play('chime');
   const titles={fish:['鱼儿不需要做梦','你抬起了头。这一次，天空并不是空的。','🐟'],zzz:['晚安，造梦者','你找到了小屋里最小的一盏灯。它一直为你亮着。','☾'],dust:['一粒微尘','微尘里也有一整个房间。谢谢你停下来。','·']};
   const [t,x]=titles[kind]||titles.dust;$('#egg-title').textContent=t;$('#egg-text').textContent=x;
   ov.classList.add('open');ov.setAttribute('aria-hidden','false');if('inert' in ov)ov.inert=false;eggOpen=true;

@@ -242,6 +242,7 @@
 
   function openMG(){
     ensureMgOverlay();
+    window.LensSFX?.play?.('chime');
     try{sessionStorage.setItem('lenszzz:world_mg_seen','1')}catch(e){}
     if(!mgOverlay.classList.contains('open'))mgLastFocus=document.activeElement;
     clearTimeout(mgExitTimer);
@@ -337,10 +338,11 @@
     `;
     document.body.appendChild(specModal);
     specModal.addEventListener('click',e=>{if(e.target===specModal)closeSpecimen()});
-    $('#spec-close',specModal).addEventListener('click',closeSpecimen);
-    $('#spec-prev',specModal).addEventListener('click',()=>showSpecimenIndex(specCurrentIndex-1));
-    $('#spec-next',specModal).addEventListener('click',()=>showSpecimenIndex(specCurrentIndex+1));
+    $('#spec-close',specModal).addEventListener('click',()=>{window.LensSFX?.play?.('tick');closeSpecimen()});
+    $('#spec-prev',specModal).addEventListener('click',()=>{window.LensSFX?.play?.('shutter');showSpecimenIndex(specCurrentIndex-1)});
+    $('#spec-next',specModal).addEventListener('click',()=>{window.LensSFX?.play?.('shutter');showSpecimenIndex(specCurrentIndex+1)});
     $$('[data-plate-mode]',specModal).forEach(btn=>btn.addEventListener('click',()=>{
+      window.LensSFX?.play?.('tick');
       $$('[data-plate-mode]',specModal).forEach(b=>b.classList.remove('active'));
       btn.classList.add('active');
       $('#spec-plate-box',specModal).dataset.plate=btn.dataset.plateMode;
@@ -401,6 +403,7 @@
 
   function openSpecimenByIdOrSrc(idOrSrc){
     ensureSpecimenModal();
+    window.LensSFX?.play?.('shutter');
     let idx=CATALOG.findIndex(x=>x.id===idOrSrc||x.src===idOrSrc);
     if(idx<0)idx=0;
     if(!specModal.classList.contains('open'))specLastFocus=document.activeElement;
@@ -829,6 +832,7 @@
 
     // Mode switching
     $$('[data-view]',studioBar).forEach(btn=>btn.addEventListener('click',()=>{
+      window.LensSFX?.play?.('tick');
       const mode=btn.dataset.view;
       section.dataset.viewMode=mode;
       $$('[data-view]',studioBar).forEach(b=>b.classList.toggle('active',b===btn));
