@@ -1023,5 +1023,7 @@
     }
   });
 
-  window.LensWorlds={mount,unmount,openMG,closeMG,openSpecimen:openSpecimenByIdOrSrc,closeSpecimen,closeFullscreen,randomSpecimen,CATALOG};
+  const getCatalogUrls=()=>CATALOG.map(item=>item.src);
+
+  window.LensWorlds={mount,unmount,openMG,closeMG,openSpecimen:openSpecimenByIdOrSrc,closeSpecimen,closeFullscreen,randomSpecimen,getCatalogUrls,CATALOG};
 })();
