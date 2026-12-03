@@ -1039,15 +1039,22 @@ function mountHomeStream(main=document){
     viewSwitch.setAttribute('role','group');
     viewSwitch.setAttribute('aria-label','时间流视图切换');
     viewSwitch.innerHTML='<button type="button" class="view-pill is-active" data-stream-view="grid" aria-pressed="true">☷ 卡片网格</button><button type="button" class="view-pill" data-stream-view="filmstrip" aria-pressed="false">🎞 胶片底片轨</button>';
-    headLeft.appendChild(viewSwitch);
+    if(head)head.appendChild(viewSwitch);
+    else headLeft.appendChild(viewSwitch);
   }
 
   let controls=filterBar.closest('.filter-controls');
   if(!controls){
     controls=document.createElement('div');
     controls.className='filter-controls';
-    filterBar.parentNode.insertBefore(controls,filterBar);
+    if(head&&head.parentNode===streamSec){
+      head.insertAdjacentElement('afterend',controls);
+    }else{
+      filterBar.parentNode.insertBefore(controls,filterBar);
+    }
     controls.appendChild(filterBar);
+  }else if(head&&controls.parentNode===head){
+    head.insertAdjacentElement('afterend',controls);
   }
 
   let moodBar=$('.mood-bar',controls);
@@ -1592,27 +1599,27 @@ function mountArchiveExplorer(main=document){
     const t=Date.parse((p.date||'2025-06-01')+'T00:00:00Z')||tMin;
     const nx=(t-tMin)/(tMax-tMin);
     const ny=(Math.log1p(Math.max(2,p.readingTime||2))-logMin)/(logMax-logMin);
-    const x=72+nx*866;
-    const y=54+ny*332;
+    const x=78+nx*846;
+    const y=62+ny*346;
     const r=Math.max(4.8,Math.min(10.8,3.6+Math.sqrt(p.chars||800)*0.048));
     return{post:p,slug:p.slug,x,y,r,cat:postCatKey(p)};
   });
   // Deterministic relaxation so dense date clusters never overlap
-  for(let iter=0;iter<9;iter++){
+  for(let iter=0;iter<11;iter++){
     for(let i=0;i<starNodes.length;i++){
       for(let j=i+1;j<starNodes.length;j++){
         const a=starNodes[i],b=starNodes[j];
         let dx=b.x-a.x,dy=b.y-a.y;
         let d=Math.hypot(dx,dy);
-        const minD=a.r+b.r+11;
+        const minD=a.r+b.r+14;
         if(d<minD){
           if(d<0.01){dx=1;dy=0.7;d=Math.hypot(dx,dy);}
           const push=(minD-d)*0.5;
           const ux=dx/d,uy=dy/d;
-          a.x=Math.max(66,Math.min(946,a.x-ux*push));
-          a.y=Math.max(44,Math.min(396,a.y-uy*push));
-          b.x=Math.max(66,Math.min(946,b.x+ux*push));
-          b.y=Math.max(44,Math.min(396,b.y+uy*push));
+          a.x=Math.max(68,Math.min(936,a.x-ux*push));
+          a.y=Math.max(52,Math.min(418,a.y-uy*push));
+          b.x=Math.max(68,Math.min(936,b.x+ux*push));
+          b.y=Math.max(52,Math.min(418,b.y+uy*push));
         }
       }
     }
@@ -1621,25 +1628,65 @@ function mountArchiveExplorer(main=document){
 
   const yearTickX=(iso)=>{
     const t=Date.parse(iso+'T00:00:00Z');
-    return (72+((t-tMin)/(tMax-tMin))*866).toFixed(1);
+    return (78+((t-tMin)/(tMax-tMin))*846).toFixed(1);
   };
   const x2025=yearTickX('2025-01-01');
   const x2026=yearTickX('2026-01-01');
 
+  // Deterministic ambient background stars + astrolabe perimeter graduation ticks
+  const bgStarsHtml=Array.from({length:38},(_,i)=>{
+    const sx=((i*173+41)%940)+30;
+    const sy=((i*97+29)%410)+30;
+    const sr=(0.65+(i%4)*0.35).toFixed(2);
+    const op=(0.16+(i%5)*0.09).toFixed(2);
+    return`<circle class="starfield-dust" cx="${sx}" cy="${sy}" r="${sr}" style="opacity:${op};--twinkle-d:${(2.6+(i%6)*0.7).toFixed(1)}s;--twinkle-delay:-${((i*0.43)%3).toFixed(2)}s"/>`;
+  }).join('');
+
+  const dialTicksHtml=Array.from({length:36},(_,i)=>{
+    const ang=(i*10)*Math.PI/180;
+    const r1=i%3===0?258:263,r2=269;
+    const x1=(500+Math.cos(ang)*r1).toFixed(1),y1=(236+Math.sin(ang)*r1).toFixed(1);
+    const x2=(500+Math.cos(ang)*r2).toFixed(1),y2=(236+Math.sin(ang)*r2).toFixed(1);
+    return`<line class="astrolabe-tick${i%9===0?' is-major':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  }).join('');
+
+  const clusterChipsHtml=['<button type="button" class="star-cluster-pill is-active" data-star-cluster="all" aria-pressed="true">✦ 全部星域</button>']
+    .concat(STORY_CLUSTERS.map(cl=>`<button type="button" class="star-cluster-pill" data-star-cluster="${escapeHtml(cl.id)}" aria-pressed="false">${escapeHtml(cl.name)}</button>`))
+    .join('');
+
   starSection.innerHTML=`
     <div class="starfield-canvas-box">
-      <svg class="starfield-svg" viewBox="0 0 1000 436" role="img" aria-label="40篇作品在时间与阅读深度上的星域分布">
-        <line class="starfield-grid-line" x1="${x2025}" y1="24" x2="${x2025}" y2="404"/>
-        <line class="starfield-grid-line" x1="${x2026}" y1="24" x2="${x2026}" y2="404"/>
-        <line class="starfield-grid-line" x1="56" y1="158" x2="958" y2="158"/>
-        <line class="starfield-grid-line" x1="56" y1="286" x2="958" y2="286"/>
-        <text class="starfield-axis-txt" x="72" y="24">2024.09</text>
+      <div class="starfield-clusters" role="group" aria-label="故事星系脉络聚焦">${clusterChipsHtml}</div>
+      <svg class="starfield-svg" viewBox="0 0 1000 472" role="img" aria-label="40篇作品在时间与阅读深度上的星域罗盘图">
+        <defs>
+          <radialGradient id="star-nebula-glow" cx="50%" cy="50%" r="54%">
+            <stop offset="0%" stop-color="rgba(201,151,79,.16)"/>
+            <stop offset="56%" stop-color="rgba(127,210,226,.06)"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+        </defs>
+        <circle cx="500" cy="236" r="320" fill="url(#star-nebula-glow)"/>
+        <g class="starfield-dust-layer" aria-hidden="true">${bgStarsHtml}</g>
+        <g class="astrolabe-rings" aria-hidden="true">
+          <circle class="astrolabe-ring" cx="500" cy="236" r="104"/>
+          <circle class="astrolabe-ring is-dashed" cx="500" cy="236" r="184"/>
+          <circle class="astrolabe-ring" cx="500" cy="236" r="268"/>
+          <circle class="astrolabe-ring is-outer" cx="500" cy="236" r="362"/>
+          <line class="astrolabe-axis" x1="128" y1="236" x2="872" y2="236"/>
+          <line class="astrolabe-axis" x1="500" y1="32" x2="500" y2="440"/>
+          ${dialTicksHtml}
+        </g>
+        <line class="starfield-grid-line" x1="${x2025}" y1="30" x2="${x2025}" y2="438"/>
+        <line class="starfield-grid-line" x1="${x2026}" y1="30" x2="${x2026}" y2="438"/>
+        <line class="starfield-grid-line" x1="56" y1="176" x2="958" y2="176"/>
+        <line class="starfield-grid-line" x1="56" y1="312" x2="958" y2="312"/>
+        <text class="starfield-axis-txt" x="78" y="24">2024.09</text>
         <text class="starfield-axis-txt" x="${x2025}" y="24">2025</text>
         <text class="starfield-axis-txt" x="${x2026}" y="24">2026</text>
-        <text class="starfield-axis-txt" x="920" y="24">2026.11</text>
-        <text class="starfield-axis-txt" x="14" y="68">≤5分</text>
-        <text class="starfield-axis-txt" x="14" y="220">10分</text>
-        <text class="starfield-axis-txt" x="14" y="380">30–54分</text>
+        <text class="starfield-axis-txt" x="912" y="24">2026.11</text>
+        <text class="starfield-axis-txt" x="14" y="72">≤5分</text>
+        <text class="starfield-axis-txt" x="14" y="240">10分</text>
+        <text class="starfield-axis-txt" x="14" y="408">30–54分</text>
         <g class="constellation-links" id="constellation-links"></g>
         <g class="constellation-nodes" id="constellation-nodes"></g>
       </svg>
@@ -1650,7 +1697,7 @@ function mountArchiveExplorer(main=document){
           <span><i class="star-cat-dot-essay"></i> 杂谈随笔</span>
           <span><i class="star-cat-dot-exp"></i> 实验 / AIGC</span>
         </div>
-        <span>实线＝同主题脉络 · 虚线＝共享标签 · 星体大小＝字数</span>
+        <span>实弧＝同主题星轨 · 虚弧＝共享标签 · 大小＝字数 · ←/→ 切换星标</span>
       </div>
     </div>
     <div class="star-inspector" id="star-inspector"></div>`;
@@ -1663,7 +1710,18 @@ function mountArchiveExplorer(main=document){
     unread:false,
     safe:false,
     activeSlug:posts[0].slug,
-    focusMonth:''
+    focusMonth:'',
+    cluster:'all'
+  };
+
+  const curveArcPath=(a,b,dir=1)=>{
+    const mx=(a.x+b.x)*0.5,my=(a.y+b.y)*0.5;
+    const dx=b.x-a.x,dy=b.y-a.y;
+    const len=Math.hypot(dx,dy)||1;
+    const bend=Math.min(48,Math.max(14,len*0.18))*dir;
+    const cx=mx+(-dy/len)*bend;
+    const cy=my+(dx/len)*bend;
+    return`M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
   };
 
   const matchesPost=(post)=>{
@@ -1719,9 +1777,23 @@ function mountArchiveExplorer(main=document){
 
   const renderConstellation=()=>{
     const matchingSet=new Set(posts.filter(matchesPost).map(p=>p.slug));
+    const activeCluster=state.cluster!=='all'?STORY_CLUSTERS.find(c=>c.id===state.cluster):null;
+    const clusterSet=activeCluster?new Set(activeCluster.slugs):null;
+
     if(!matchingSet.has(state.activeSlug)&&matchingSet.size){
       state.activeSlug=[...matchingSet][0];
     }
+    if(clusterSet&&!clusterSet.has(state.activeSlug)){
+      const firstMatch=activeCluster.slugs.find(s=>matchingSet.has(s))||activeCluster.slugs[0];
+      if(firstMatch)state.activeSlug=firstMatch;
+    }
+
+    $$('.star-cluster-pill',starSection).forEach(b=>{
+      const on=b.dataset.starCluster===state.cluster;
+      b.classList.toggle('is-active',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+
     const selSlug=state.activeSlug;
     const {clusterNeighbors,labelNeighbors}=getNeighbors(selSlug);
     const neighborSet=new Set([...clusterNeighbors,...labelNeighbors]);
@@ -1730,33 +1802,50 @@ function mountArchiveExplorer(main=document){
     const nodesLayer=$('#constellation-nodes',starSection);
     const selNode=starNodeBySlug.get(selSlug);
 
-    if(linksLayer&&selNode){
-      const clLines=clusterNeighbors.map(s=>starNodeBySlug.get(s)).filter(Boolean)
-        .map(t=>`<line class="constellation-link" x1="${selNode.x.toFixed(1)}" y1="${selNode.y.toFixed(1)}" x2="${t.x.toFixed(1)}" y2="${t.y.toFixed(1)}"/>`);
-      const lbLines=labelNeighbors.map(s=>starNodeBySlug.get(s)).filter(Boolean)
-        .map(t=>`<line class="constellation-link is-label-link" x1="${selNode.x.toFixed(1)}" y1="${selNode.y.toFixed(1)}" x2="${t.x.toFixed(1)}" y2="${t.y.toFixed(1)}"/>`);
-      linksLayer.innerHTML=clLines.concat(lbLines).join('');
+    if(linksLayer){
+      let arcs=[];
+      if(activeCluster){
+        const clNodes=activeCluster.slugs.map(s=>starNodeBySlug.get(s)).filter(Boolean).sort((a,b)=>a.x-b.x);
+        for(let i=0;i<clNodes.length-1;i++){
+          arcs.push(`<path class="constellation-link is-cluster-arc" d="${curveArcPath(clNodes[i],clNodes[i+1],i%2===0?1:-1)}"/>`);
+        }
+      }
+      if(selNode){
+        clusterNeighbors.map(s=>starNodeBySlug.get(s)).filter(Boolean).forEach((t,i)=>{
+          arcs.push(`<path class="constellation-link" d="${curveArcPath(selNode,t,i%2===0?1:-1)}"/>`);
+        });
+        labelNeighbors.map(s=>starNodeBySlug.get(s)).filter(Boolean).forEach((t,i)=>{
+          arcs.push(`<path class="constellation-link is-label-link" d="${curveArcPath(selNode,t,i%2===0?-1:1)}"/>`);
+        });
+      }
+      linksLayer.innerHTML=arcs.join('');
     }
 
     if(nodesLayer){
       nodesLayer.innerHTML=starNodes.map(n=>{
         const sig=getPostSignals(n.slug);
         const dimOut=!matchingSet.has(n.slug);
+        const dimCluster=clusterSet&&!clusterSet.has(n.slug);
         const isAct=n.slug===selSlug;
-        const isNbr=neighborSet.has(n.slug);
+        const isNbr=neighborSet.has(n.slug)||(clusterSet&&clusterSet.has(n.slug)&&!isAct);
         const cls=[
           'star-node',
           isAct?'is-active':'',
           isNbr?'is-neighbor':'',
+          dimCluster?'is-dimmed':'',
           dimOut?'is-filtered-dim':''
         ].filter(Boolean).join(' ');
-        const lblAnchor=n.x>800?'end':'start';
-        const lblDx=n.x>800?-(n.r+7):(n.r+7);
+        // Smart collision-aware label placement
+        let lblAnchor='start',lblX=n.x+(n.r+8),lblY=n.y+4;
+        if(n.x>785){lblAnchor='end';lblX=n.x-(n.r+8);}
+        else if(n.y<74){lblAnchor='middle';lblX=n.x;lblY=n.y+(n.r+16);}
+        else if(n.y>388){lblAnchor='middle';lblX=n.x;lblY=n.y-(n.r+10);}
         return`<g class="${cls}" data-star-slug="${escapeHtml(n.slug)}" role="button" tabindex="${dimOut?-1:0}" aria-label="${escapeHtml(n.post.title)}（${escapeHtml(n.post.date)}，${n.post.readingTime} 分钟）">
-          <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="18" fill="transparent"/>
-          ${sig.starred?`<circle class="star-node-ring" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r+4.5).toFixed(1)}"/>`:''}
+          <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="19" fill="transparent"/>
+          ${isAct?`<circle class="star-active-halo" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r+11).toFixed(1)}"/><circle class="star-active-ring" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r+6.5).toFixed(1)}"/>`:''}
+          ${sig.starred?`<circle class="star-node-ring" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r+4.2).toFixed(1)}"/>`:''}
           <circle class="star-node-core star-cat-${n.cat}" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r.toFixed(1)}"/>
-          <text class="star-node-label" x="${(n.x+lblDx).toFixed(1)}" y="${(n.y+4).toFixed(1)}" text-anchor="${lblAnchor}">${escapeHtml(n.post.title)}</text>
+          <text class="star-node-label" x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="${lblAnchor}">${escapeHtml(n.post.title)}</text>
         </g>`;
       }).join('');
     }
@@ -1978,22 +2067,50 @@ function mountArchiveExplorer(main=document){
   });
 
   starSection.addEventListener('click',e=>{
+    const clBtn=e.target.closest('[data-star-cluster]');
+    if(clBtn){
+      SFX.play('constellation');
+      const next=clBtn.dataset.starCluster;
+      state.cluster=(next===state.cluster&&next!=='all')?'all':next;
+      renderConstellation();
+      return;
+    }
     const node=e.target.closest('[data-star-slug]');
     if(node){
       SFX.play('constellation');
-      state.activeSlug=node.dataset.starSlug;
+      const nextSlug=node.dataset.starSlug;
+      const cl=state.cluster!=='all'?STORY_CLUSTERS.find(c=>c.id===state.cluster):null;
+      if(cl&&!cl.slugs.includes(nextSlug))state.cluster='all';
+      state.activeSlug=nextSlug;
       renderConstellation();
       return;
     }
     const jump=e.target.closest('[data-jump-star]');
     if(jump){
       SFX.play('constellation');
-      state.activeSlug=jump.dataset.jumpStar;
+      const nextSlug=jump.dataset.jumpStar;
+      const cl=state.cluster!=='all'?STORY_CLUSTERS.find(c=>c.id===state.cluster):null;
+      if(cl&&!cl.slugs.includes(nextSlug))state.cluster='all';
+      state.activeSlug=nextSlug;
       renderConstellation();
     }
   });
 
   starSection.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();
+      const activeCluster=state.cluster!=='all'?STORY_CLUSTERS.find(c=>c.id===state.cluster):null;
+      const clusterSet=activeCluster?new Set(activeCluster.slugs):null;
+      const visible=starNodes.filter(n=>matchesPost(n.post)&&(!clusterSet||clusterSet.has(n.slug))).sort((a,b)=>a.x-b.x);
+      if(!visible.length)return;
+      const cur=Math.max(0,visible.findIndex(n=>n.slug===state.activeSlug));
+      const next=(cur+(e.key==='ArrowRight'?1:-1)+visible.length)%visible.length;
+      SFX.play('constellation');
+      state.activeSlug=visible[next].slug;
+      renderConstellation();
+      $(`[data-star-slug="${state.activeSlug}"]`,starSection)?.focus?.();
+      return;
+    }
     if(e.key!=='Enter'&&e.key!==' ')return;
     const node=e.target.closest('[data-star-slug]');
     if(node){

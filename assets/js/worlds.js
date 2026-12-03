@@ -285,7 +285,12 @@
   /* =====================================================================
    * 2. SPECIMEN MICROSCOPE & RISOGRAPH SPLIT-PLATE INSPECTOR
    * ===================================================================== */
-  let specModal=null,specLastFocus=null,specCurrentIndex=0,specZoom=1;
+  let specModal=null,specLastFocus=null,specCurrentIndex=0,specZoom=1,specPanX=0,specPanY=0;
+
+  function applySpecTransform(box){
+    if(!box)return;
+    box.style.transform=`translate3d(${specPanX.toFixed(1)}px,${specPanY.toFixed(1)}px,0) scale(${specZoom})`;
+  }
 
   function ensureSpecimenModal(){
     if(specModal)return specModal;
@@ -300,10 +305,12 @@
     specModal.innerHTML=`
       <div class="specimen-dialog">
         <div class="specimen-viewport" id="spec-viewport">
-          <div class="specimen-plate-box" id="spec-plate-box" data-plate="canon">
-            <img id="spec-img-main" alt="">
-            <img class="specimen-plate-ghost is-ochre" id="spec-img-ochre" alt="" aria-hidden="true">
-            <img class="specimen-plate-ghost is-cyan" id="spec-img-cyan" alt="" aria-hidden="true">
+          <div class="specimen-stage-clip" id="spec-stage-clip">
+            <div class="specimen-plate-box" id="spec-plate-box" data-plate="canon">
+              <img id="spec-img-main" alt="" draggable="false">
+              <img class="specimen-plate-ghost is-ochre" id="spec-img-ochre" alt="" aria-hidden="true" draggable="false">
+              <img class="specimen-plate-ghost is-cyan" id="spec-img-cyan" alt="" aria-hidden="true" draggable="false">
+            </div>
           </div>
           <div class="specimen-lens-bar" role="group" aria-label="印刷分色检视模式">
             <button type="button" class="active" data-plate-mode="canon">原版 PLATE</button>
@@ -347,31 +354,54 @@
       btn.classList.add('active');
       $('#spec-plate-box',specModal).dataset.plate=btn.dataset.plateMode;
     }));
+    const stageClip=$('#spec-stage-clip',specModal);
     $('#spec-zoom-btn',specModal).addEventListener('click',()=>{
+      window.LensSFX?.play?.('tick');
       specZoom=specZoom>=2.2?1:Number((specZoom+0.6).toFixed(1));
-      $('#spec-plate-box',specModal).style.transform=`scale(${specZoom})`;
+      if(specZoom<=1){specPanX=0;specPanY=0;}
+      stageClip?.classList.toggle('is-zoomed',specZoom>1);
+      applySpecTransform($('#spec-plate-box',specModal));
       $('#spec-zoom-btn',specModal).textContent=`放大 ${specZoom.toFixed(1)}×`;
     });
-    $('#spec-viewport',specModal).addEventListener('pointermove',e=>{
+    let panDown=false,panStartX=0,panStartY=0,panBaseX=0,panBaseY=0;
+    stageClip?.addEventListener('pointerdown',e=>{
+      if(specZoom<=1||e.button!==0)return;
+      panDown=true;panStartX=e.clientX;panStartY=e.clientY;panBaseX=specPanX;panBaseY=specPanY;
+      stageClip.classList.add('is-panning');
+      stageClip.setPointerCapture?.(e.pointerId);
+    });
+    stageClip?.addEventListener('pointermove',e=>{
       const box=$('#spec-plate-box',specModal);
+      if(panDown&&specZoom>1){
+        const maxPan=160*(specZoom-1);
+        specPanX=Math.max(-maxPan,Math.min(maxPan,panBaseX+(e.clientX-panStartX)));
+        specPanY=Math.max(-maxPan,Math.min(maxPan,panBaseY+(e.clientY-panStartY)));
+        applySpecTransform(box);
+        return;
+      }
       if(!box||box.dataset.plate!=='riso'||(e.pointerType&&e.pointerType!=='mouse'))return;
       const r=e.currentTarget.getBoundingClientRect();
       if(!r.width||!r.height)return;
-      const rx=((e.clientX-r.left)/r.width-.5)*18;
-      const ry=((e.clientY-r.top)/r.height-.5)*12;
+      const rx=((e.clientX-r.left)/r.width-.5)*14;
+      const ry=((e.clientY-r.top)/r.height-.5)*10;
       box.style.setProperty('--riso-x',rx.toFixed(1)+'px');
       box.style.setProperty('--riso-y',ry.toFixed(1)+'px');
-    },{passive:true});
+    });
+    const endPan=()=>{panDown=false;stageClip?.classList.remove('is-panning');};
+    stageClip?.addEventListener('pointerup',endPan);
+    stageClip?.addEventListener('pointercancel',endPan);
     return specModal;
   }
 
   function showSpecimenIndex(idx){
     const item=CATALOG[(idx+CATALOG.length)%CATALOG.length];
     specCurrentIndex=CATALOG.indexOf(item);
-    specZoom=1;
+    specZoom=1;specPanX=0;specPanY=0;
+    const stageClip=$('#spec-stage-clip',specModal);
+    stageClip?.classList.remove('is-zoomed','is-panning');
     const box=$('#spec-plate-box',specModal);
     if(box){
-      box.style.transform='scale(1)';
+      applySpecTransform(box);
       box.dataset.plate='canon';
       box.dataset.itemType=item.type;
       box.style.removeProperty('--riso-x');
