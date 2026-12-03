@@ -1,0 +1,10 @@
+{
+  "origins": [
+    "https://chengtidian-cpu.github.io"
+  ],
+  "originsRegex": [
+    "^https://[a-z0-9-]+\\.e2b\\.app$",
+    "^http://(localhost|127\\.0\\.0\\.1)(:\\d+)?$"
+  ],
+  "defaultCommentOrder": "newest"
+}

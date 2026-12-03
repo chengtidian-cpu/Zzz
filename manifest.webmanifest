@@ -1,0 +1,17 @@
+{
+ "name": "Lens Zzz 的小屋",
+ "short_name": "Lens Zzz",
+ "description": "梦的碎片，散落在尘世间",
+ "start_url": "/Zzz/",
+ "display": "standalone",
+ "background_color": "#0b0b0a",
+ "theme_color": "#0b0b0a",
+ "icons": [
+  {
+   "src": "/Zzz/assets/images/favicon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ]
+}
