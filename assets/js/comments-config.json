@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "repo": "chengtidian-cpu/Zzz",
+  "repoId": "R_kgDOWEDY2A",
+  "category": "Announcements",
+  "categoryId": "DIC_kwDOWEDY2M4DMeqt",
+  "mapping": "pathname",
+  "strict": "0",
+  "reactionsEnabled": "1",
+  "inputPosition": "top",
+  "theme": "preferred_color_scheme",
+  "lang": "zh-CN",
+  "loading": "eager"
+}
