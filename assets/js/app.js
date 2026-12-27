@@ -1,6 +1,12 @@
 /* Lens Zzz 的小屋 — Dream Archive interaction layer */
 (function(){
 'use strict';
+if(!document.querySelector('link[data-lens-read-aloud]')){
+  const readAloudCSS=document.createElement('link');readAloudCSS.rel='stylesheet';readAloudCSS.href='/Zzz/assets/css/read-aloud.css?v=20261227d';readAloudCSS.dataset.lensReadAloud='1';document.head.appendChild(readAloudCSS);
+}
+if(!document.querySelector('script[data-lens-read-aloud]')){
+  const readAloudJS=document.createElement('script');readAloudJS.src='/Zzz/assets/js/read-aloud.js?v=20261227d';readAloudJS.async=false;readAloudJS.dataset.lensReadAloud='1';document.head.appendChild(readAloudJS);
+}
 const D = window.SITE_DATA || {posts:[],labels:[],site:{}};
 function resolveAssetUrl(src){
   const s=String(src??'').trim();
@@ -4235,6 +4241,7 @@ function mountPage(){
     mountHomeEntrance(main,false);
   }
   updateScrollMetrics();onScroll();
+  document.dispatchEvent(new CustomEvent('lens:routechange'));
 }
 mountPage();
 
@@ -4285,7 +4292,7 @@ enhancePaletteUI();
 async function loadSearch(){
   if(searchData)return searchData;
   try{
-    const r=await fetch('/Zzz/assets/js/search.json?v=20261227b');
+    const r=await fetch('/Zzz/assets/js/search.json?v=20261227c');
     if(!r.ok)throw new Error('search '+r.status);
     searchData=await r.json();
     return searchData;
@@ -4400,6 +4407,14 @@ let awaitingAutoplay=false,gestureHandler=null;
 const playerRoot=$('#player'),disc=$('#player-disc'),playerPanel=$('#player-panel'),trackName=$('#track-name'),trackStatus=$('#track-status'),trackProgress=$('#track-progress'),trackList=$('#track-list');
 
 let deckBadgeEl=null,trackArtistEl=null,timeCurEl=null,timeTotEl=null,seekTipEl=null,sleepPillEl=null,btnModeEl=null,btnSleepEl=null,btnMuteEl=null,btnSfxEl=null,btnHapticsEl=null,btnGyroEl=null,timelineEl=$('.player-timeline',playerRoot||document);
+let readAloudActive=false;
+document.addEventListener('lens:readaloud',e=>{
+  readAloudActive=!!e.detail?.active;
+  if(readAloudActive){clearAutoplayArm();if(!audio.paused)audio.pause();}
+});
+document.addEventListener('lens:readaloud-panel',e=>{
+  if(e.detail?.open&&playerRoot?.classList.contains('open')){playerRoot.classList.remove('open');disc?.setAttribute('aria-expanded','false');stopViz();}
+});
 
 function setUserPaused(val){
   userPaused=!!val;
@@ -4716,14 +4731,14 @@ function clearAutoplayArm(){
   }
 }
 function armGestureAutoplay(){
-  if(userPaused||!audio.paused||awaitingAutoplay)return;
+  if(readAloudActive||userPaused||!audio.paused||awaitingAutoplay)return;
   awaitingAutoplay=true;
   disc?.classList.add('is-armed');
   if(trackStatus)trackStatus.textContent='轻触页面任意处 · 自动接入声景 ♪';
   gestureHandler=(e)=>{
     SFX.unlock();
-    if(userPaused||!audio.paused){clearAutoplayArm();return}
-    if(e.target?.closest?.('#btn-play,#btn-player-close')){clearAutoplayArm();return}
+    if(readAloudActive||userPaused||!audio.paused){clearAutoplayArm();return}
+    if(e.target?.closest?.('#btn-play,#btn-player-close,#lens-read-aloud,#read-aloud-inline')){clearAutoplayArm();return}
     clearAutoplayArm();
     if(audio.src){
       audio.play().catch(()=>{});
@@ -4732,7 +4747,7 @@ function armGestureAutoplay(){
   ['pointerdown','keydown','touchstart','click'].forEach(ev=>document.addEventListener(ev,gestureHandler,{passive:true}));
 }
 function attemptAutoplay(){
-  if(userPaused||!audio.src||!audio.paused)return;
+  if(readAloudActive||userPaused||!audio.src||!audio.paused)return;
   try{
     const p=audio.play();
     if(p&&typeof p.then==='function'){
@@ -4892,7 +4907,7 @@ $('#player-disc')?.addEventListener('click',()=>{
   const open=playerRoot.classList.toggle('open');
   SFX.play(open?'page':'close');
   disc?.setAttribute('aria-expanded',String(open));
-  if(open){if(!playlist.length)ensurePlaylist(false);startViz()}
+  if(open){window.LensReadAloud?.close?.();if(!playlist.length)ensurePlaylist(false);startViz()}
   else stopViz();
 });
 $('#btn-list')?.addEventListener('click',async()=>{
