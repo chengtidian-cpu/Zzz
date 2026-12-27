@@ -306,8 +306,8 @@ window.LensSFX = SFX;
     if(SFX.isEnabled()) SFX.unlock();
   };
   try{
-    addEventListener('pointerdown', armGesture, { capture: true, once: true, passive: true });
-    addEventListener('keydown', armGesture, { capture: true, once: true, passive: true });
+    addEventListener('pointerdown', armGesture, { once: true, passive: true });
+    addEventListener('keydown', armGesture, { once: true, passive: true });
   }catch(e){}
 })();
 
@@ -665,36 +665,34 @@ function isImageReadyInDom(key,root=document){
   return false;
 }
 function collectPageImageUrls(root=document,opts={}){
-  const {isHome=false,isWorld=false,extraUrls=[],flipEager=true}=opts;
-  const seen=new Set();
-  const out=[];
+  const {isHome=false,isWorld=false,extraUrls=[],flipEager=false,criticalOnly=false}=opts;
+  const seen=new Set(),out=[];
   const push=(raw)=>{
     const k=normalizeImgKey(raw);
     if(!k||seen.has(k))return;
-    seen.add(k);
-    out.push(k);
+    seen.add(k);out.push(k);
   };
   const scope=(root&&root.querySelectorAll)?root:document;
-  const highSelectors=['.hero-bg img','.world-page-hero img','.post-hero-img img','.world-overview-frame img','.world-teaser-art img','.featured-grid img'];
-  highSelectors.forEach(sel=>$$(sel,scope).forEach(el=>{
-    if(flipEager){el.loading='eager';el.decoding='async'}
-    push(el.getAttribute('src'));
-  }));
-  if(isHome&&HERO_SLIDES[0])push(HERO_SLIDES[0].src);
-  $$('img[src]',scope).forEach(el=>{
-    if(flipEager){el.loading='eager';el.decoding='async'}
+  const critical=['.hero-bg img','.post-hero-img img','.world-page-hero img','.world-overview-frame img'];
+  critical.forEach(sel=>{
+    const el=$(sel,scope);
+    if(!el)return;
+    if(flipEager){el.loading='eager';el.decoding='async';el.setAttribute('fetchpriority','high')}
     push(el.getAttribute('src'));
   });
-  if(scope!==document&&isHome){
-    $$('.drawer-profile img',document).forEach(el=>push(el.getAttribute('src')));
-  }
-  if(isHome){
-    HERO_SLIDES.forEach(s=>push(s.src));
-  }
-  if(isWorld&&Array.isArray(extraUrls)){
-    extraUrls.forEach(push);
-  }
+  if(isHome&&!out.length&&HERO_SLIDES[0])push(HERO_SLIDES[0].src);
+  if(criticalOnly)return out;
+  $$('img[src]',scope).forEach(el=>push(el.getAttribute('src')));
+  if(isHome)HERO_SLIDES.forEach(s=>push(s.src));
+  if(isWorld&&Array.isArray(extraUrls))extraUrls.forEach(push);
   return out;
+}
+function preloadImagesInBackground(urls=[],root=document,signal){
+  const pending=urls.filter(u=>!isImageReadyInDom(u,root));
+  if(!pending.length||navigator.connection?.saveData)return;
+  const run=()=>{if(!signal?.aborted)preloadImagesWithProgress(pending,{root,concurrency:2,perImageTimeout:3500,totalTimeout:20000,signal})};
+  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:1500});
+  else setTimeout(run,400);
 }
 function preloadImagesWithProgress(urls=[],opts={}){
   const {root=document,onProgress,concurrency=6,perImageTimeout=15000,totalTimeout=32000,signal}=opts;
@@ -744,7 +742,8 @@ function preloadImagesWithProgress(urls=[],opts={}){
         done=true;
         clearTimeout(tId);
         if(ok)rememberDecodedImage(url,im);
-        else failed++;
+        if(settled){res();return}
+        if(!ok)failed++;
         completed=Math.min(total,completed+1);
         onProgress?.({loaded:completed,total,failed,cached,url});
         res();
@@ -782,7 +781,7 @@ let worldsLoadPromise=null;
 function ensureWorldsLoaded(){
   if(window.LensWorlds)return Promise.resolve(window.LensWorlds);
   if(!worldsLoadPromise){
-    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261203b').then(r=>{
+    worldsLoadPromise=fetch('/Zzz/assets/js/worlds.js?v=20261227b').then(r=>{
       if(!r.ok)throw new Error('worlds '+r.status);
       return r.text();
     }).then(code=>{
@@ -845,7 +844,7 @@ function runSiteBoot(forceReplay=false){
           <p class="boot-motto"><span>梦的碎片，</span><em>散落在尘世间</em></p>
           <div class="boot-rail"><i id="boot-rail-bar"></i></div>
           <div class="boot-meta"><span id="boot-frame">IMG 00 / --</span><span id="boot-pct">000%</span></div>
-          <p class="boot-status-note" id="boot-status-note">正在加载全部页面图像，完成后自动进入</p>
+          <p class="boot-status-note" id="boot-status-note">正在载入首屏图像，点任意处可进入</p>
           <button type="button" class="boot-skip" id="boot-skip">跳过等待直接进入 ↗</button>
         </div>
       `;
@@ -887,9 +886,9 @@ function runSiteBoot(forceReplay=false){
         }
       }
       if(noteEl){
-        if(totalCount>0&&doneCount>=totalCount)noteEl.textContent=`全部 ${totalCount} 张图像已就绪 ✦`;
-        else if(totalCount>0)noteEl.textContent=`正在预加载页面图像 (${doneCount}/${totalCount})，完成后自动进入`;
-        else noteEl.textContent='正在校准档案馆画面…';
+        if(totalCount>0&&doneCount>=totalCount)noteEl.textContent='首屏图像已就绪 ✦';
+        else if(totalCount>0)noteEl.textContent=`正在载入首屏图像 (${doneCount}/${totalCount})，点任意处可进入`;
+        else noteEl.textContent='点任意处即可进入';
       }
     };
 
@@ -938,14 +937,13 @@ function runSiteBoot(forceReplay=false){
     }
 
     let finished=false;
-    const onCurtainClick=(e)=>{
-      if(e.target.closest?.('.boot-skip')||!e.target.closest?.('.boot-core'))finishBoot();
-    };
+    const onCurtainClick=()=>finishBoot();
     const finishBoot=()=>{
       if(finished||bootSig?.aborted)return;
       finished=true;
       clearTimeout(bootTimer);
       curtain.removeEventListener('click',onCurtainClick);
+      $('#boot-skip',curtain)?.removeEventListener('click',finishBoot);
       bootDismissHandler=null;
       try{sessionStorage.setItem('lenszzz:booted','1')}catch(e){}
       setBootProgress(1,total,total);
@@ -968,13 +966,9 @@ function runSiteBoot(forceReplay=false){
     curtain.addEventListener('click',onCurtainClick);
     $('#boot-skip',curtain)?.addEventListener('click',finishBoot,{once:true});
 
-    const minHold=pendingInitial===0?(reduced?40:(quick?200:520)):(reduced?60:220);
+    const minHold=pendingInitial===0?(reduced?40:(quick?120:320)):(reduced?60:160);
     const preloadPromise=preloadImagesWithProgress(urls,{
-      root:document,
-      concurrency:6,
-      perImageTimeout:15000,
-      totalTimeout:32000,
-      signal:bootSig,
+      root:document,concurrency:2,perImageTimeout:1800,totalTimeout:2200,signal:bootSig,
       onProgress:({loaded,total:t})=>{
         if(finished||bootSig?.aborted)return;
         const p=t>0?(loaded/t):1;
@@ -983,25 +977,29 @@ function runSiteBoot(forceReplay=false){
     });
     const fontsReady=Promise.race([
       document.fonts?.ready?.catch?.(()=>{})||Promise.resolve(),
-      new Promise(r=>setTimeout(r,900))
+      new Promise(r=>setTimeout(r,450))
     ]);
     const minHoldPromise=new Promise(r=>setTimeout(r,minHold));
     Promise.all([preloadPromise,fontsReady,minHoldPromise]).then(finishBoot);
-    bootTimer=setTimeout(finishBoot,33500);
+    bootTimer=setTimeout(finishBoot,2400);
   };
 
   if(isWorld&&!window.LensWorlds&&!forceReplay){
-    if(quick)root.dataset.bootMode='quick';
-    root.dataset.boot='loading';
-    createCurtain();
-    Promise.race([ensureWorldsLoaded(),new Promise(r=>setTimeout(r,3000))]).then(()=>{
-      const urls=collectPageImageUrls(document,{isHome:false,isWorld:true,extraUrls:window.LensWorlds?.getCatalogUrls?.()||[],flipEager:true});
-      startCurtainWithUrls(urls);
+    const urls=collectPageImageUrls(document,{isHome:false,isWorld:true,criticalOnly:true,flipEager:true});
+    if(urls.length)startCurtainWithUrls(urls);
+    else{delete root.dataset.boot;delete root.dataset.bootMode}
+    ensureWorldsLoaded().then(()=>{
+      if(bootSig?.aborted)return;
+      const all=collectPageImageUrls(document,{isHome:false,isWorld:true,extraUrls:window.LensWorlds?.getCatalogUrls?.()||[]});
+      preloadImagesInBackground(all.filter(u=>!urls.includes(u)),document,bootSig);
     });
     return;
   }
-  const urls=collectPageImageUrls(document,{isHome,isWorld,extraUrls:isWorld?(window.LensWorlds?.getCatalogUrls?.()||[]):[],flipEager:true});
+  const opts={isHome,isWorld,extraUrls:isWorld?(window.LensWorlds?.getCatalogUrls?.()||[]):[]};
+  const urls=collectPageImageUrls(document,{...opts,criticalOnly:true,flipEager:true});
   startCurtainWithUrls(urls);
+  const all=collectPageImageUrls(document,opts);
+  preloadImagesInBackground(all.filter(u=>!urls.includes(u)),document,bootSig);
 }
 
 function shuffleCopy(arr){
@@ -1027,7 +1025,9 @@ function mountHeroCarousel(root=document){
   hero.dataset.carouselBound='1';
   const gen=heroCarouselGen;
   const SLIDE_MS=6800;
-  const slides=shuffleCopy(HERO_SLIDES);
+  const initialSrc=$('img',bg)?.getAttribute('src')||HERO_SLIDES[0]?.src;
+  const initial=HERO_SLIDES.find(s=>normalizeImgKey(s.src)===normalizeImgKey(initialSrc))||HERO_SLIDES[0];
+  const slides=initial?[initial,...shuffleCopy(HERO_SLIDES.filter(s=>s!==initial))]:shuffleCopy(HERO_SLIDES);
   let idx=0,paused=reduced,activeLayer=0;
 
   let imgs=$$('img',bg);
@@ -1265,7 +1265,7 @@ function setRouteHudProgress(done=0,total=0,note=''){
     else if(total>0){
       const pct=Math.round(ratio*100);
       const padW=Math.max(2,String(total).length);
-      meta.textContent=`图像预加载 ${String(done).padStart(padW,'0')} / ${String(total).padStart(padW,'0')} · ${pct}% · 点击跳过`;
+      meta.textContent=`首屏图像 ${String(done).padStart(padW,'0')} / ${String(total).padStart(padW,'0')} · ${pct}% · 其余后台载入`;
     }else{
       meta.textContent='正在读取档案页…';
     }
@@ -1317,12 +1317,10 @@ async function mountComments(){
   const host=$('#giscus-thread');if(!host)return;
   delete host.dataset.giscusLoaded;
   const setup=`<div class="comments-setup"><span class="setup-signal">◉</span><div><b>公开讨论区待绑定仓库</b><p>Giscus 将评论保存在 GitHub Discussions。启用前需有公开仓库、开启 Discussions，并将仓库 ID 与分类 ID 写入 <code>assets/js/comments-config.json</code>。</p><a href="https://giscus.app/zh-CN" target="_blank" rel="noopener">打开 Giscus 设置说明 ↗</a></div></div>`;
-  if(!commentsConfigPromise)commentsConfigPromise=fetch('/Zzz/assets/js/comments-config.json').then(r=>r.ok?r.json():null).catch(()=>{commentsConfigPromise=null;return null});
+  if(!commentsConfigPromise)commentsConfigPromise=fetch('/Zzz/assets/js/comments-config.json?v=20261227b').then(r=>r.ok?r.json():null).catch(()=>{commentsConfigPromise=null;return null});
   const c=await commentsConfigPromise;
   if(!document.contains(host))return;
   if(!c||!c.enabled||!c.repoId||!c.categoryId){host.innerHTML=setup;return}
-  host.dataset.giscusLoaded='1';
-
   const canonicalPath=(host.dataset.commentPath||location.pathname||'/').replace(/\/index\.html$/,'/');
   const backlinkUrl='https://chengtidian-cpu.github.io'+(canonicalPath.startsWith('/')?canonicalPath:'/'+canonicalPath);
   let metaBacklink=$('meta[name="giscus:backlink"]');
@@ -1401,11 +1399,13 @@ async function mountComments(){
   activeCommentCleanup=detachListeners;
 
   const showFallback=(reason,detail='')=>{
-    if(settled)return;
-    settled=true;
-    detachListeners();
-    delete host.dataset.giscusLoaded;
-    container.hidden=true;
+    if(settled||!document.contains(host))return;
+    if(reason!=='timeout'){settled=true;detachListeners()}
+    if(reason==='timeout'){
+      clearTimeout(timeoutId);timeoutId=0;
+      if(container.querySelector('iframe'))setGiscusTheme();
+    }else delete host.dataset.giscusLoaded;
+    container.hidden=false;
     const notInstalled=/not installed|installation/i.test(detail);
     const title=notInstalled
       ?'仓库尚未安装 Giscus 评论应用'
@@ -1437,6 +1437,7 @@ async function mountComments(){
     if(settled)return;
     settled=true;
     detachListeners();
+    host.dataset.giscusLoaded='1';
     if(status.isConnected)status.remove();
     container.hidden=false;
     setGiscusTheme();
@@ -1446,14 +1447,18 @@ async function mountComments(){
   const onGiscusMsg=e=>{
     if(!document.contains(host)){detachListeners();return}
     if(e.origin!=='https://giscus.app'||!e.data||!e.data.giscus)return;
+    const frame=container.querySelector('iframe');
+    if(frame&&e.source&&e.source!==frame.contentWindow)return;
     const g=e.data.giscus;
     if(g.error){
-      showFallback('giscus-error',String(g.error));
+      const detail=String(typeof g.error==='string'?g.error:(g.error.message||g.error));
+      if(/discussion\s+(?:not\s+found|does\s+not\s+exist)|no\s+discussion\s+(?:found|exists)|no\s+matching\s+discussion/i.test(detail)){
+        markSuccess();return;
+      }
+      showFallback('giscus-error',detail);
       return;
     }
-    if(g.discussion||typeof g.resizeHeight==='number'){
-      markSuccess();
-    }
+    if(Object.prototype.hasOwnProperty.call(g,'discussion')||typeof g.resizeHeight==='number')markSuccess();
   };
 
   const script=document.createElement('script');
@@ -1466,7 +1471,7 @@ async function mountComments(){
     repo:c.repo,repoId:c.repoId,category:c.category,categoryId:c.categoryId,
     mapping:useSpecific?'specific':(c.mapping||'pathname'),
     ...(useSpecific?{term:canonicalPath}:{}),
-    strict:c.strict??'0',reactionsEnabled:c.reactionsEnabled??'1',emitMetadata:'0',
+    strict:c.strict??'0',reactionsEnabled:c.reactionsEnabled??'1',emitMetadata:c.emitMetadata??'1',
     inputPosition:c.inputPosition||'top',
     theme:document.documentElement.dataset.theme==='light'?'light':'dark_dimmed',
     lang:c.lang||'zh-CN',loading:c.loading||'eager'
@@ -1484,10 +1489,11 @@ async function mountComments(){
   }
   addEventListener('message',onGiscusMsg);
   script.addEventListener('error',()=>showFallback('script-error'));
-  timeoutId=setTimeout(()=>showFallback('timeout'),7000);
+  timeoutId=setTimeout(()=>showFallback('timeout'),15000);
 
   host.textContent='';
-  host.append(status,container,echoWrap,script);
+  host.append(status,container,echoWrap);
+  container.appendChild(script);
   renderEchoes(false);
 }
 function setGiscusTheme(){
@@ -2042,7 +2048,7 @@ function mountHomeStream(main=document){
       if(state.label==='__starred'&&matchingCards.length===0){
         cnt.textContent='暂无星标碎片 · 去任意文章末尾点「留一颗星」吧 ☆(･ω･)';
       }else if(!hasFilter){
-        cnt.textContent=`共 ${cards.length} 篇时间流（含首屏推荐共 ${posts.length} 篇）`;
+        cnt.textContent=`共 ${cards.length} 篇时间流（含首屏推荐共 ${(D.posts||[]).length} 篇）`;
       }else{
         const parts=[];
         if(state.label!=='all')parts.push(state.label==='__starred'?'已加星':state.label);
@@ -2180,14 +2186,16 @@ function mountArchiveExplorer(main=document){
   peekAside.setAttribute('aria-label','篇目实时预览台');
   wrap.appendChild(peekAside);
 
-  // Build 28 chronological months (2024-09 .. 2026-12)
+  const dated=posts.map(p=>({post:p,date:p.date||''})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isFinite(Date.parse(x.date+'T00:00:00Z')));
+  const dates=dated.map(x=>x.date).sort();
+  const minDate=dates[0]||new Date().toISOString().slice(0,10),maxDate=dates[dates.length-1]||minDate;
+  const minMonth=minDate.slice(0,7),maxMonth=maxDate.slice(0,7);
+  const [minYear,minMonthNum]=minMonth.split('-').map(Number),[maxYear,maxMonthNum]=maxMonth.split('-').map(Number);
+  const years=Array.from({length:Math.max(0,maxYear-minYear+1)},(_,i)=>String(minYear+i));
   const months=[];
-  for(let y=2024;y<=2026;y++){
-    const mStart=(y===2024)?9:1;
-    const mEnd=12;
-    for(let m=mStart;m<=mEnd;m++){
-      months.push(`${y}-${String(m).padStart(2,'0')}`);
-    }
+  for(let y=minYear;y<=maxYear;y++){
+    const mStart=y===minYear?minMonthNum:1,mEnd=y===maxYear?maxMonthNum:12;
+    for(let m=mStart;m<=mEnd;m++)months.push(`${y}-${String(m).padStart(2,'0')}`);
   }
   const monthCounts=new Map(months.map(m=>[m,0]));
   posts.forEach(p=>{
@@ -2233,7 +2241,7 @@ function mountArchiveExplorer(main=document){
     <div class="archive-pulse-row">
       <div class="archive-pulse-head">
         <span id="archive-summary"></span>
-        <div><span>2024.09 — 2026.12 月度密度脉冲（点按直达月份）</span> <button type="button" class="archive-pulse-reset" id="archive-reset" hidden>重置全部 ↺</button></div>
+        <div><span>${minMonth.replace('-','.')} — ${maxMonth.replace('-','.')} 月度密度脉冲（点按直达月份）</span> <button type="button" class="archive-pulse-reset" id="archive-reset" hidden>重置全部 ↺</button></div>
       </div>
       <div class="archive-pulse-bars">${pulseBarsHtml}</div>
     </div>`;
@@ -2247,13 +2255,16 @@ function mountArchiveExplorer(main=document){
   explorer.appendChild(starSection);
 
   // Precompute deterministic non-overlapping constellation coordinates
-  const tMin=Date.parse('2024-09-15T00:00:00Z');
-  const tMax=Date.parse('2027-01-10T00:00:00Z');
-  const logMin=Math.log1p(2),logMax=Math.log1p(55);
+  const firstTime=Date.parse(minDate+'T00:00:00Z'),lastTime=Date.parse(maxDate+'T00:00:00Z');
+  const padding=Math.max(86400000,Math.min(15*86400000,(lastTime-firstTime)*0.04));
+  const tMin=firstTime-padding,tMax=lastTime+padding;
+  const readingMax=Math.max(5,...posts.map(p=>Number(p.readingTime)||0));
+  const logMin=Math.log1p(2),logMax=Math.log1p(readingMax+1);
   const starNodes=posts.map(p=>{
-    const t=Date.parse((p.date||'2025-06-01')+'T00:00:00Z')||tMin;
-    const nx=(t-tMin)/(tMax-tMin);
-    const ny=(Math.log1p(Math.max(2,p.readingTime||2))-logMin)/(logMax-logMin);
+    const parsed=Date.parse((p.date||'')+'T00:00:00Z');
+    const t=Number.isFinite(parsed)?parsed:firstTime;
+    const nx=Math.max(0,Math.min(1,(t-tMin)/(tMax-tMin)));
+    const ny=Math.max(0,Math.min(1,(Math.log1p(Math.max(2,p.readingTime||2))-logMin)/(logMax-logMin)));
     const x=78+nx*846;
     const y=62+ny*346;
     const r=Math.max(4.8,Math.min(10.8,3.6+Math.sqrt(p.chars||800)*0.048));
@@ -2283,10 +2294,11 @@ function mountArchiveExplorer(main=document){
 
   const yearTickX=(iso)=>{
     const t=Date.parse(iso+'T00:00:00Z');
-    return (78+((t-tMin)/(tMax-tMin))*846).toFixed(1);
+    return 78+((t-tMin)/(tMax-tMin))*846;
   };
-  const x2025=yearTickX('2025-01-01');
-  const x2026=yearTickX('2026-01-01');
+  const yearTicks=years.slice(1).map(y=>({year:y,x:yearTickX(y+'-01-01')})).filter(t=>t.x>130&&t.x<860);
+  const yearLines=yearTicks.map(t=>`<line class="starfield-grid-line" x1="${t.x.toFixed(1)}" y1="30" x2="${t.x.toFixed(1)}" y2="438"/>`).join('');
+  const yearLabels=yearTicks.map(t=>`<text class="starfield-axis-txt" x="${t.x.toFixed(1)}" y="24">${t.year}</text>`).join('');
 
   // Deterministic ambient background stars + astrolabe perimeter graduation ticks
   const bgStarsHtml=Array.from({length:38},(_,i)=>{
@@ -2312,7 +2324,7 @@ function mountArchiveExplorer(main=document){
   starSection.innerHTML=`
     <div class="starfield-canvas-box">
       <div class="starfield-clusters" role="group" aria-label="故事星系脉络聚焦">${clusterChipsHtml}</div>
-      <svg class="starfield-svg" viewBox="0 0 1000 472" role="img" aria-label="41篇作品在时间与阅读深度上的星域罗盘图">
+      <svg class="starfield-svg" viewBox="0 0 1000 472" role="img" aria-label="${posts.length}篇作品在时间与阅读深度上的星域罗盘图">
         <defs>
           <radialGradient id="star-nebula-glow" cx="50%" cy="50%" r="54%">
             <stop offset="0%" stop-color="rgba(201,151,79,.16)"/>
@@ -2331,17 +2343,15 @@ function mountArchiveExplorer(main=document){
           <line class="astrolabe-axis" x1="500" y1="32" x2="500" y2="440"/>
           ${dialTicksHtml}
         </g>
-        <line class="starfield-grid-line" x1="${x2025}" y1="30" x2="${x2025}" y2="438"/>
-        <line class="starfield-grid-line" x1="${x2026}" y1="30" x2="${x2026}" y2="438"/>
+        ${yearLines}
         <line class="starfield-grid-line" x1="56" y1="176" x2="958" y2="176"/>
         <line class="starfield-grid-line" x1="56" y1="312" x2="958" y2="312"/>
-        <text class="starfield-axis-txt" x="78" y="24">2024.09</text>
-        <text class="starfield-axis-txt" x="${x2025}" y="24">2025</text>
-        <text class="starfield-axis-txt" x="${x2026}" y="24">2026</text>
-        <text class="starfield-axis-txt" x="912" y="24">2026.12</text>
+        <text class="starfield-axis-txt" x="78" y="24">${minMonth.replace('-','.')}</text>
+        ${yearLabels}
+        <text class="starfield-axis-txt" x="912" y="24">${maxMonth.replace('-','.')}</text>
         <text class="starfield-axis-txt" x="14" y="72">≤5分</text>
         <text class="starfield-axis-txt" x="14" y="240">10分</text>
-        <text class="starfield-axis-txt" x="14" y="408">30–54分</text>
+        <text class="starfield-axis-txt" x="14" y="408">${readingMax>30?'30–'+readingMax:readingMax}分</text>
         <g class="constellation-links" id="constellation-links"></g>
         <g class="constellation-nodes" id="constellation-nodes"></g>
       </svg>
@@ -2572,7 +2582,7 @@ function mountArchiveExplorer(main=document){
       const cmp=(a.date||'').localeCompare(b.date||'');
       return state.sort==='desc'?-cmp:cmp;
     });
-    const yearOrder=state.sort==='desc'?['2026','2025','2024']:['2024','2025','2026'];
+    const yearOrder=state.sort==='desc'?years.slice().reverse():years.slice();
     const byYear=new Map(yearOrder.map(y=>[y,[]]));
     sorted.forEach(p=>{
       const y=(p.date||'').slice(0,4);
@@ -2800,7 +2810,7 @@ function mountArtifactRoom(root=document){
     const status=$('#reliquary-status',root),anglesEl=$('#reliquary-angles',root),modeEl=$('#reliquary-mode',root);
     const wakeBtn=$('#reliquary-wake',root),orbitBtn=$('#reliquary-orbit',root),resetBtn=$('#reliquary-reset',root);
     const controlsWrap=$('.artifact-controls',root);
-    let drag=false,lastX=0,lastY=0,downX=0,downY=0,moved=false,resetMoveTimer=0;
+    let drag=false,lastX=0,lastY=0,downX=0,downY=0,moved=false,suppressClick=false,pointerId=null,resetMoveTimer=0;
     let rx=-23,ry=28,vx=0,vy=0,orbitOn=!reduced,resetTarget=null,inViewport=true,raf=0,lastAngleText='';
     let gyroBound=true,gxOff=0,gyOff=0;
 
@@ -2929,24 +2939,29 @@ function mountArtifactRoom(root=document){
     },{passive:true});
 
     model.addEventListener('pointerdown',e=>{
+      if(drag||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
       resetTarget=null;vx=vy=0;clearTimeout(resetMoveTimer);
-      drag=true;moved=false;lastX=downX=e.clientX;lastY=downY=e.clientY;
+      drag=true;moved=false;suppressClick=false;pointerId=e.pointerId;lastX=downX=e.clientX;lastY=downY=e.clientY;
       model.setPointerCapture?.(e.pointerId);
       ensureLoop();
     });
     model.addEventListener('pointermove',e=>{
-      if(!drag)return;
+      if(!drag||e.pointerId!==pointerId)return;
       const dx=e.clientX-lastX,dy=e.clientY-lastY;
       lastX=e.clientX;lastY=e.clientY;
-      if(Math.hypot(e.clientX-downX,e.clientY-downY)>6)moved=true;
+      if(Math.hypot(e.clientX-downX,e.clientY-downY)>14)moved=true;
+      if(!moved)return;
       vx=-dy*.42;vy=dx*.52;
       setAngle(rx-dy*.55,ry+dx*.65);
     });
-    const stop=()=>{
-      if(!drag)return;
-      drag=false;
+    const stop=e=>{
+      if(!drag||e.pointerId!==pointerId)return;
+      if(e.type==='pointerup'&&Math.hypot(e.clientX-downX,e.clientY-downY)>14)moved=true;
+      suppressClick=moved;
+      drag=false;pointerId=null;
+      if(!moved)vx=vy=0;
       clearTimeout(resetMoveTimer);
-      resetMoveTimer=setTimeout(()=>{moved=false},70);
+      resetMoveTimer=setTimeout(()=>{suppressClick=false;moved=false},400);
       ensureLoop();
     };
     model.addEventListener('pointerup',stop);model.addEventListener('pointercancel',stop);model.addEventListener('lostpointercapture',stop);
@@ -2961,7 +2976,7 @@ function mountArtifactRoom(root=document){
       if(status)status.textContent=awake?'核心共振中 · 检测到 41 处梦境残响':'信号重新沉入静默';
       toast(awake?'档案匣已唤醒：内层星核正在共鸣 ✦':'档案匣重新沉入静默。');
     };
-    model.addEventListener('click',()=>{if(moved){moved=false;return}toggleAwake()});
+    model.addEventListener('click',e=>{if(e.detail!==0&&suppressClick){suppressClick=false;moved=false;return}toggleAwake()});
     wakeBtn?.addEventListener('click',toggleAwake);
     orbitBtn?.addEventListener('click',()=>{
       SFX.play('tick');
@@ -3255,14 +3270,26 @@ function trapFocusIn(container,e){
   if(e.shiftKey&&(document.activeElement===first||!container.contains(document.activeElement))){e.preventDefault();last.focus()}
   else if(!e.shiftKey&&(document.activeElement===last||!container.contains(document.activeElement))){e.preventDefault();first.focus()}
 }
+function syncContentWarning(){
+  const modal=$('#content-warning');if(!modal)return;
+  const check=$('#warning-consent',modal),next=$('#warning-continue',modal);
+  if(next)next.disabled=!check?.checked;
+  try{
+    if(sessionStorage.getItem('lenszzz:content-warning:'+modal.dataset.warningKey)==='accepted'){
+      modal.classList.remove('open');modal.setAttribute('aria-hidden','true');
+    }
+  }catch(e){}
+  syncBodyLock();
+}
 function mountContentWarning(){
-  const modal=$('#content-warning');if(!modal||modal.dataset.bound==='1')return;
+  const modal=$('#content-warning');if(!modal)return;
+  if(modal.dataset.bound==='1'){syncContentWarning();return}
   modal.dataset.bound='1';
   const key='lenszzz:content-warning:'+modal.dataset.warningKey;
-  try{if(sessionStorage.getItem(key)==='accepted')return}catch(e){}
+  try{if(sessionStorage.getItem(key)==='accepted'){syncContentWarning();return}}catch(e){}
   closeLightbox(true);
   const check=$('#warning-consent',modal),next=$('#warning-continue',modal),exit=$('#warning-exit',modal);
-  modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  modal.classList.add('open');modal.setAttribute('aria-hidden','false');syncContentWarning();
   if(check&&next){check.addEventListener('change',()=>{SFX.play('tick');next.disabled=!check.checked});next.addEventListener('click',()=>{
     if(!check.checked)return;SFX.play('page');try{sessionStorage.setItem(key,'accepted')}catch(e){}
     modal.classList.remove('open');modal.setAttribute('aria-hidden','true');syncBodyLock();$('#post-body')?.focus({preventScroll:true});
@@ -3447,7 +3474,7 @@ function onScroll(){
 addEventListener('scroll',()=>{if(activePostSlug&&!navigating)postScrolled=true;onScroll()},{passive:true});updateScrollMetrics();onScroll();
 
 function syncBodyLock(){
-  const locked=!!($('#content-warning.open')||$('#world-mg-overlay.open')||$('#world-specimen-modal.open')||$('#world-infinite-stage.is-fullscreen')||drawer?.classList.contains('open')||palette?.classList.contains('open')||lbState.open);
+  const locked=!!($('#content-warning.open')||$('#world-mg-overlay.open')||$('#world-specimen-modal.open')||$('#world-infinite-stage.is-fullscreen')||$('#side-drawer.open')||$('#command-palette.open')||$('#egg-overlay.open')||lbState.open);
   document.body.style.overflow=locked?'hidden':'';
 }
 window.LensSyncBodyLock=syncBodyLock;
@@ -3502,7 +3529,7 @@ addEventListener('keydown',e=>{
 $$('.side-drawer a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
 
 /* ---------- page transitions + speculative prefetch + View Transitions API ---------- */
-let navigating=false,navSeq=0,navController=null,routeTimer,randomPostTimer=null,currentPath=location.pathname;
+let navigating=false,navSeq=0,navController=null,routeTimer,activeViewTransition=null,currentPath=location.pathname;
 const prefetchCache=new Map(),scrollMemory=new Map();
 function canPrefetch(dest){
   if(dest.origin!==location.origin||dest.pathname===currentPath)return false;
@@ -3536,21 +3563,22 @@ function scrollToHash(hash){
   const target=document.getElementById(id);
   target?.scrollIntoView({behavior:reduced?'auto':'smooth'});
 }
+function routeTextWithTimeout(promise,ms){
+  let timer=0;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('route timeout')),ms)})]).finally(()=>clearTimeout(timer));
+}
 async function navigate(url, push=true){
-  clearTimeout(randomPostTimer);randomPostTimer=null;
-  cleanupComments();stopArtifactLoop?.();stopArtifactLoop=null;stopHeroCarousel();
-  window.LensWorlds?.unmount?.();
   if(document.documentElement.dataset.boot==='loading')dismissBootCurtain();
   closeLightbox(true);syncBodyLock();
   clearTimeout(routeTimer);document.body.classList.remove('arriving','route-fetching','route-preloading');
   const dest=new URL(url,location.href);
   if(dest.origin!==location.origin||dest.pathname==='/Zzz/compass'||dest.pathname.startsWith('/Zzz/compass/')){
-    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching','route-preloading');
+    navController?.abort();navController=null;navSeq++;navigating=false;activeViewTransition?.skipTransition?.();document.body.classList.remove('leaving','route-fetching','route-preloading');
     location.href=dest.href;return;
   }
   if(dest.pathname===currentPath&&dest.search===location.search){
-    navController?.abort();navController=null;navSeq++;navigating=false;document.body.classList.remove('leaving','route-fetching','route-preloading');
-    closePalette(true);setMenu(false);setLanguageMenu(false);
+    navController?.abort();navController=null;navSeq++;navigating=false;activeViewTransition?.skipTransition?.();document.body.classList.remove('leaving','route-fetching','route-preloading');
+    closePalette(true);setMenu(false);setLanguageMenu(false);syncBodyLock();setRouteProgress('reset');
     if(dest.hash){
       scrollToHash(dest.hash);
       if(push&&dest.href!==location.href)history.pushState({path:dest.pathname},'',dest.href);
@@ -3559,6 +3587,8 @@ async function navigate(url, push=true){
     }
     return;
   }
+  cleanupComments();stopArtifactLoop?.();stopArtifactLoop=null;stopHeroCarousel();window.LensWorlds?.unmount?.();
+  activeViewTransition?.skipTransition?.();
   if(push)scrollMemory.set(currentPath+location.search,window.scrollY);
   SFX.play('page');
   navController?.abort();
@@ -3573,18 +3603,17 @@ async function navigate(url, push=true){
   const useVT=!reduced&&typeof document.startViewTransition==='function';
   if(!useVT)document.body.classList.add('leaving');
   savePlayerState();
-  let skipHudHandler=null;
   try{
     const cacheKey=dest.pathname+dest.search;
     const cached=prefetchCache.get(cacheKey);
-    let text=cached&&(Date.now()-cached.ts<300000)?await cached.promise:null;
+    let text=cached&&(Date.now()-cached.ts<300000)?await routeTextWithTimeout(cached.promise,1800).catch(()=>null):null;
     if(seq!==navSeq||controller?.signal?.aborted)return;
     if(!text){
       document.body.classList.add('route-fetching');
-      const response=await fetch(dest.href,{headers:{'X-Requested-With':'LensZzz'},signal:controller?.signal});
+      const response=await routeTextWithTimeout(fetch(dest.href,{headers:{'X-Requested-With':'LensZzz'},signal:controller?.signal}),4500);
       if(seq!==navSeq||controller?.signal?.aborted)return;
       if(!response.ok)throw new Error('route '+response.status);
-      text=await response.text();
+      text=await routeTextWithTimeout(response.text(),4500);
       if(seq!==navSeq||controller?.signal?.aborted)return;
     }
     const parsed=new DOMParser().parseFromString(text,'text/html');
@@ -3592,49 +3621,30 @@ async function navigate(url, push=true){
     if(!incoming)throw new Error('missing main');
     const nextIsHome=!!parsed.body?.classList?.contains('home-view');
     const nextIsWorld=!!parsed.body?.classList?.contains('world-view');
-    if(nextIsWorld&&!window.LensWorlds){
-      document.body.classList.add('route-fetching');
-      setRouteHudProgress(0,0,'正在载入异世界档案图录…');
-      await Promise.race([ensureWorldsLoaded(),new Promise(r=>setTimeout(r,3000))]);
-      if(seq!==navSeq||controller?.signal?.aborted)return;
-    }
     const worldUrls=nextIsWorld?(window.LensWorlds?.getCatalogUrls?.()||[]):[];
-    const targetUrls=collectPageImageUrls(incoming,{isHome:nextIsHome,isWorld:nextIsWorld,extraUrls:worldUrls,flipEager:true});
-    const pendingUrls=targetUrls.filter(u=>!decodedImageCache.has(u));
+    const opts={isHome:nextIsHome,isWorld:nextIsWorld,extraUrls:worldUrls};
+    const targetUrls=collectPageImageUrls(incoming,{...opts,criticalOnly:true,flipEager:true});
+    const pendingUrls=targetUrls.filter(u=>!isImageReadyInDom(u,incoming));
+    const allUrls=collectPageImageUrls(incoming,opts);
     if(pendingUrls.length&&typeof Image==='function'){
       document.body.classList.add('route-fetching','route-preloading');
       setRouteHudProgress(0,pendingUrls.length);
-      let resolveSkip=null;
-      const skipPromise=new Promise(r=>{resolveSkip=r});
-      if(hud){
-        skipHudHandler=()=>{resolveSkip?.()};
-        hud.addEventListener('click',skipHudHandler,{once:true});
-      }
-      await Promise.race([
-        preloadImagesWithProgress(pendingUrls,{
-          root:incoming,
-          concurrency:6,
-          perImageTimeout:12000,
-          totalTimeout:25000,
-          signal:controller?.signal,
-          onProgress:({loaded,total})=>{
-            if(seq!==navSeq||controller?.signal?.aborted)return;
-            setRouteHudProgress(loaded,total);
-            if(total>0)setRouteProgress('start',0.24+0.68*(loaded/total));
-          }
-        }),
-        skipPromise
-      ]);
-      if(hud&&skipHudHandler)hud.removeEventListener('click',skipHudHandler);
-      skipHudHandler=null;
+      const critical=preloadImagesWithProgress(pendingUrls,{
+        root:incoming,concurrency:2,perImageTimeout:500,totalTimeout:550,signal:controller?.signal,
+        onProgress:({loaded,total})=>{
+          if(seq!==navSeq||controller?.signal?.aborted)return;
+          setRouteHudProgress(loaded,total);
+          if(total>0)setRouteProgress('start',0.24+0.68*(loaded/total));
+        }
+      });
+      await Promise.race([critical,new Promise(r=>setTimeout(r,550))]);
       document.body.classList.remove('route-preloading');
       if(seq!==navSeq||controller?.signal?.aborted)return;
-    }else if(!useVT&&!reduced){
-      await new Promise(r=>setTimeout(r,220));
     }
     if(seq!==navSeq||controller?.signal?.aborted)return;
     document.body.classList.remove('route-fetching','route-preloading');
     const applySwap=()=>{
+      if(seq!==navSeq||controller?.signal?.aborted)return;
       oldMain.innerHTML=incoming.innerHTML;
       document.title=parsed.title;
       const desc=parsed.querySelector('meta[name="description"]')?.content||'';
@@ -3653,16 +3663,25 @@ async function navigate(url, push=true){
       document.body.dataset.path=parsed.body.dataset.path||dest.pathname;
       currentPath=dest.pathname;
       if(push)history.pushState({path:dest.pathname},'',dest.href);
-      closePalette(true);setMenu(false);setLanguageMenu(false);
+      closePalette(true);setMenu(false);setLanguageMenu(false);syncBodyLock();
       const savedY=!push?(scrollMemory.get(cacheKey)||0):0;
       window.scrollTo(0,savedY);
       mountPage();
       if(dest.hash)setTimeout(()=>scrollToHash(dest.hash),120);
       else if(push){oldMain.setAttribute('tabindex','-1');oldMain.style.outline='none';oldMain.focus({preventScroll:true})}
+      preloadImagesInBackground(allUrls.filter(u=>!targetUrls.includes(u)),oldMain,controller?.signal);
+      if(nextIsWorld&&!window.LensWorlds)ensureWorldsLoaded().then(()=>{
+        if(seq===navSeq&&document.body.classList.contains('world-view'))preloadImagesInBackground(window.LensWorlds?.getCatalogUrls?.()||[],oldMain,controller?.signal);
+      });
     };
     if(useVT){
-      const vt=document.startViewTransition(applySwap);
-      await vt.finished.catch(()=>{});
+      try{
+        const vt=document.startViewTransition(applySwap);
+        activeViewTransition=vt;
+        vt.ready?.catch(()=>{});
+        vt.finished.catch(()=>{}).finally(()=>{if(activeViewTransition===vt)activeViewTransition=null});
+        await vt.updateCallbackDone.catch(()=>{});
+      }catch(e){applySwap()}
     }else{
       applySwap();
       document.body.classList.add('arriving');
@@ -3675,18 +3694,20 @@ async function navigate(url, push=true){
     console.warn('Soft navigation fallback:',err);
     location.href=dest.href;
   }finally{
-    if(hud&&skipHudHandler)hud.removeEventListener('click',skipHudHandler);
     if(seq===navSeq){navigating=false;navController=null;document.body.classList.remove('leaving','route-fetching','route-preloading')}
   }
 }
 document.addEventListener('click',e=>{
-  const a=e.target.closest('a[data-link]');
+  const a=e.target.closest?.('a[data-link]');
   if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank')return;
   const href=a.getAttribute('href');if(!href||href.startsWith('#'))return;
   e.preventDefault();navigate(href);
 });
 addEventListener('popstate',()=>navigate(location.href,false));
-addEventListener('pageshow',()=>{navController?.abort();navController=null;navSeq++;clearTimeout(randomPostTimer);randomPostTimer=null;document.body.classList.remove('leaving','route-fetching','route-preloading');navigating=false});
+addEventListener('pageshow',e=>{
+  if(e.persisted){navController?.abort();navController=null;navSeq++;activeViewTransition?.skipTransition?.();document.body.classList.remove('leaving','route-fetching','route-preloading');navigating=false;setRouteProgress('reset')}
+  syncContentWarning();syncBodyLock();
+});
 
 /* ---------- subtle 3D tilt / lens parallax ---------- */
 if(!reduced&&matchMedia('(pointer:fine)').matches){
@@ -3702,10 +3723,11 @@ if(!reduced&&matchMedia('(pointer:fine)').matches){
 function randomPost(){
   if(!D.posts?.length){toast('碎片目录仍在载入中');return}
   SFX.play('constellation');
-  clearTimeout(randomPostTimer);
-  const p=D.posts[Math.floor(Math.random()*D.posts.length)];
+  const pool=D.posts.filter(p=>p.url!==currentPath);
+  const list=pool.length?pool:D.posts;
+  const p=list[Math.floor(Math.random()*list.length)];
   toast('正在翻开：'+p.title+' (つ˘◡˘)つ');
-  randomPostTimer=setTimeout(()=>{randomPostTimer=null;navigate(p.url)},450);
+  navigate(p.url);
 }
 window.LensRandomPost=randomPost;
 
@@ -4263,7 +4285,7 @@ enhancePaletteUI();
 async function loadSearch(){
   if(searchData)return searchData;
   try{
-    const r=await fetch('/Zzz/assets/js/search.json?v=20261227a');
+    const r=await fetch('/Zzz/assets/js/search.json?v=20261227b');
     if(!r.ok)throw new Error('search '+r.status);
     searchData=await r.json();
     return searchData;
@@ -4689,7 +4711,7 @@ function clearAutoplayArm(){
   awaitingAutoplay=false;
   disc?.classList.remove('is-armed');
   if(gestureHandler){
-    ['pointerdown','keydown','touchstart','click'].forEach(ev=>document.removeEventListener(ev,gestureHandler,true));
+    ['pointerdown','keydown','touchstart','click'].forEach(ev=>document.removeEventListener(ev,gestureHandler));
     gestureHandler=null;
   }
 }
@@ -4707,7 +4729,7 @@ function armGestureAutoplay(){
       audio.play().catch(()=>{});
     }
   };
-  ['pointerdown','keydown','touchstart','click'].forEach(ev=>document.addEventListener(ev,gestureHandler,{capture:true,passive:true}));
+  ['pointerdown','keydown','touchstart','click'].forEach(ev=>document.addEventListener(ev,gestureHandler,{passive:true}));
 }
 function attemptAutoplay(){
   if(userPaused||!audio.src||!audio.paused)return;
@@ -4725,9 +4747,9 @@ function attemptAutoplay(){
 {
   const unlockOnce=()=>{
     SFX.unlock();
-    ['pointerdown','keydown'].forEach(ev=>document.removeEventListener(ev,unlockOnce,true));
+    ['pointerdown','keydown'].forEach(ev=>document.removeEventListener(ev,unlockOnce));
   };
-  ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,unlockOnce,{capture:true,passive:true}));
+  ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,unlockOnce,{passive:true}));
 }
 function savePlayerState(){
   try{sessionStorage.setItem('lenszzz:player',JSON.stringify({src:audio.src,index:trackIndex,time:audio.currentTime||0,playing:!audio.paused&&!!audio.src,volume:audio.volume,muted:audio.muted}))}catch(e){}
