@@ -2,10 +2,10 @@
 (function(){
 'use strict';
 if(!document.querySelector('link[data-lens-read-aloud]')){
-  const readAloudCSS=document.createElement('link');readAloudCSS.rel='stylesheet';readAloudCSS.href='/Zzz/assets/css/read-aloud.css?v=20261227d';readAloudCSS.dataset.lensReadAloud='1';document.head.appendChild(readAloudCSS);
+  const readAloudCSS=document.createElement('link');readAloudCSS.rel='stylesheet';readAloudCSS.href='/Zzz/assets/css/read-aloud.css?v=20261227e';readAloudCSS.dataset.lensReadAloud='1';document.head.appendChild(readAloudCSS);
 }
 if(!document.querySelector('script[data-lens-read-aloud]')){
-  const readAloudJS=document.createElement('script');readAloudJS.src='/Zzz/assets/js/read-aloud.js?v=20261227d';readAloudJS.async=false;readAloudJS.dataset.lensReadAloud='1';document.head.appendChild(readAloudJS);
+  const readAloudJS=document.createElement('script');readAloudJS.src='/Zzz/assets/js/read-aloud.js?v=20261227e';readAloudJS.async=false;readAloudJS.dataset.lensReadAloud='1';document.head.appendChild(readAloudJS);
 }
 const D = window.SITE_DATA || {posts:[],labels:[],site:{}};
 function resolveAssetUrl(src){
